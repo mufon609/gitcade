@@ -1235,43 +1235,72 @@ describe("lumen Phase-5 — the run-store + the DATA level-select menu", () => {
     await flush(); // …it resolves → world.state.runWon / runBest are set (the in-game READ of the index)
     g.stepFrames(1); // level-select projects the per-level flat keys
     expect(g.world.state.runWon).toEqual({ "level-1": true }); // the round-trip reached world.state
-    expect(g.world.state["level-1:sel"]).toBe(true); // cleared ⇒ selectable
+    expect(g.world.state["level-1:sel"]).toBe(true); // cleared ⇒ selectable for its practice modes
+    expect(g.world.state["level-1:open"]).toBe(false); // …and NOT a fresh-play card (it's done)
     expect(g.world.state["level-1:status"]).toBe("✓ CLEARED");
     expect(g.world.state["level-1:score"]).toBe("◆ 128");
     expect(g.world.state["level-1:time"]).toBe(`⧗ ${(40 * rec1.fixedDt).toFixed(1)}s`);
-    // level-2 — never cleared ⇒ locked + blank stats.
+    // level-2 — never cleared, but its predecessor IS ⇒ UNLOCKED (playable, not yet selectable), blank stats.
     expect(g.world.state["level-2:sel"]).toBe(false);
-    expect(g.world.state["level-2:status"]).toBe("🔒 LOCKED");
+    expect(g.world.state["level-2:open"]).toBe(true);
+    expect(g.world.state["level-2:status"]).toBe("● UNLOCKED");
     expect(g.world.state["level-2:score"]).toBe("");
     expect(g.world.state["level-2:time"]).toBe("");
   });
 
-  it("the menu GATES mode buttons by the won-set and ROUTES a won pick via @level:<id>", async () => {
+  it("clearing level-1 UNLOCKS level-2: its PLAY card routes @level:level-2 (the fix — play the next beacon from the menu)", async () => {
     const storage = new MemoryStorage();
     const store = createRunStore({ storage });
-    await store.recordRun({ recording: recordReal("level-1", 30), score: 7, won: true }); // level-1 cleared, level-2 NOT
+    await store.recordRun({ recording: recordReal("level-1", 30), score: 7, won: true }); // level-1 cleared ⇒ level-2 UNLOCKED
 
     // Boot the menu WITH the level sequence (the portable-host path) so the menu's @level edges resolve
     // IN-ENGINE — proving the routing end-to-end. (lumen's own host boots it with levels:[] and intercepts
-    // the per-mode event to launch a practice mode; the menu's DATA contract is identical either way.)
+    // play-/echo-/race-/trial-<id> to launch the matching mode; the menu's DATA contract is identical either way.)
     const g = bootMenu(storage);
     g.stepFrames(1);
     await flush();
     g.stepFrames(1);
+    // The progression projection: level-1 cleared (selectable, done); level-2 unlocked (playable, not yet cleared).
     expect(g.world.state["level-1:sel"]).toBe(true);
+    expect(g.world.state["level-1:open"]).toBe(false);
     expect(g.world.state["level-2:sel"]).toBe(false);
+    expect(g.world.state["level-2:open"]).toBe(true);
+    expect(g.world.state["level-2:status"]).toBe("● UNLOCKED");
 
-    // Tap a LOCKED level-2 mode button → the gated tap-emit must NOT emit ⇒ no transition (won-gating, as DATA).
-    g.world.input.tap(400, 374); // center of card-2-race-tap (300..500 × 352..396)
+    // Tap the UNLOCKED level-2 card — its "▶ PLAY" button overlays the mode row (the gated mode taps are
+    // parked while it's not cleared), so the tap emits play-level-2 → flow @level:level-2 → the menu jumps
+    // to level-2 with world.state.level = its 1-based stage index. THIS is the requested ability.
+    g.world.input.tap(400, 374); // center of card-2-play-tap (84..716 × 352..396)
     g.stepFrames(1);
-    expect(g.scene.id).toBe("menu");
+    expect(g.scene.id).toBe("level-2");
+    expect(g.world.state.level).toBe(2);
+  });
 
-    // Tap a CLEARED level-1 mode button → it emits race-level-1 → flow @level:level-1 → the menu jumps to
-    // level-1 and world.state.level becomes its 1-based stage index. The pick routed by id, mode-agnostic.
+  it("a CLEARED level still routes its mode pick; a fully-locked level (predecessor unbeaten) routes nothing", async () => {
+    const storage = new MemoryStorage();
+    const store = createRunStore({ storage });
+    await store.recordRun({ recording: recordReal("level-1", 30), score: 7, won: true });
+    const g = bootMenu(storage);
+    g.stepFrames(1);
+    await flush();
+    g.stepFrames(1);
+    // Tap a CLEARED level-1 mode button → race-level-1 → @level:level-1 → jump (the practice-mode path, unchanged).
     g.world.input.tap(400, 208); // center of card-1-race-tap (300..500 × 186..230)
     g.stepFrames(1);
     expect(g.scene.id).toBe("level-1");
     expect(g.world.state.level).toBe(1);
+
+    // A FULLY-locked level (nothing cleared ⇒ level-2's predecessor unbeaten): neither its PLAY nor its mode
+    // buttons are live (both gates falsy ⇒ both parked), so a tap on its card routes nothing.
+    const g2 = bootMenu(new MemoryStorage());
+    g2.stepFrames(1);
+    await flush();
+    g2.stepFrames(1);
+    expect(g2.world.state["level-2:open"]).toBe(false);
+    expect(g2.world.state["level-2:sel"]).toBe(false);
+    g2.world.input.tap(400, 374);
+    g2.stepFrames(1);
+    expect(g2.scene.id).toBe("menu");
   });
 
   it("the BACK card emits menu-back (ungated) — the host's return-to-where-you-were affordance", () => {
@@ -1300,37 +1329,40 @@ describe("lumen Phase-6 — level-select MODES (the data contract + the modes' e
   }
   const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
-  it("each CLEARED card offers THREE gated mode events (echo/race/trial); a LOCKED card emits NONE", async () => {
+  it("a CLEARED card offers THREE gated mode events (echo/race/trial); an UNLOCKED card offers PLAY, no modes", async () => {
     const storage = new MemoryStorage();
     const store = createRunStore({ storage, metric: "fastest" }); // lumen's own metric
-    await store.recordRun({ recording: recordReal("level-1", 30), score: 7, won: true }); // level-1 CLEARED; level-2 LOCKED
+    await store.recordRun({ recording: recordReal("level-1", 30), score: 7, won: true }); // level-1 CLEARED; level-2 UNLOCKED
 
-    // Boot with levels:[] (lumen's own host path) so @level no-ops and we observe the RAW mode events the
-    // host would intercept — proving the menu DATA emits a per-(level, mode) event, gated by the won-set.
+    // Boot with levels:[] (lumen's own host path) so @level no-ops and we observe the RAW events the host
+    // would intercept — proving the menu DATA emits the right per-(level, action) event, gated by progression.
     const g = bootMenu(storage, { levels: [] });
     g.stepFrames(1);
     await flush();
     g.stepFrames(1);
     const fired: string[] = [];
-    for (const ev of ["echo-level-1", "race-level-1", "trial-level-1", "echo-level-2", "race-level-2", "trial-level-2"]) {
+    for (const ev of [
+      "play-level-1", "echo-level-1", "race-level-1", "trial-level-1",
+      "play-level-2", "echo-level-2", "race-level-2", "trial-level-2",
+    ]) {
       g.world.events.on(ev, () => fired.push(ev));
     }
-    // level-1 (CLEARED): echo x84..284, race x300..500, trial x516..716 — all at the mode row y186..230.
+    // level-1 (CLEARED): its three mode buttons are live — echo x84..284, race x300..500, trial x516..716,
+    // at the mode row y186..230 (its PLAY button is parked, since a cleared level isn't a fresh-play card).
     g.world.input.tap(184, 208);
     g.stepFrames(1);
     g.world.input.tap(400, 208);
     g.stepFrames(1);
     g.world.input.tap(616, 208);
     g.stepFrames(1);
-    // level-2 (LOCKED): the same three buttons (mode row y352..396) are gated → none emit.
+    // level-2 (UNLOCKED): its mode buttons are PARKED (gated on :sel, false); a "▶ PLAY" button overlays the
+    // whole row (84..716 × 352..396), so any tap across the row emits play-level-2 — never a mode event.
     g.world.input.tap(184, 374);
-    g.stepFrames(1);
-    g.world.input.tap(400, 374);
     g.stepFrames(1);
     g.world.input.tap(616, 374);
     g.stepFrames(1);
 
-    expect(fired).toEqual(["echo-level-1", "race-level-1", "trial-level-1"]); // only the cleared level's three, in tap order
+    expect(fired).toEqual(["echo-level-1", "race-level-1", "trial-level-1", "play-level-2", "play-level-2"]);
     expect(g.scene.id).toBe("menu"); // levels:[] ⇒ the @level edges no-op; lumen's host does the real launching
   });
 

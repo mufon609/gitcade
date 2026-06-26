@@ -1,0 +1,26 @@
+{
+  "id": "visible-when",
+  "kind": "behavior",
+  "version": "1.0.0",
+  "category": "ui",
+  "tags": ["ui", "menu", "visibility", "gate", "toggle"],
+  "license": "MIT",
+  "description": "A DATA gate that shows AND enables an entity only while a world.state flag is truthy: sets entity.visible from the key (optionally inverted) and zeroes the pick box while hidden, so an invisible tap zone can't be clicked or shadow an overlapping sibling (entityAt hit-tests by AABB, ignoring visible). Lets two buttons share one spot and swap by state — e.g. a level-select card's '▶ PLAY' (gated on '<id>:open') vs its Echo/Race/Time-Trial buttons (gated on '<id>:sel'). The companion to tap-emit's requireKey and the level-select projection. UI-only: the size write means an entity whose w/h feeds collision/layout is not a fit.",
+  "dependencies": [],
+  "params": {
+    "key": {
+      "type": "string",
+      "balance": false,
+      "description": "world.state key to read — visible while truthy. Absent/empty ⇒ always visible (a no-op gate)."
+    },
+    "invert": {
+      "type": "boolean",
+      "balance": false,
+      "description": "Visible when the flag is FALSY instead (default false)."
+    }
+  },
+  "definition": {
+    "type": "visible-when",
+    "params": { "key": "level-1:open" }
+  }
+}

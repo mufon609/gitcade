@@ -23,6 +23,7 @@ import { faceAngle } from "./face-angle.js";
 import { faceVelocity } from "./face-velocity.js";
 import { spriteStateMachine } from "./sprite-state-machine.js";
 import { tween } from "./tween.js";
+import { visibleWhen } from "./visible-when.js";
 
 /**
  * Every library behavior, keyed by the exact `type` string a scene/entity uses to
@@ -53,6 +54,7 @@ export const LIBRARY_BEHAVIORS = {
   "face-velocity": faceVelocity,
   "sprite-state-machine": spriteStateMachine,
   tween: tween,
+  "visible-when": visibleWhen,
 } as const;
 
 /** The library behavior type ids (for tests / introspection). */
@@ -89,4 +91,5 @@ export {
   faceVelocity,
   spriteStateMachine,
   tween,
+  visibleWhen,
 };

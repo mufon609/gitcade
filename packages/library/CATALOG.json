@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "library": "@gitcade/library",
-  "version": "1.13.0",
+  "version": "1.14.0",
   "generatedFrom": "parts/",
   "parts": [
     {
@@ -1545,6 +1545,40 @@
       }
     },
     {
+      "id": "visible-when",
+      "kind": "behavior",
+      "version": "1.0.0",
+      "category": "ui",
+      "tags": [
+        "ui",
+        "menu",
+        "visibility",
+        "gate",
+        "toggle"
+      ],
+      "description": "A DATA gate that shows AND enables an entity only while a world.state flag is truthy: sets entity.visible from the key (optionally inverted) and zeroes the pick box while hidden, so an invisible tap zone can't be clicked or shadow an overlapping sibling (entityAt hit-tests by AABB, ignoring visible). Lets two buttons share one spot and swap by state — e.g. a level-select card's '▶ PLAY' (gated on '<id>:open') vs its Echo/Race/Time-Trial buttons (gated on '<id>:sel'). The companion to tap-emit's requireKey and the level-select projection. UI-only: the size write means an entity whose w/h feeds collision/layout is not a fit.",
+      "license": "MIT",
+      "dependencies": [],
+      "params": {
+        "key": {
+          "type": "string",
+          "balance": false,
+          "description": "world.state key to read — visible while truthy. Absent/empty ⇒ always visible (a no-op gate)."
+        },
+        "invert": {
+          "type": "boolean",
+          "balance": false,
+          "description": "Visible when the flag is FALSY instead (default false)."
+        }
+      },
+      "definition": {
+        "type": "visible-when",
+        "params": {
+          "key": "level-1:open"
+        }
+      }
+    },
+    {
       "id": "camera-follow",
       "kind": "system",
       "version": "2.0.0",
@@ -1859,7 +1893,7 @@
     {
       "id": "level-select",
       "kind": "system",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "category": "ui",
       "tags": [
         "ui",
@@ -1868,7 +1902,7 @@
         "progress",
         "campaign"
       ],
-      "description": "Projects a campaign progress index (the run-store's won-set + per-level bests, loaded into world.state by `persistence`) into the FLAT per-level keys a data-authored level-select menu binds: `<id>:sel` (a boolean the gated tap-emit reads, so only CLEARED levels are pickable), `<id>:status` (cleared/locked label), `<id>:score` and `<id>:time` (best score / best time, shown for cleared levels). The scene-side companion to createRunStore + the SDK `@level:<id>` flow token; pure (no rng/clock), so determinism is untouched.",
+      "description": "Projects a campaign progress index (the run-store's won-set + per-level bests, loaded into world.state by `persistence`) into the FLAT per-level keys a data-authored level-select menu binds: `<id>:sel` (a boolean the gated tap-emit reads, so only CLEARED levels are pickable for their practice modes), `<id>:open` (UNLOCKED-but-not-cleared = the first level or one after a cleared level — progression-unlock as DATA, gating a 'play this level fresh' affordance), `<id>:status` (cleared / unlocked / locked label), `<id>:score` and `<id>:time` (best score / best time, shown for cleared levels). The scene-side companion to createRunStore + the SDK `@level:<id>` flow token; pure (no rng/clock), so determinism is untouched.",
       "license": "MIT",
       "dependencies": [
         "persistence",
@@ -1903,7 +1937,12 @@
         "lockedText": {
           "type": "string",
           "balance": false,
-          "description": "Status label for a not-yet-cleared level (default 'LOCKED')."
+          "description": "Status label for a fully-locked level — predecessor not yet cleared (default 'LOCKED')."
+        },
+        "reachedText": {
+          "type": "string",
+          "balance": false,
+          "description": "Status label for an UNLOCKED-but-not-cleared level (default '' ⇒ no third state, keeping the old binary cleared/locked — additive)."
         },
         "scoreTemplate": {
           "type": "string",

@@ -36,7 +36,6 @@ doing only what has no data primitive. So the audit rule is:
 | # | Bandaid | Where (live evidence) | Fix direction |
 |---|---|---|---|
 | 1 | 🟢 **Static repeated layouts are hand-unrolled.** Breakout's 96 bricks are 96 stamped entity blocks (one shared behavior block ×96); lumen's menu duplicates a 20-entity card per level. | `games/breakout/src/scenes/level-*.json`, `games/lumen/src/scenes/menu.json` | A scene-load stamping system (e.g. `entity-grid`: `{ prototype, grid/positions }`) — the static sibling of `wave-spawner`'s prototype idiom. |
-| 2 | 🟢 **Snake's DOM touch d-pad.** ~45 host lines build four buttons feeding `setActionVector("move", …)` because `touch-dpad` outputs analog *velocity*, which can't drive `move-grid-step`'s digital `moveAction`. | `games/snake/src/main.ts` 115-156 | `touch-dpad` additive param (e.g. `mode: "action", action: "move"`) writing the logical-action channel; the pad becomes scene data. |
 
 ---
 

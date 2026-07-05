@@ -63,51 +63,10 @@ attachAudioChrome({
   pauseOverlay: document.getElementById("pause-overlay"),
 });
 
-// --- mobile touch d-pad (drives the data-defined `move` ACTION) -------------
-// Each button reports its direction as HELD; we fold the held set into a vector and
-// push it through the SDK input layer (`setActionVector`), which `move-grid-step`
-// reads via its `moveAction:"move"` param — the exact same channel the keyboard
-// `input-actions` binding feeds, so touch and keyboard share one logical action.
-interface TouchControl {
-  dir: "up" | "down" | "left" | "right";
-  label: string;
-  cell: string;
-}
-const TOUCH: TouchControl[] = [
-  { dir: "up", label: "▲", cell: "1 / 2" },
-  { dir: "left", label: "◀", cell: "2 / 1" },
-  { dir: "right", label: "▶", cell: "2 / 3" },
-  { dir: "down", label: "▼", cell: "3 / 2" },
-];
-const heldDirs = new Set<string>();
-function pushMoveVector(): void {
-  const x = (heldDirs.has("right") ? 1 : 0) - (heldDirs.has("left") ? 1 : 0);
-  const y = (heldDirs.has("down") ? 1 : 0) - (heldDirs.has("up") ? 1 : 0);
-  game.world.input.setActionVector("move", x, y);
-}
-const pad = document.getElementById("touch");
-if (pad) {
-  for (const t of TOUCH) {
-    const b = document.createElement("button");
-    b.className = "tbtn";
-    b.textContent = t.label;
-    b.style.gridArea = t.cell;
-    const down = (ev: Event): void => {
-      ev.preventDefault();
-      heldDirs.add(t.dir);
-      pushMoveVector();
-    };
-    const up = (ev: Event): void => {
-      ev.preventDefault();
-      heldDirs.delete(t.dir);
-      pushMoveVector();
-    };
-    b.addEventListener("pointerdown", down);
-    b.addEventListener("pointerup", up);
-    b.addEventListener("pointercancel", up);
-    b.addEventListener("pointerleave", up);
-    pad.appendChild(b);
-  }
-}
+// --- mobile touch: DATA, not host code ----------------------------------------
+// The `move` action's binding (input-actions, play.json) carries an analog `zone` — the SDK's
+// virtual-stick source, unified with the keyboard axis in one logical action — so touch steering
+// needs no DOM pad and no synthesized events. The #touch element is pure decoration (a stick
+// outline shown on coarse pointers; pointer-events: none, so touches land on the canvas zone).
 
 game.start();

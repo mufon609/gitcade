@@ -55,18 +55,19 @@
       #pause-overlay h1 { margin: 0 0 8px; font-size: 36px; color: var(--accent); letter-spacing: 2px; }
       #pause-overlay p { margin: 0; font-size: 13px; opacity: .6; }
       /* Mobile touch pad — only on coarse-pointer (touch) devices. */
+      /* Decorative virtual-stick outline over the `move` binding's zone (play.json). Pure
+         decoration: pointer-events none, so touches land on the canvas and the SDK zone reads
+         them; shown only on coarse-pointer (touch) devices. Centered on the zone (90, 510) r60,
+         scaled with the stage via percentages of the 800x600 canvas. */
       #touch {
-        position: absolute; left: 0; right: 0; bottom: 0; height: 190px; z-index: 4;
-        display: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-        gap: 8px; padding: 10px 14px 16px; pointer-events: none;
+        position: absolute; left: 5%; bottom: 5%; width: 15%; aspect-ratio: 1; z-index: 4;
+        display: none; pointer-events: none; border-radius: 50%;
+        border: 2px solid rgba(59,93,201,.55); background: rgba(59,93,201,.18);
+        color: var(--ink); font-size: 22px; opacity: .8;
+        align-items: center; justify-content: center;
       }
-      #touch .tbtn {
-        pointer-events: auto; border: 0; border-radius: 14px;
-        background: rgba(59,93,201,.5); color: var(--ink); font-size: 26px;
-        opacity: .8; touch-action: none; user-select: none;
-      }
-      #touch .tbtn:active { opacity: 1; }
-      @media (pointer: coarse) { #touch { display: grid; } }
+      #touch::before { content: "✛"; }
+      @media (pointer: coarse) { #touch { display: flex; } }
     </style>
   </head>
   <body>

@@ -54,7 +54,7 @@
       "part": "input-actions@1.0.0",
       "params": {
         "bindings": {
-          "move": { "axisKeys": { "up": ["ArrowUp", "KeyW"], "down": ["ArrowDown", "KeyS"], "left": ["ArrowLeft", "KeyA"], "right": ["ArrowRight", "KeyD"] } }
+          "move": { "axisKeys": { "up": ["ArrowUp", "KeyW"], "down": ["ArrowDown", "KeyS"], "left": ["ArrowLeft", "KeyA"], "right": ["ArrowRight", "KeyD"] }, "zone": { "x": 90, "y": 510, "radius": 60 } }
         }
       }
     },

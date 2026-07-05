@@ -75,27 +75,13 @@
     { "type": "score", "part": "score@1.0.0", "params": { "scoreKey": "score", "highKey": "best", "persist": false } },
     {
       "type": "lives-respawn",
-      "part": "lives-respawn@1.1.0",
+      "part": "lives-respawn@1.2.0",
       "params": {
         "startLives": "$cfg.startLives",
         "watchTag": "ball",
         "respawnDelay": "$cfg.respawnDelay",
         "respawnPosition": { "x": 393, "y": 400 },
-        "prototype": {
-          "id": "ball",
-          "sprite": { "kind": "shape", "shape": "circle", "color": "#ffcd75" },
-          "size": { "w": 14, "h": 14 },
-          "tags": ["ball"],
-          "layer": 4,
-          "behaviors": [
-            { "type": "bounce-world-edges", "params": { "edges": ["top", "left", "right"], "restitution": "$cfg.wallRestitution" } },
-            { "type": "reflect-on-hit", "params": { "tag": "paddle", "axis": "y", "english": "$cfg.paddleEnglish", "speedScale": "$cfg.paddleSpeedup", "maxSpeed": "$cfg.ballMaxSpeed" } },
-            { "type": "reflect-on-hit", "params": { "tag": "breakable", "axis": "auto" } },
-            { "type": "contact-damage", "part": "contact-damage@1.0.0", "params": { "targetTag": "breakable", "damage": "$cfg.ballDamage", "cooldown": "$cfg.ballHitCooldown" } },
-            { "type": "velocity", "params": { "vx": "$cfg.ballSpeedX", "vy": "$cfg.ballSpeedY" } },
-            { "type": "scale-by-state", "part": "scale-by-state@1.0.0", "params": { "target": "velocity", "mode": "once", "levelKey": "level", "perLevel": "$cfg.ballSpeedPerLevel" } }
-          ]
-        }
+        "prototypeEntityId": "ball"
       }
     },
     { "type": "level-progression", "part": "level-progression@1.0.0", "params": { "levelKey": "clearLevel", "mode": "clearTag", "clearTag": "breakable", "event": "level-cleared" } },

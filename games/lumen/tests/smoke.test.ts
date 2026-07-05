@@ -379,41 +379,35 @@ describe("lumen hill traversal — the flat-top hill is smooth BOTH directions (
   });
 });
 
-describe("lumen lives-respawn prototype — the player is authored TWICE; guard the copy from drifting", () => {
-  // `lives-respawn` clones a `prototype` entity-def on each respawn. The part takes a full prototype
-  // OBJECT — there is no data path to point it at the live `player` entity by id — so play-base authors
-  // the player TWICE: the live entity AND the respawn prototype. With two levels now sharing this one
-  // shell, that duplicate spans a bigger surface, so a drifted copy (a changed collider / stepHeight /
-  // inset / layer, or a behavior added to one copy but not the other) is a real bug. These lock the two
-  // together, allowing ONLY the two deliberate differences:
-  //   (a) the prototype carries NO `position` — lives-respawn supplies the respawn point; and
-  //   (b) the prototype's health-and-death omits `hpStateKey:"carriedHp"` — a fresh LIFE respawns at the
-  //       static $cfg.playerHp, NOT the (possibly-low) hp a level transition carries into the live player.
-  type EntityDef = Record<string, unknown> & { behaviors?: Array<{ type: string; params: Record<string, unknown> }> };
-  const livePlayer = (playBase.entities as unknown as EntityDef[]).find((e) => e.id === "player")!;
-  const respawnSys = (playBase.systems as unknown as Array<{ type: string; params: { prototype: EntityDef } }>).find((s) => s.type === "lives-respawn")!;
-  const proto = respawnSys.params.prototype;
+describe("lumen lives-respawn — the respawn prototype is CAPTURED from the live player (1.2.0)", () => {
+  // `lives-respawn@1.2.0` points at the live `player` by id (`prototypeEntityId`) instead of taking a
+  // hand-copied prototype OBJECT, so the player is authored ONCE and cannot drift from its respawn copy
+  // (the drift-guard suite that used to police the duplicate is gone with the duplicate). The one
+  // deliberate delta rides `prototypeOverrides`: the respawned copy's health-and-death DROPS
+  // `hpStateKey:"carriedHp"`, so a fresh LIFE seeds the static $cfg.playerHp, NOT the (possibly-low)
+  // hp a level transition carries into the live player.
+  const respawnSys = (playBase.systems as unknown as Array<{ type: string; params: Record<string, unknown> }>).find((s) => s.type === "lives-respawn")!;
 
-  it("the prototype omits position (lives-respawn supplies the respawn point) and h&d's hpStateKey", () => {
-    expect(livePlayer.position).toBeDefined();
-    expect(proto.position).toBeUndefined();
-    const liveHd = livePlayer.behaviors!.find((b) => b.type === "health-and-death")!;
-    const protoHd = proto.behaviors!.find((b) => b.type === "health-and-death")!;
-    expect(liveHd.params.hpStateKey).toBe("carriedHp"); // the live player re-seeds from the carried hp
-    expect(protoHd.params.hpStateKey).toBeUndefined(); // a fresh life does NOT — it's full $cfg.playerHp
+  it("play-base authors the player ONCE: prototypeEntityId + the hpStateKey-drop override", () => {
+    expect(respawnSys.params.prototype).toBeUndefined(); // the duplicate block is gone
+    expect(respawnSys.params.prototypeEntityId).toBe("player");
+    expect(respawnSys.params.prototypeOverrides).toEqual([
+      { type: "health-and-death", params: { hpStateKey: null } },
+    ]);
   });
 
-  it("EVERY other field — sprite, size, tags, collider, layer, and all OTHER behaviors — byte-matches", () => {
-    // Normalize the two sanctioned diffs, then assert full structural equality: anything else that drifts
-    // (a collider inset, the stepHeight, the layer, a behavior added to one copy only) fails LOUDLY here.
-    const norm = (def: EntityDef): EntityDef => {
-      const c = JSON.parse(JSON.stringify(def)) as EntityDef;
-      delete c.position;
-      const hd = c.behaviors!.find((b) => b.type === "health-and-death")!;
-      delete hd.params.hpStateKey;
-      return c;
-    };
-    expect(norm(proto)).toEqual(norm(livePlayer));
+  it("IN-ENGINE: a fresh life seeds FULL $cfg.playerHp even when the live player carried low hp", () => {
+    const g = boot();
+    g.stepFrames(2);
+    // Simulate a mid-campaign carry: the live player entered with 1 hp via the carriedHp seed.
+    g.world.state.carriedHp = 1;
+    player(g).y = 460; // into the void → death → lives-respawn clones the captured prototype
+    stepUntil(g, () => g.world.query("player").length === 0, 8);
+    g.stepFrames(Math.ceil(config.respawnDelay * 60) + 5);
+    const respawned = player(g);
+    expect(respawned).toBeTruthy();
+    // The override dropped hpStateKey from the captured copy, so the fresh life ignores carriedHp.
+    expect(respawned.state.hp).toBe(config.playerHp);
   });
 
   it("IN-ENGINE: a respawned player (cloned from the prototype) has the SAME collider as the live player", () => {

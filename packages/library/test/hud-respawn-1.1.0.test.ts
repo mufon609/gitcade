@@ -99,9 +99,10 @@ describe("lives-respawn respawnStateKey (1.1.0)", () => {
 
   /** Drive a death → countdown → respawn cycle and return the respawned player. */
   function respawn(world: ReturnType<typeof makeWorld>, params: Record<string, unknown>) {
-    livesRespawn(world, params, DT); // no player present → spend a life, await respawn
+    const sc = {}; // the host always passes the instance's persistent scratch (SystemFn contract)
+    livesRespawn(world, params, DT, sc); // no player present → spend a life, await respawn
     for (let i = 0; i < 12; i++) {
-      livesRespawn(world, params, DT);
+      livesRespawn(world, params, DT, sc);
       world.prune();
     }
     return world.query("player")[0];
@@ -147,9 +148,10 @@ describe("checkpoint flow (trigger-zone → lives-respawn, 1.1.0)", () => {
       respawnPosition: { x: 50, y: 50 }, respawnStateKey: "respawnPoint",
       prototype: { id: "player", tags: ["player"], size: { w: 16, h: 16 }, position: { x: 0, y: 0 }, layer: 0, sprite: { kind: "none" }, behaviors: [] },
     };
-    livesRespawn(world, params, DT);
+    const sc2 = {};
+    livesRespawn(world, params, DT, sc2);
     for (let i = 0; i < 12; i++) {
-      livesRespawn(world, params, DT);
+      livesRespawn(world, params, DT, sc2);
       world.prune();
     }
     const respawned = world.query("player")[0];

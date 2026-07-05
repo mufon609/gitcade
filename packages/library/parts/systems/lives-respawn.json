@@ -1,7 +1,7 @@
 {
   "id": "lives-respawn",
   "kind": "system",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "category": "progression",
   "tags": ["progression", "lives", "respawn", "arcade"],
   "license": "MIT",
@@ -10,6 +10,16 @@
   "params": {
     "startLives": { "type": "number", "balance": true, "description": "Starting life count." },
     "prototype": { "type": "object", "balance": false, "description": "Entity-definition respawned on death." },
+    "prototypeEntityId": {
+      "type": "string",
+      "balance": false,
+      "description": "Id of a SCENE entity to capture (on the system's first tick) as the respawn prototype — ends authoring the watched entity twice. A missing id throws at the smoke boot. Inline prototype wins when both are given."
+    },
+    "prototypeOverrides": {
+      "type": "array",
+      "balance": false,
+      "description": "[{ type, params }] behavior-param patches applied to the CAPTURED prototype where a fresh life deliberately differs from the live entity; a null value DELETES the param. Only meaningful with prototypeEntityId."
+    },
     "livesKey": { "type": "string", "balance": false, "description": "world.state key holding remaining lives." },
     "watchTag": { "type": "string", "balance": false, "description": "Tag of the entity whose death costs a life." },
     "respawnPosition": { "type": "object", "balance": false, "description": "{ x, y } respawn point (structural)." },

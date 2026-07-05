@@ -149,70 +149,17 @@
     { "type": "score", "part": "score@1.0.0", "params": { "scoreKey": "motes", "highKey": "bestMotes", "persist": false } },
     {
       "type": "lives-respawn",
-      "part": "lives-respawn@1.1.0",
+      "part": "lives-respawn@1.2.0",
       "params": {
         "startLives": "$cfg.startLives",
         "watchTag": "player",
         "respawnDelay": "$cfg.respawnDelay",
         "respawnPosition": { "x": 64, "y": 360 },
         "respawnStateKey": "respawnPoint",
-        "prototype": {
-          "id": "player",
-          "sprite": {
-            "kind": "sheet",
-            "src": "assets/lumen/player.png",
-            "frameWidth": 24,
-            "frameHeight": 24,
-            "frameCount": 10,
-            "fps": 10,
-            "animations": {
-              "idle": { "from": 0, "to": 1, "fps": 4 },
-              "run": { "from": 2, "to": 5, "fps": 12 },
-              "jump": { "from": 6, "to": 6, "loop": false },
-              "fall": { "from": 7, "to": 7, "loop": false },
-              "land": { "from": 8, "to": 9, "fps": 18, "loop": false }
-            }
-          },
-          "size": { "w": 24, "h": 24 },
-          "tags": ["player"],
-          "collider": { "role": "dynamic", "inset": { "x": 4, "y": 2 }, "stepHeight": 10 },
-          "layer": 5,
-          "behaviors": [
-            {
-              "type": "move-platformer",
-              "part": "move-platformer@1.3.0",
-              "params": {
-                "moveSpeed": "$cfg.playerSpeed",
-                "gravity": "$cfg.gravity",
-                "jumpSpeed": "$cfg.jumpSpeed",
-                "coyoteTime": "$cfg.coyoteTime",
-                "maxFall": "$cfg.maxFall",
-                "accel": "$cfg.runAccel",
-                "friction": "$cfg.runFriction",
-                "jumpCutMultiplier": "$cfg.jumpCut",
-                "jumpBuffer": "$cfg.jumpBuffer",
-                "apexGravityMult": "$cfg.apexGravityMult",
-                "apexThreshold": "$cfg.apexThreshold",
-                "down": ["ArrowDown", "KeyS"],
-                "dropThroughTime": "$cfg.dropThroughTime",
-                "climbSpeed": "$cfg.climbSpeed"
-              }
-            },
-            { "type": "velocity", "params": {} },
-            { "type": "sprite-state-machine", "part": "sprite-state-machine@1.0.0", "params": {} },
-            { "type": "face-velocity", "part": "face-velocity@1.0.0", "params": {} },
-            {
-              "type": "health-and-death",
-              "part": "health-and-death@1.1.0",
-              "params": { "hp": "$cfg.playerHp", "deathEvent": "died", "deathSound": "explode" }
-            },
-            {
-              "type": "dust",
-              "part": "dust@1.0.0",
-              "params": { "rate": "$cfg.fxDustRate", "minSpeed": "$cfg.fxDustMinSpeed", "ttl": "$cfg.fxDustTtl", "color": "#34c2b3" }
-            }
-          ]
-        }
+        "prototypeEntityId": "player",
+        "prototypeOverrides": [
+          { "type": "health-and-death", "params": { "hpStateKey": null } }
+        ]
       }
     },
     {

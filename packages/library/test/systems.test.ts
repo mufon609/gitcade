@@ -220,10 +220,11 @@ describe("lives-respawn", () => {
       respawnPosition: { x: 50, y: 50 },
       prototype: { id: "player", tags: ["player"], size: { w: 16, h: 16 }, position: { x: 0, y: 0 }, layer: 0, sprite: { kind: "none" }, behaviors: [] },
     };
-    livesRespawn(world, params, DT); // no player present → spend a life
+    const sc = {}; // the host always passes the instance's persistent scratch (SystemFn contract)
+    livesRespawn(world, params, DT, sc); // no player present → spend a life
     expect(world.state.lives).toBe(1);
     for (let i = 0; i < 12; i++) {
-      livesRespawn(world, params, DT);
+      livesRespawn(world, params, DT, sc);
       world.prune();
     }
     expect(world.query("player").length).toBe(1);
@@ -236,10 +237,65 @@ describe("lives-respawn", () => {
       watchTag: "player",
       prototype: { id: "player", tags: ["player"], sprite: { kind: "none" }, behaviors: [] },
     };
-    livesRespawn(world, params, DT);
+    livesRespawn(world, params, DT, {});
     expect(world.state.lives).toBe(0);
     expect(world.state.gameOver).toBe(true);
     expect(world.state.outcome).toBe("lose");
+  });
+
+  it("prototypeEntityId (1.2.0): captures the pristine scene entity — no author-it-twice", () => {
+    const world = makeWorld();
+    const player = makeEntity(world, { id: "player", x: 10, y: 20, w: 16, h: 16, tags: ["player"] });
+    player.state.hp = 3; // authored state, captured pristinely
+    const params = {
+      startLives: 2,
+      watchTag: "player",
+      respawnPosition: { x: 50, y: 60 },
+      prototypeEntityId: "player",
+    };
+    const sc = {};
+    livesRespawn(world, params, DT, sc); // first tick: capture (player present, nothing else)
+    player.state.hp = 1; // live mutation AFTER capture must not leak into respawns
+    world.destroy(player);
+    world.prune();
+    livesRespawn(world, params, DT, sc); // death seen → spend a life
+    expect(world.state.lives).toBe(1);
+    for (let i = 0; i < 3; i++) {
+      livesRespawn(world, params, DT, sc);
+      world.prune();
+    }
+    const clone = world.query("player")[0];
+    expect(clone).toBeDefined();
+    expect(clone.x).toBe(50); // respawnPosition wins
+    expect(clone.state.hp).toBe(3); // the CAPTURED (pristine) state, not the live-mutated one
+  });
+
+  it("prototypeOverrides: a null param value DELETES it from the captured behaviors", () => {
+    const world = makeWorld();
+    const player = makeEntity(world, { id: "player", x: 0, y: 0, w: 16, h: 16, tags: ["player"] });
+    player.behaviors.push({
+      id: "hd", type: "health-and-death", fn: () => {}, scratch: {},
+      params: { hp: 5, hpStateKey: "carriedHp" },
+    });
+    const params = {
+      startLives: 2,
+      watchTag: "player",
+      prototypeEntityId: "player",
+      prototypeOverrides: [{ type: "health-and-death", params: { hpStateKey: null } }],
+    };
+    const sc = {};
+    livesRespawn(world, params, DT, sc); // capture + patch
+    const proto = sc.__proto as { behaviors: Array<{ type: string; params: Record<string, unknown> }> };
+    const hd = proto.behaviors.find((b) => b.type === "health-and-death")!;
+    expect(hd.params.hp).toBe(5); // untouched param survives
+    expect("hpStateKey" in hd.params).toBe(false); // the sanctioned delta: deleted
+  });
+
+  it("a prototypeEntityId that names nothing THROWS on the first tick (smoke-boot loud)", () => {
+    const world = makeWorld();
+    expect(() =>
+      livesRespawn(world, { startLives: 1, watchTag: "player", prototypeEntityId: "typo" }, DT, {}),
+    ).toThrow(/prototypeEntityId "typo"/);
   });
 });
 

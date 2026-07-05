@@ -1285,7 +1285,7 @@ describe("lumen Phase-5 — the run-store + the DATA level-select menu", () => {
     await flush();
     g.stepFrames(1);
     // Tap a CLEARED level-1 mode button → race-level-1 → @level:level-1 → jump (the practice-mode path, unchanged).
-    g.world.input.tap(400, 208); // center of card-1-race-tap (300..500 × 186..230)
+    g.world.input.tap(480, 208); // center of card-1-race-tap (404..556 × 186..230) — the 4-button cleared row
     g.stepFrames(1);
     expect(g.scene.id).toBe("level-1");
     expect(g.world.state.level).toBe(1);
@@ -1329,7 +1329,7 @@ describe("lumen Phase-6 — level-select MODES (the data contract + the modes' e
   }
   const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
 
-  it("a CLEARED card offers THREE gated mode events (echo/race/trial); an UNLOCKED card offers PLAY, no modes", async () => {
+  it("a CLEARED card offers FOUR gated actions (replay/echo/race/trial); an UNLOCKED card offers PLAY, no actions", async () => {
     const storage = new MemoryStorage();
     const store = createRunStore({ storage, metric: "fastest" }); // lumen's own metric
     await store.recordRun({ recording: recordReal("level-1", 30), score: 7, won: true }); // level-1 CLEARED; level-2 UNLOCKED
@@ -1342,28 +1342,62 @@ describe("lumen Phase-6 — level-select MODES (the data contract + the modes' e
     g.stepFrames(1);
     const fired: string[] = [];
     for (const ev of [
-      "play-level-1", "echo-level-1", "race-level-1", "trial-level-1",
-      "play-level-2", "echo-level-2", "race-level-2", "trial-level-2",
+      "play-level-1", "replay-level-1", "echo-level-1", "race-level-1", "trial-level-1",
+      "play-level-2", "replay-level-2", "echo-level-2", "race-level-2", "trial-level-2",
     ]) {
       g.world.events.on(ev, () => fired.push(ev));
     }
-    // level-1 (CLEARED): its three mode buttons are live — echo x84..284, race x300..500, trial x516..716,
-    // at the mode row y186..230 (its PLAY button is parked, since a cleared level isn't a fresh-play card).
-    g.world.input.tap(184, 208);
+    // level-1 (CLEARED): the FOUR-button row at y186..230 — replay x84..236, echo x244..396, race x404..556,
+    // trial x564..716 (its full-width PLAY button is parked, since a cleared level isn't a fresh-play card).
+    g.world.input.tap(160, 208);
     g.stepFrames(1);
-    g.world.input.tap(400, 208);
+    g.world.input.tap(320, 208);
     g.stepFrames(1);
-    g.world.input.tap(616, 208);
+    g.world.input.tap(480, 208);
     g.stepFrames(1);
-    // level-2 (UNLOCKED): its mode buttons are PARKED (gated on :sel, false); a "▶ PLAY" button overlays the
-    // whole row (84..716 × 352..396), so any tap across the row emits play-level-2 — never a mode event.
-    g.world.input.tap(184, 374);
+    g.world.input.tap(640, 208);
     g.stepFrames(1);
-    g.world.input.tap(616, 374);
+    // level-2 (UNLOCKED): its replay + mode buttons are PARKED (gated on :sel, false); a "▶ PLAY" button overlays
+    // the whole row (84..716 × 352..396), so any tap across the row emits play-level-2 — never a replay/mode event.
+    g.world.input.tap(160, 374);
+    g.stepFrames(1);
+    g.world.input.tap(640, 374);
     g.stepFrames(1);
 
-    expect(fired).toEqual(["echo-level-1", "race-level-1", "trial-level-1", "play-level-2", "play-level-2"]);
+    expect(fired).toEqual(["replay-level-1", "echo-level-1", "race-level-1", "trial-level-1", "play-level-2", "play-level-2"]);
     expect(g.scene.id).toBe("menu"); // levels:[] ⇒ the @level edges no-op; lumen's host does the real launching
+  });
+
+  it("the cleared card's ↻ REPLAY routes @level (gated on :sel); an UNLOCKED level parks it behind PLAY", async () => {
+    const storage = new MemoryStorage();
+    const store = createRunStore({ storage, metric: "fastest" });
+    await store.recordRun({ recording: recordReal("level-1", 30), score: 7, won: true }); // level-1 CLEARED, level-2 UNLOCKED
+
+    // Full level sequence so the @level edge resolves IN-ENGINE — proving replay-<id> is a real routed action
+    // (lumen's own host instead intercepts it → launchPlay(progress:false), a plain replay that does NOT move
+    // the campaign cursor; the menu DATA contract is identical either way).
+    const g = bootMenu(storage);
+    g.stepFrames(1);
+    await flush();
+    g.stepFrames(1);
+    expect(g.world.state["level-1:sel"]).toBe(true);
+    g.world.input.tap(160, 208); // ↻ REPLAY sits at the front of the cleared 4-button row (84..236 × 186..230)
+    g.stepFrames(1);
+    expect(g.scene.id).toBe("level-1"); // replay-level-1 → @level:level-1
+    expect(g.world.state.level).toBe(1);
+
+    // On an UNLOCKED (not-yet-cleared) level, REPLAY is PARKED (gated on :sel=false) — only the full-width PLAY
+    // is live, so a tap where level-2's REPLAY would sit emits play-level-2, never replay-level-2.
+    const g2 = bootMenu(storage, { levels: [] }); // levels:[] so we read the RAW event, no in-engine jump
+    g2.stepFrames(1);
+    await flush();
+    g2.stepFrames(1);
+    const fired: string[] = [];
+    g2.world.events.on("replay-level-2", () => fired.push("replay-level-2"));
+    g2.world.events.on("play-level-2", () => fired.push("play-level-2"));
+    g2.world.input.tap(160, 374); // where level-2's REPLAY would be — parked; PLAY overlays the row
+    g2.stepFrames(1);
+    expect(fired).toEqual(["play-level-2"]); // PLAY, never REPLAY, on an uncleared level
   });
 
   it("a mode launch boots the level CANONICAL (full hp, nothing carried) — distinct from the campaign carry", () => {

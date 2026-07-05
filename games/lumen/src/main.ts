@@ -21,11 +21,12 @@
  *    carrying your stats, exactly as before). The final Beacon still wins; draining your lives still loses.
  *
  *  - LEVEL SELECT + MODES. The result + choice cards reach a DATA-authored level-select menu (`menu.json`,
- *    booted by `openMenu`): a card per cleared level (won-gated + best score/time), each offering THREE
- *    practice modes the host launches — REPLAY (watch your best run's Echo), RACE THE GHOST (live play with
- *    your best run as a lockstep translucent ghost), and TIME-TRIAL (a fresh run versus your best
- *    TIME/SCORE). ALL boot the level from a CANONICAL start (full hp, no mid-campaign carry — that carry is
- *    ONLY the campaign retry). See `launchReplay`/`launchMode`, and `openMenu` for the menu's `@level` edges.
+ *    booted by `openMenu`): an UNLOCKED level shows a "▶ PLAY" card (reach the next beacon from the menu),
+ *    and a CLEARED level (won-gated + best score/time) shows four actions the host launches — "↻ REPLAY"
+ *    (play it again live, plain), "▶ ECHO" (watch your best run's replay), "👻 RACE" (live play with your
+ *    best run as a lockstep translucent ghost), and "⏱ TRIAL" (a fresh run versus your best TIME/SCORE).
+ *    ALL boot the level from a CANONICAL start (full hp, no mid-campaign carry — that carry is ONLY the
+ *    campaign retry). See `launchPlay`/`launchReplay`/`launchMode`, and `openMenu` for the menu's `@level` edges.
  *
  * Per-level recordings + progress are the library RUN-STORE's job now (`createRunStore`): it keeps each
  * level's LAST recording (the Echo source — a SINGLE recording spanning level-1 → level-2 would desync on
@@ -87,8 +88,8 @@ const SEED = 0x10de; // "lode" — fixed, so the Echo always replays the same wo
 
 // --- campaign navigation (host policy) ---------------------------------------
 // The ordered level sequence is data (manifest.levels); `campaign` is the PURE policy the loop reads off
-// it (firstLevel / next / isFinal / label), factored into ./campaign.ts so it's unit-tested
-// independently of this DOM bootstrap. A level never hard-wires its successor — the per-level Echo /
+// it (firstLevel / next / isFinal / label) — the library `createCampaign`, unit-tested independently of
+// this DOM bootstrap. A level never hard-wires its successor — the per-level Echo /
 // choice flow stays scene-agnostic. Local aliases keep the call sites below terse.
 const campaign = createCampaign((manifest.levels ?? []) as string[]);
 const LEVELS = campaign.levels;
@@ -203,7 +204,7 @@ interface LumenDev {
   level: string;
   /** Coarse loop phase a harness can poll: `boot|echo|start|live|choice|result|menu`. */
   phase: string;
-  /** The active level-select launch mode (`play|echo|race|trial`), or `null` during the campaign loop. */
+  /** The active level-select launch mode (`play|replay|echo|race|trial`), or `null` during the campaign loop. */
   mode: string | null;
   /** The live ghost-race controller while RACING (read `ghostFrame`/`done` for lockstep), else `null`. */
   race: GhostRace | null;
@@ -708,22 +709,29 @@ function modeResultText(
 }
 
 /**
- * PLAY — a fresh CANONICAL run of an UNLOCKED-but-not-yet-cleared level, launched from the level-select's
- * "▶ PLAY" card (gated on the `level-select` projection's `<id>:open` flag — the first level, or one whose
- * predecessor is cleared). Unlike the three practice modes (which need a prior recording, so they gate on
- * `:sel`), PLAY is how you reach the NEXT beacon FROM the menu rather than via the campaign's Continue. It
- * boots from a canonical start (full hp, nothing carried) and RECORDS the run, so CLEARING it folds into
- * the run-store as a win: the level becomes CLEARED (gaining its Echo/Race/Time-Trial cards) and the next
- * level's `:open` flips true. Single-level — it never `requestNextLevel`s, so "levels-complete" is a
- * campaign-only edge; clearing the beacon (final or not) is success, draining out is failure. The result
- * card: any key replays the level, L / the button returns to the level-select.
+ * PLAY / REPLAY — a fresh CANONICAL run of a level launched from the level-select, recorded and folded into
+ * the run-store. Two entry points share this one path because both are "just play this level from a clean
+ * start" (full hp, nothing carried — unlike the campaign retry's restoreRecordingEntry); they differ ONLY in
+ * whether the run is PROGRESSION:
+ *  - PLAY (`progress: true`, the "▶ PLAY" card gated on `<id>:open` — the first level or one past a cleared
+ *    one): how you reach the NEXT beacon FROM the menu rather than via the campaign's Continue. CLEARING it
+ *    folds in as a win (the level gains its Replay/Echo/Race/Time-Trial cards, the next level's `:open`
+ *    flips true), so it ADVANCES the campaign cursor (`setCurrentLevel`) — a reload / menu "back" resumes
+ *    the level you chose to push into.
+ *  - REPLAY (`progress: false`, the "↻ REPLAY" card gated on `<id>:sel` — an already-CLEARED level): replay
+ *    a beaten level normally (no ghost, no timer — the plain counterpart to Race / Time-Trial). It is
+ *    PRACTICE, so it does NOT touch the campaign cursor — menu "back" returns to wherever the campaign was.
+ * Single-level either way — it never `requestNextLevel`s, so "levels-complete" is a campaign-only edge;
+ * clearing the beacon (final or not) is success, draining out is failure. The result card: any key re-runs
+ * the same level in the same mode, L / the button returns to the level-select.
  */
-async function launchPlay(levelId: string): Promise<void> {
-  setMode("play");
+async function launchPlay(levelId: string, opts: { progress?: boolean } = {}): Promise<void> {
+  const progress = opts.progress ?? true;
+  setMode(progress ? "play" : "replay");
   setPhase("live");
-  // PLAY is progression (not a cleared-level replay): make this the level the loop is on, so a reload — or
-  // a later menu "back" — resumes the level you chose to play, not the campaign position you left behind.
-  setCurrentLevel(levelId);
+  // PLAY advances the campaign cursor (it's progression — the level you chose to push into). REPLAY does
+  // NOT: replaying a cleared level is practice, so a reload / menu "back" still resumes the campaign level.
+  if (progress) setCurrentLevel(levelId);
   hideOverlays();
   const live = createGame(raw, {
     canvas,
@@ -741,7 +749,7 @@ async function launchPlay(levelId: string): Promise<void> {
   if (dev) dev.game = live;
   resumeAudio();
   wireLiveGame(live);
-  showModeBadge(`▶ PLAY — ${levelLabel(levelId)}`);
+  showModeBadge(progress ? `▶ PLAY — ${levelLabel(levelId)}` : `↻ REPLAY — ${levelLabel(levelId)}`);
 
   let finished = false;
   const finish = (won: boolean): void => {
@@ -753,12 +761,13 @@ async function launchPlay(levelId: string): Promise<void> {
     hideModeBadge();
     syncAudio();
     // Fold the run into the run-store: a clear marks this level won — it gains its practice modes and
-    // unlocks the next beacon. Fire-and-forget (a failed write only costs the next Echo / a stale best).
+    // unlocks the next beacon (a REPLAY of an already-cleared level just refreshes its Echo + bests).
+    // Fire-and-forget (a failed write only costs the next Echo / a stale best).
     void recordRun(recording, motes, won);
     showResult(
       won ? "THE BEACON IS LIT" : "THE VOID CLAIMS YOU",
       `◆ ${motes} motes gathered`,
-      () => void launchPlay(levelId), // any key → replay this same level
+      () => void launchPlay(levelId, opts), // any key → re-run this same level in the same mode
     );
   };
   live.world.events.on("level-clear", () => finish(true));
@@ -770,10 +779,11 @@ async function launchPlay(levelId: string): Promise<void> {
 // --- the level-select menu (a host-orchestrated phase) -----------------------
 // Reachable from the result + choice cards (the "≡ Level select" button / L). The menu is a DATA scene
 // (menu.json: per-level cards showing a "▶ PLAY" button for an UNLOCKED level — gated on the projection's
-// `<id>:open` — OR the three practice buttons Echo / Race / Time-Trial for a CLEARED one — gated on
-// `<id>:sel`; `visible-when` swaps the two sets, both are `@level` flow edges over the `level-select`
-// projection); the HOST boots it as its OWN Game and turns a (level, action) pick into the matching
-// launch (`launchPlay` for an unlocked level, the practice modes for a cleared one). Booting with `levels: []`
+// `<id>:open` — OR a "↻ REPLAY" button + the three practice buttons Echo / Race / Time-Trial for a CLEARED
+// one — gated on `<id>:sel`; `visible-when` swaps the two sets, all are `@level` flow edges over the
+// `level-select` projection); the HOST boots it as its OWN Game and turns a (level, action) pick into the
+// matching launch (`launchPlay` for an unlocked level OR a cleared-level replay, the practice modes for a
+// cleared one). Booting with `levels: []`
 // makes the menu's `@level:<id>` edges a NO-OP in this game (resolveLevelTarget returns null with no
 // sequence), so they stay the portable, validator-checked data contract a non-wrapping host would follow
 // (it would simply play the level) while lumen's listeners add the mode. The menu's `persistence` system
@@ -803,13 +813,14 @@ function openMenu(): void {
     go();
   };
   // A card pick → leave the menu and launch it. The gated tap-emits only emit for the card's live state:
-  // `play-<id>` for an UNLOCKED level (`:open`), or `echo/race/trial-<id>` for a CLEARED one (`:sel`) —
-  // won-gating as DATA, the host never re-checks. `<action>-<id>` IS the menu's `@level:<id>` flow key —
+  // `play-<id>` for an UNLOCKED level (`:open`), or `replay/echo/race/trial-<id>` for a CLEARED one (`:sel`)
+  // — won-gating as DATA, the host never re-checks. `<action>-<id>` IS the menu's `@level:<id>` flow key —
   // the host intercepts it to run the matching launch (the in-engine jump no-ops here, see the levels:[]
-  // note above). The practice modes (echo/race/trial) DON'T touch `currentLevel`, so "back" returns to the
-  // campaign level you left; PLAY DOES move it (it's progression — you're now on the level you picked).
+  // note above). REPLAY / the practice modes (echo/race/trial) DON'T touch `currentLevel`, so "back" returns
+  // to the campaign level you left; PLAY DOES move it (it's progression — you're now on the level you picked).
   for (const id of LEVELS) {
-    m.world.events.on(`play-${id}`, () => leave(() => void launchPlay(id))); // an UNLOCKED level (`:open`) → a fresh play
+    m.world.events.on(`play-${id}`, () => leave(() => void launchPlay(id))); // an UNLOCKED level (`:open`) → progression play
+    m.world.events.on(`replay-${id}`, () => leave(() => void launchPlay(id, { progress: false }))); // a CLEARED level (`:sel`) → plain replay
     m.world.events.on(`echo-${id}`, () => leave(() => void launchReplay(id)));
     m.world.events.on(`race-${id}`, () => leave(() => void launchMode(id, "race")));
     m.world.events.on(`trial-${id}`, () => leave(() => void launchMode(id, "trial")));

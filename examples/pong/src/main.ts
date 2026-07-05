@@ -4,7 +4,7 @@
  * no game logic here and no custom behavior anywhere: it is the proof that the
  * SDK primitives are strong enough to express a real game from data alone.
  */
-import { createGame, createDefaultRegistry } from "@gitcade/sdk";
+import { createGame, createDefaultRegistry, autoStorage } from "@gitcade/sdk";
 import manifest from "../game.json";
 import config from "../config.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
@@ -19,7 +19,9 @@ const registry = createDefaultRegistry();
 registerCustomBehaviors(registry);
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
-const game = createGame({ manifest, config, scenes }, { canvas, registry });
+// Embedded on GitCade → the postMessage storage bridge; standalone dev → an in-memory shim.
+const storage = autoStorage(manifest.slug);
+const game = createGame({ manifest, config, scenes }, { canvas, registry, storage });
 game.start();
 
 window.addEventListener("pointerdown", () => game.world.audio.resume(), { once: true });

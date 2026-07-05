@@ -64,7 +64,7 @@ import level1 from "./scenes/level-1.json";
 import level2 from "./scenes/level-2.json";
 import menu from "./scenes/menu.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
-import { makeStorage } from "./host/storage.js";
+import { autoStorage } from "@gitcade/sdk";
 
 const registry = createLibraryRegistry();
 registerCustomBehaviors(registry);
@@ -78,7 +78,7 @@ const silentAudio = new LibraryAudioPlayer();
 silentAudio.setMuted(true);
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
-const storage = makeStorage(manifest.slug);
+const storage = autoStorage(manifest.slug);
 
 // The replayable run sources + a FIXED seed: every attempt shares one seeded world, so the
 // recorded Echo re-simulates in the identical world and lines up with live play. `menu` is the

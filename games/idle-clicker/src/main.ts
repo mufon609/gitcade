@@ -23,7 +23,7 @@ import config from "../config.json";
 import title from "./scenes/title.json";
 import play from "./scenes/play.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
-import { makeStorage } from "./host/storage.js";
+import { autoStorage } from "@gitcade/sdk";
 
 const cfg = config as Record<string, number>;
 
@@ -34,7 +34,7 @@ const audio = new LibraryAudioPlayer();
 // Audio level is data: $cfg.volume (default 0.6), so it's tunable like any balance value.
 audio.setVolume(typeof cfg.volume === "number" ? cfg.volume : 0.6);
 const canvas = document.getElementById("game") as HTMLCanvasElement;
-const storage = makeStorage(manifest.slug);
+const storage = autoStorage(manifest.slug);
 const game = createGame({ manifest, config, scenes: [title, play] }, { canvas, registry, audio, storage });
 const world = game.world;
 const playing = () => game.scene.id === "play";

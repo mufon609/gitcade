@@ -31,7 +31,7 @@ import level3 from "./scenes/level-3.json";
 import win from "./scenes/win.json";
 import over from "./scenes/over.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
-import { makeStorage } from "./host/storage.js";
+import { autoStorage } from "@gitcade/sdk";
 
 const registry = createLibraryRegistry();
 registerCustomBehaviors(registry);
@@ -42,7 +42,7 @@ audio.setVolume(typeof (config as Record<string, number>).volume === "number" ? 
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const game = createGame(
   { manifest, config, scenes: [title, playBase, level1, level2, level3, win, over] },
-  { canvas, registry, audio, storage: makeStorage(manifest.slug), pauseKeys: ["Escape", "KeyP"], pauseScenes: ["level-1", "level-2", "level-3"] },
+  { canvas, registry, audio, storage: autoStorage(manifest.slug), pauseKeys: ["Escape", "KeyP"], pauseScenes: ["level-1", "level-2", "level-3"] },
 );
 
 // --- screen juice (presentation only) ---------------------------------------

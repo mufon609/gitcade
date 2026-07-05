@@ -25,7 +25,7 @@ import title from "./scenes/title.json";
 import play from "./scenes/play.json";
 import over from "./scenes/over.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
-import { makeStorage } from "./host/storage.js";
+import { autoStorage } from "@gitcade/sdk";
 
 const registry = createLibraryRegistry();
 registerCustomBehaviors(registry);
@@ -37,7 +37,7 @@ audio.setVolume(typeof cfg.volume === "number" ? cfg.volume : 0.6);
 const canvas = document.getElementById("game") as HTMLCanvasElement;
 const game = createGame(
   { manifest, config, scenes: [title, play, over] },
-  { canvas, registry, audio, storage: makeStorage(manifest.slug), pauseKeys: ["Escape", "KeyP"], pauseScenes: ["play"] },
+  { canvas, registry, audio, storage: autoStorage(manifest.slug), pauseKeys: ["Escape", "KeyP"], pauseScenes: ["play"] },
 );
 
 // --- FX showcase: screen juice (presentation only) ---------------------------

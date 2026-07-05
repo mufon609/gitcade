@@ -1,4 +1,4 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, afterEach } from "vitest";
 import {
   MemoryStorage,
   BridgeStorage,
@@ -122,5 +122,43 @@ describe("BridgeStorage (game side) + fake parent", () => {
     expect(await sFork.get("highscore")).toBe(99);
     sMain.dispose();
     sFork.dispose();
+  });
+});
+
+describe("autoStorage — embedded-vs-standalone selection (the per-game bootstrap, now an SDK export)", () => {
+  afterEach(() => {
+    delete (globalThis as Record<string, unknown>).window;
+  });
+
+  it("standalone (no window) → the in-memory dev shim", async () => {
+    const { autoStorage, MemoryStorage } = await import("../src/storage/auto.js").then(async (m) => ({
+      autoStorage: m.autoStorage,
+      MemoryStorage: (await import("../src/storage/adapters.js")).MemoryStorage,
+    }));
+    expect(autoStorage("pong")).toBeInstanceOf(MemoryStorage);
+  });
+
+  it("top-level window (window.parent === window) → still the dev shim", async () => {
+    const { autoStorage } = await import("../src/storage/auto.js");
+    const w: Record<string, unknown> = {};
+    w.parent = w; // a top-level page is its own parent
+    (globalThis as Record<string, unknown>).window = w;
+    const { MemoryStorage } = await import("../src/storage/adapters.js");
+    expect(autoStorage("pong")).toBeInstanceOf(MemoryStorage);
+  });
+
+  it("embedded (a real parent) → BridgeStorage, branch read from the __GITCADE_BRANCH host global", async () => {
+    const { autoStorage, BRANCH_GLOBAL } = await import("../src/storage/auto.js");
+    // A fake parent+host pair implementing the wire protocol, parent namespaced under "feature".
+    const pair = makeFakeBridgePair("pong", "feature");
+    const w = pair.host as unknown as Record<string, unknown>;
+    w.parent = pair.parent; // parent !== window ⇒ embedded
+    w[BRANCH_GLOBAL] = "feature"; // the optional host-page branch global
+    (globalThis as Record<string, unknown>).window = w;
+
+    const storage = autoStorage("pong");
+    await storage.set("hi", 1); // handshakes + round-trips through the fake parent
+    expect(await storage.get("hi")).toBe(1);
+    (storage as { dispose?: () => void }).dispose?.();
   });
 });

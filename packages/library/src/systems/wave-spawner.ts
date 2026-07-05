@@ -119,6 +119,15 @@ export const waveSpawner: SystemFn = (world, params, dt) => {
       WAVES_COMPLETE.emit(world, { waves: s.wave });
       return;
     }
+    // A ramp that has shrunk the NEXT wave to nothing (negative growth, or a density factor
+    // rounding it to 0) is TERMINAL — the same completion as exhausting maxWaves. Without this, a
+    // zero-size wave opens and instantly closes every waveDelay (every tick at delay 0), spamming
+    // `wave-start` and running the wave counter away with nothing ever spawning.
+    if (waveSizeFor(s.wave + 1) <= 0) {
+      s.done = true;
+      WAVES_COMPLETE.emit(world, { waves: s.wave });
+      return;
+    }
     s.wave += 1;
     s.spawnedThisWave = 0;
     s.spawnTimer = 0;

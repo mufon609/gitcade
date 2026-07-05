@@ -18,14 +18,13 @@ export const aiWander: BehaviorFn = (entity, world, params, dt, scratch) => {
   const changeInterval = num(params, "changeInterval", 1);
   const edgePadding = num(params, "edgePadding", 16);
 
-  let timer = ((s.wanderTimer as number) ?? changeInterval) + 0;
   // First tick: pick an initial heading.
   if (s.wanderDir === undefined) {
     pickHeading(s, world);
     s.wanderTimer = changeInterval;
   }
 
-  timer = (s.wanderTimer as number) - dt;
+  let timer = (s.wanderTimer as number) - dt;
   if (timer <= 0) {
     pickHeading(s, world);
     timer = changeInterval;

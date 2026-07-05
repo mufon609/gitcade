@@ -22,6 +22,9 @@
  * @packageDocumentation
  */
 
+// The SDK's own version (browser-safe literal; stamped into recordings, printed by the CLI).
+export { SDK_VERSION } from "./version.js";
+
 // Schema layer (validators + types)
 export * from "./schema/index.js";
 

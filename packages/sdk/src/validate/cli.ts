@@ -1,8 +1,7 @@
 import { validateGame, type ValidationResult } from "./index.js";
+import { SDK_VERSION } from "../version.js";
 
-const VERSION = "0.1.0";
-
-const USAGE = `gitcade — GitCade SDK CLI (v${VERSION})
+const USAGE = `gitcade — GitCade SDK CLI (v${SDK_VERSION})
 
 Usage:
   gitcade validate <dir>     Validate a game directory; exit 0 = publishable
@@ -25,7 +24,7 @@ export async function run(argv: string[]): Promise<void> {
     return;
   }
   if (cmd === "--version" || cmd === "-v") {
-    console.log(VERSION);
+    console.log(SDK_VERSION);
     return;
   }
   if (cmd === "validate") {

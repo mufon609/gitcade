@@ -11,8 +11,10 @@ import { artifactHeaders, gameCsp, cacheControlFor, contentTypeFor } from "../sr
 
 const GAME = "__test_headers__";
 const BRANCH = "main";
+// A realistic Vite content-hashed emitted name (8-char hash) — the immutable-cache class.
+const HASHED_JS = "assets/app-DZ_yD1Wq.js";
 const PREFIX = `${GAME}/${BRANCH}`;
-const INDEX = `<!doctype html><html><body><script type="module" src="/assets/app.js"></script></body></html>`;
+const INDEX = `<!doctype html><html><body><script type="module" src="/${HASHED_JS}"></script></body></html>`;
 const APP_JS = `console.log("hi");`;
 
 let server: http.Server;
@@ -28,7 +30,7 @@ beforeAll(async () => {
     new PutObjectCommand({ Bucket: env.s3Bucket, Key: `${PREFIX}/index.html`, Body: INDEX, ContentType: "x/wrong" }),
   );
   await s3.send(
-    new PutObjectCommand({ Bucket: env.s3Bucket, Key: `${PREFIX}/assets/app.js`, Body: APP_JS, ContentType: "x/wrong" }),
+    new PutObjectCommand({ Bucket: env.s3Bucket, Key: `${PREFIX}/${HASHED_JS}`, Body: APP_JS, ContentType: "x/wrong" }),
   );
   server = createServer();
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
@@ -41,7 +43,7 @@ afterAll(async () => {
   await s3.send(
     new DeleteObjectsCommand({
       Bucket: env.s3Bucket,
-      Delete: { Objects: [{ Key: `${PREFIX}/index.html` }, { Key: `${PREFIX}/assets/app.js` }] },
+      Delete: { Objects: [{ Key: `${PREFIX}/index.html` }, { Key: `${PREFIX}/${HASHED_JS}` }] },
     }),
   );
 });
@@ -58,9 +60,13 @@ describe("pure header builders", () => {
     expect(contentTypeFor("app.js")).toBe("text/javascript; charset=utf-8");
     expect(contentTypeFor("sprite.png")).toBe("image/png");
   });
-  it("hashed assets are immutable; html revalidates", () => {
-    expect(cacheControlFor("assets/app-abc123.js")).toContain("immutable");
+  it("hashed assets are immutable; html revalidates; stable-named files get a short max-age", () => {
+    expect(cacheControlFor("assets/app-DZ_yD1Wq.js")).toContain("immutable");
     expect(cacheControlFor("index.html")).toBe("no-cache");
+    // Vite copies public/ files VERBATIM under stable names — a rebuild can change their bytes
+    // under the same URL, so they must NOT be pinned immutable for a year.
+    expect(cacheControlFor("assets/sprites/hero.png")).toBe("public, max-age=300");
+    expect(cacheControlFor("assets/app.js")).toBe("public, max-age=300");
   });
   it("artifactHeaders bundles content-type + CSP + cache + nosniff", () => {
     const h = artifactHeaders("app.js", "http://localhost:3000");
@@ -86,8 +92,8 @@ describe("served artifact responses", () => {
     expect(await res.text()).toContain("<script");
   });
 
-  it("serves a JS asset with text/javascript and immutable cache", async () => {
-    const res = await fetch(`${base}/artifacts/${GAME}/${BRANCH}/assets/app.js`);
+  it("serves a hashed JS asset with text/javascript and immutable cache", async () => {
+    const res = await fetch(`${base}/artifacts/${GAME}/${BRANCH}/${HASHED_JS}`);
     expect(res.status).toBe(200);
     expect(res.headers.get("content-type")).toBe("text/javascript; charset=utf-8");
     expect(res.headers.get("content-security-policy")).toContain("default-src 'none'");
@@ -105,6 +111,25 @@ describe("served artifact responses", () => {
   it("missing object → 404", async () => {
     const res = await fetch(`${base}/artifacts/${GAME}/${BRANCH}/nope.js`);
     expect(res.status).toBe(404);
+  });
+
+  it("a SLASHED branch is reachable via its encoded URL (captures are decoded)", async () => {
+    // The worker uploads keys with the RAW branch name; the web app percent-encodes it into the
+    // URL. The server must decode the branch capture or every slashed-branch artifact 404s.
+    const key = `${GAME}/feature/x/index.html`;
+    await s3.send(new PutObjectCommand({ Bucket: env.s3Bucket, Key: key, Body: INDEX, ContentType: "x/wrong" }));
+    try {
+      const res = await fetch(`${base}/artifacts/${GAME}/${encodeURIComponent("feature/x")}/index.html`);
+      expect(res.status).toBe(200);
+      expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
+    } finally {
+      await s3.send(new DeleteObjectsCommand({ Bucket: env.s3Bucket, Delete: { Objects: [{ Key: key }] } }));
+    }
+  });
+
+  it("an encoded traversal in the branch capture is rejected", async () => {
+    const res = await fetch(`${base}/artifacts/${GAME}/${encodeURIComponent("../other")}/index.html`);
+    expect(res.status).toBe(400);
   });
 
   it("forwards an ETag and honors If-None-Match with a 304 (caching)", async () => {

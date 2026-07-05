@@ -26,7 +26,7 @@ interface LevelState extends Record<string, unknown> {
  *  - `event`: event emitted on each advance (default `"level-up"`)
  *  - `stateKey`: `world.state` scratch key (default `"__levelProgression"`)
  */
-export const levelProgression: SystemFn = (world, params) => {
+export const levelProgression: SystemFn = (world, params, _dt, scratch) => {
   const levelKey = str(params, "levelKey", "level");
   const mode = str(params, "mode", "clearTag");
   const maxLevel = num(params, "maxLevel", 0);
@@ -43,7 +43,22 @@ export const levelProgression: SystemFn = (world, params) => {
     const base = num(params, "threshold", 0);
     const grow = num(params, "thresholdGrowth", 0);
     const need = base + grow * (s.level - 1);
-    advance = ((world.state[scoreKey] as number) ?? 0) >= need && need > 0;
+    const score = (world.state[scoreKey] as number) ?? 0;
+    // Fire only when the threshold RATCHETED past the last fired one (a growing ramp — the normal
+    // config, whose firing pattern this preserves exactly, including a big score jump advancing on
+    // consecutive ticks) OR the score dipped below the threshold and crossed it AFRESH. Without the
+    // latch, a NON-growing threshold (growth 0, the documented default) re-fires every tick once
+    // crossed — a runaway `level-up` per tick. The latch lives in per-instance SCRATCH (not the
+    // snapshotted `world.state` blob), so byte-replay identity of existing games is untouched.
+    const l = scratch!;
+    const lastFiredNeed = l.__lastFiredNeed as number | undefined;
+    if (score < need) l.__rearmed = true;
+    advance =
+      score >= need && need > 0 && (lastFiredNeed === undefined || need > lastFiredNeed || l.__rearmed === true);
+    if (advance) {
+      l.__lastFiredNeed = need;
+      l.__rearmed = false;
+    }
   } else {
     const clearTag = str(params, "clearTag", "enemy");
     const count = world.query(clearTag).length;

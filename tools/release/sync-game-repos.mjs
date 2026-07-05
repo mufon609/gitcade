@@ -24,7 +24,7 @@ import { REPO_ROOT, ORG, log, parseArgs, selectGames, run, has, workdir } from "
 
 const args = parseArgs();
 const games = selectGames(args.only);
-const message = args.message ?? "chore: sync 0.3.2 from monorepo (repin + engine-capability adoption)";
+const message = args.message ?? "chore: sync from monorepo (repin + engine-capability adoption)";
 
 if (!has("git") || !has("rsync")) {
   log.err("git and rsync are required");
@@ -81,7 +81,7 @@ for (const slug of games) {
       results.push({ slug, status: "dry-run" });
       continue;
     }
-    run("git", ["commit", "--quiet", "-m", `${message}\n\nCo-Authored-By: Claude Opus 4.8 (1M context) <noreply@anthropic.com>`], { cwd: clone });
+    run("git", ["commit", "--quiet", "-m", `${message}\n\nCo-Authored-By: Claude <noreply@anthropic.com>`], { cwd: clone });
     if (args.noPush) {
       log.ok("committed (push held by --no-push)");
       results.push({ slug, status: "committed" });

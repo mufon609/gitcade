@@ -235,8 +235,17 @@ export function formatCompact(n: number, decimals = 2): string {
     tier++;
   }
   if (v >= 1000) return sign + v.toExponential(decimals); // beyond the suffix table
-  // Trim trailing zeros: 1.20K → 1.2K, 5.00M → 5M.
-  const mantissa = v.toFixed(decimals).replace(/\.?0+$/, "");
+  let mantissa = v.toFixed(decimals);
+  // toFixed ROUNDS, which can push the mantissa back to 1000 (999995 → "1000.00K"): bump the tier
+  // so it renders as the next suffix ("1M"), falling back to exponential past the table.
+  if (Number(mantissa) >= 1000) {
+    if (tier >= COMPACT_SUFFIXES.length - 1) return sign + v.toExponential(decimals);
+    tier++;
+    mantissa = (Number(mantissa) / 1000).toFixed(decimals);
+  }
+  // Trim a trailing FRACTIONAL zero run: 1.20K → 1.2K, 5.00M → 5M. The dot must anchor the match —
+  // an optional dot (`\.?0+$`) also strips INTEGER zeros ("120" → "12") when decimals = 0.
+  mantissa = mantissa.replace(/\.(\d*?)0+$/, ".$1").replace(/\.$/, "");
   return sign + mantissa + COMPACT_SUFFIXES[tier];
 }
 
@@ -256,6 +265,11 @@ export function cappedOfflineGain(rate: number, lastSeenMs: number, nowMs: numbe
   if (!Number.isFinite(elapsedSec) || elapsedSec <= 0) return 0;
   const capped = capSeconds > 0 ? Math.min(elapsedSec, capSeconds) : elapsedSec;
   return Math.floor(rate * capped);
+}
+
+/** A string-array param, or `fallback` when unset/empty — the shared key-binding default reader. */
+export function orDefault(value: string[], fallback: string[]): string[] {
+  return value.length ? value : fallback;
 }
 
 /** Read/create a namespaced scratch object on `world.state` for stateful systems. */

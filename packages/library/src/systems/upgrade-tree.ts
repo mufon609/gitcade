@@ -68,14 +68,13 @@ export const upgradeTree: SystemFn = (world, params) => {
   }
 
   const cost = costFor(up, owned);
-  const balance = (world.state[currencyKey] as number) ?? 0;
-  if (balance < cost) {
+  // The SDK spend assist owns the read-check-deduct (same arithmetic the old inline copy did).
+  if (!world.spend(currencyKey, cost)) {
     UPGRADE_DENIED.emit(world, { id: up.id, reason: "insufficient-funds", cost });
     return;
   }
 
   // Apply.
-  world.state[currencyKey] = balance - cost;
   levels[up.id] = owned + 1;
   if (up.effectKey && typeof up.effectAmount === "number") {
     world.state[up.effectKey] = ((world.state[up.effectKey] as number) ?? 0) + up.effectAmount;

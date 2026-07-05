@@ -4,10 +4,13 @@
 // the poll loop and runs one job inline; this is the production service entry.
 import { env } from "./env.js";
 import { prisma } from "./db.js";
-import { claimJobs, getJob } from "./queue.js";
+import { claimJobs, getJob, recoverStaleJobs } from "./queue.js";
 import { processJob } from "./build.js";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+/** How often the poll loop sweeps for stale RUNNING claims left by a dead worker. */
+const STALE_SWEEP_INTERVAL_MS = 60_000;
 
 export async function runWorker(): Promise<void> {
   let inFlight = 0;
@@ -25,7 +28,21 @@ export async function runWorker(): Promise<void> {
     `[worker] started. concurrency=${env.concurrency} poll=${env.queuePollIntervalMs}ms image=${env.builderImage}`,
   );
 
+  let lastSweep = 0;
   while (!stopping) {
+    // Periodic stale-claim sweep: requeue (or, past the attempt cap, abandon) jobs a dead worker
+    // left RUNNING — otherwise the per-(game,branch) dedup pins every future build to the zombie.
+    if (Date.now() - lastSweep >= STALE_SWEEP_INTERVAL_MS) {
+      lastSweep = Date.now();
+      try {
+        const { requeued, abandoned } = await recoverStaleJobs();
+        if (requeued || abandoned) {
+          console.log(`[worker] stale-claim sweep: requeued ${requeued}, abandoned ${abandoned}`);
+        }
+      } catch (err) {
+        console.error(`[worker] stale-claim sweep failed: ${(err as Error)?.message || err}`);
+      }
+    }
     const capacity = env.concurrency - inFlight;
     if (capacity > 0) {
       const ids = await claimJobs(capacity);

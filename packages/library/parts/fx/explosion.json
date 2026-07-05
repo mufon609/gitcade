@@ -5,7 +5,7 @@
   "category": "fx",
   "tags": ["fx", "particles", "explosion", "system"],
   "license": "MIT",
-  "description": "An event-driven particle SYSTEM: on a game event (default 'enemy-died'/'explode') it bursts fast gravity-pulled debris at the event's position. Wire a mortal entity's health-and-death.deathEvent to the same name.",
+  "description": "An event-driven particle SYSTEM: on a game event (default 'death') it bursts fast gravity-pulled debris at the event's position. Wire a mortal entity's health-and-death.deathEvent to the same name.",
   "dependencies": ["particle"],
   "params": {
     "event": { "type": "string", "balance": false, "description": "Game event that triggers a burst." },

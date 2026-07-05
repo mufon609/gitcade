@@ -17,7 +17,7 @@
         { "type": "thrust-lift", "params": { "thrustAction": "thrust", "thrust": "$cfg.thrust", "gravity": "$cfg.gravity", "maxUp": "$cfg.maxUp", "maxDown": "$cfg.maxDown" } },
         { "type": "velocity", "params": {} },
         { "type": "face-angle", "part": "face-angle@1.0.0", "params": { "mode": "tilt", "axis": "vy", "tiltPerVel": "$cfg.heliTiltPerVel", "maxTilt": "$cfg.heliMaxTilt" } },
-        { "type": "trail", "params": { "color": "#ffcd75" } }
+        { "type": "trail", "part": "trail@1.0.0", "params": { "color": "#ffcd75" } }
       ]
     },
     {
@@ -93,10 +93,10 @@
           "tags": ["obstacle"],
           "layer": 3,
           "behaviors": [
-            { "type": "scale-by-state", "params": { "target": "velocity", "mode": "set", "baseX": "$cfg.scrollVx", "levelKey": "level", "perLevel": "$cfg.speedRampPerLevel" } },
+            { "type": "scale-by-state", "part": "scale-by-state@1.0.0", "params": { "target": "velocity", "mode": "set", "baseX": "$cfg.scrollVx", "levelKey": "level", "perLevel": "$cfg.speedRampPerLevel" } },
             { "type": "velocity", "params": {} },
             { "type": "trigger-zone", "part": "trigger-zone@1.1.0", "params": { "tag": "player", "enterEvent": "crash", "sound": "explode" } },
-            { "type": "health-and-death", "params": { "lifespan": "$cfg.obstacleLife", "deathSound": "" } }
+            { "type": "health-and-death", "part": "health-and-death@1.1.0", "params": { "lifespan": "$cfg.obstacleLife", "deathSound": "" } }
           ]
         }
       }
@@ -117,7 +117,7 @@
       }
     },
     { "type": "explosion", "part": "explosion@1.0.0", "params": { "event": "crash" } },
-    { "type": "persistence", "params": {} }
+    { "type": "persistence", "part": "persistence@1.0.0", "params": {} }
   ],
   "flow": {
     "on": { "crash": "over" },

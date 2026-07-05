@@ -15,7 +15,8 @@
     "auto": { "type": "boolean", "balance": false, "description": "Fire continuously without input." },
     "direction": { "type": "object", "balance": false, "description": "{ x, y } launch vector when not aiming (structural)." },
     "aimTag": { "type": "string", "balance": false, "description": "Aim at nearest entity with this tag." },
-    "spawnOffset": { "type": "object", "balance": false, "description": "{ x, y } muzzle offset (structural)." }
+    "spawnOffset": { "type": "object", "balance": false, "description": "{ x, y } muzzle offset (structural)." },
+    "sound": { "type": "string", "balance": false, "description": "Sound key played on each successful spawn (default 'shoot')." }
   },
   "definition": {
     "type": "shoot",

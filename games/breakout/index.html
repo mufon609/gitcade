@@ -55,19 +55,6 @@
       }
       #pause-overlay h1 { margin: 0 0 8px; font-size: 36px; color: var(--accent); letter-spacing: 2px; }
       #pause-overlay p { margin: 0; font-size: 13px; opacity: .6; }
-      /* Mobile touch pad — only on coarse-pointer (touch) devices. */
-      #touch {
-        position: absolute; left: 0; right: 0; bottom: 0; height: 190px; z-index: 4;
-        display: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
-        gap: 8px; padding: 10px 14px 16px; pointer-events: none;
-      }
-      #touch .tbtn {
-        pointer-events: auto; border: 0; border-radius: 14px;
-        background: rgba(59,93,201,.5); color: var(--ink); font-size: 26px;
-        opacity: .8; touch-action: none; user-select: none;
-      }
-      #touch .tbtn:active { opacity: 1; }
-      @media (pointer: coarse) { #touch { display: grid; } }
     </style>
   </head>
   <body>
@@ -76,7 +63,6 @@
       <div id="fx-overlay"></div>
       <button id="pause-btn" aria-label="Pause">II</button>
       <button id="mute-btn" aria-label="Mute audio">🔊</button>
-      <div id="touch"></div>
       <div id="pause-overlay">
         <div class="card">
           <h1>Paused</h1>

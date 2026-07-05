@@ -44,9 +44,9 @@
               "layer": 4,
               "behaviors": [
                 { "type": "velocity", "params": {} },
-                { "type": "trail", "params": { "color": "#ffcd75", "rate": "$cfg.bulletTrailRate", "ttl": "$cfg.bulletTrailTtl", "size": 3 } },
-                { "type": "contact-damage", "params": { "targetTag": "enemy", "damage": "$cfg.bulletDamage", "selfDestruct": true } },
-                { "type": "health-and-death", "params": { "hp": "$cfg.bulletHp", "lifespan": "$cfg.bulletLifespan", "deathSound": "" } }
+                { "type": "trail", "part": "trail@1.0.0", "params": { "color": "#ffcd75", "rate": "$cfg.bulletTrailRate", "ttl": "$cfg.bulletTrailTtl", "size": 3 } },
+                { "type": "contact-damage", "part": "contact-damage@1.0.0", "params": { "targetTag": "enemy", "damage": "$cfg.bulletDamage", "selfDestruct": true } },
+                { "type": "health-and-death", "part": "health-and-death@1.1.0", "params": { "hp": "$cfg.bulletHp", "lifespan": "$cfg.bulletLifespan", "deathSound": "" } }
               ]
             }
           }
@@ -88,7 +88,7 @@
       "id": "hud-health-bar",
       "sprite": { "kind": "shape", "shape": "rect", "color": "#a7f070" },
       "size": { "w": 160, "h": 12 }, "position": { "x": 60, "y": 40 }, "tags": ["hud"], "layer": 100,
-      "behaviors": [{ "type": "hud-bar", "params": { "valueKey": "hp", "maxKey": "maxHp", "width": 160 } }]
+      "behaviors": [{ "type": "hud-bar", "part": "hud-bar@1.1.0", "params": { "valueKey": "hp", "maxKey": "maxHp", "width": 160 } }]
     }
   ],
   "systems": [
@@ -118,17 +118,17 @@
           "tags": ["enemy"],
           "layer": 3,
           "behaviors": [
-            { "type": "ai-chase", "params": { "targetTag": "player", "speed": "$cfg.enemySpeed" } },
-            { "type": "scale-by-state", "params": { "target": "velocity", "mode": "multiply", "levelKey": "level", "perLevel": "$cfg.speedPerLevel" } },
+            { "type": "ai-chase", "part": "ai-chase@1.0.0", "params": { "targetTag": "player", "speed": "$cfg.enemySpeed" } },
+            { "type": "scale-by-state", "part": "scale-by-state@1.0.0", "params": { "target": "velocity", "mode": "multiply", "levelKey": "level", "perLevel": "$cfg.speedPerLevel" } },
             { "type": "velocity", "params": {} },
-            { "type": "contact-damage", "params": { "targetTag": "player", "damage": "$cfg.enemyDamage", "cooldown": "$cfg.damageCooldown" } },
-            { "type": "health-and-death", "params": { "hp": "$cfg.enemyHp", "tallyKey": "score", "tallyAmount": "$cfg.killScore", "deathEvent": "enemy-died", "deathSound": "explode" } },
-            { "type": "scale-by-state", "params": { "target": "state:hp", "mode": "once", "base": "$cfg.enemyHp", "levelKey": "level", "perLevel": "$cfg.hpPerLevel" } }
+            { "type": "contact-damage", "part": "contact-damage@1.0.0", "params": { "targetTag": "player", "damage": "$cfg.enemyDamage", "cooldown": "$cfg.damageCooldown" } },
+            { "type": "health-and-death", "part": "health-and-death@1.1.0", "params": { "hp": "$cfg.enemyHp", "tallyKey": "score", "tallyAmount": "$cfg.killScore", "deathEvent": "enemy-died", "deathSound": "explode" } },
+            { "type": "scale-by-state", "part": "scale-by-state@1.0.0", "params": { "target": "state:hp", "mode": "once", "base": "$cfg.enemyHp", "levelKey": "level", "perLevel": "$cfg.hpPerLevel" } }
           ]
         }
       }
     },
-    { "type": "timer-countdown", "part": "timer-countdown@1.0.0", "params": { "duration": "$cfg.surviveTime", "timeKey": "timeLeft", "event": "survived", "onExpire": "win" } },
+    { "type": "timer-countdown", "part": "timer-countdown@1.0.0", "params": { "duration": "$cfg.surviveTime", "timeKey": "timeLeft", "onExpire": "win" } },
     { "type": "win-lose-conditions", "part": "win-lose-conditions@1.1.0", "params": { "conditions": [{ "key": "playerDeaths", "cmp": "gte", "value": "$cfg.deathsToLose", "outcome": "lose", "winner": "swarm" }] } },
     { "type": "score", "part": "score@1.0.0", "params": { "scoreKey": "score", "highKey": "best", "persist": false } },
     {
@@ -147,7 +147,7 @@
     { "type": "explosion", "part": "explosion@1.0.0", "params": { "event": "enemy-died", "count": "$cfg.killBurstCount", "speed": "$cfg.killBurstSpeed", "ttl": "$cfg.killBurstTtl", "size": 5 } },
     { "type": "explosion", "part": "explosion@1.0.0", "params": { "event": "player-died", "key": "explosion:player", "count": "$cfg.deathBurstCount", "speed": "$cfg.deathBurstSpeed", "ttl": "$cfg.deathBurstTtl", "size": 7, "colors": ["#b13e53", "#ef7d57", "#ffcd75", "#f4f4f4"] } },
     { "type": "sparkle", "part": "sparkle@1.0.0", "params": { "event": "level-up", "count": "$cfg.levelBurstCount", "speed": "$cfg.levelBurstSpeed", "ttl": "$cfg.levelBurstTtl", "size": 5, "colors": ["#41a6f6", "#73eff7", "#f4f4f4"] } },
-    { "type": "persistence", "params": {} },
+    { "type": "persistence", "part": "persistence@1.0.0", "params": {} },
     {
       "type": "format-binding",
       "part": "format-binding@1.0.0",

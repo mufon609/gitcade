@@ -10,7 +10,7 @@
     "tiles": [0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],
     "properties": {
       "0": { "buildable": true, "color": "#22372b" },
-      "1": { "lane": true, "walkable": true, "buildable": false, "color": "#3b332a" }
+      "1": { "buildable": false, "color": "#3b332a" }
     }
   },
   "entities": [
@@ -87,7 +87,7 @@
     }
   ],
   "systems": [
-    { "type": "persistence", "params": {} },
+    { "type": "persistence", "part": "persistence@1.0.0", "params": {} },
     {
       "type": "format-binding",
       "part": "format-binding@1.0.0",
@@ -157,8 +157,8 @@
                   "layer": 3,
                   "behaviors": [
                     { "type": "velocity", "params": {} },
-                    { "type": "contact-damage", "params": { "targetTag": "creep", "damage": "$cfg.towerDamage", "selfDestruct": true } },
-                    { "type": "health-and-death", "params": { "hp": "$cfg.bulletHp", "lifespan": "$cfg.bulletLifespan", "deathSound": "" } }
+                    { "type": "contact-damage", "part": "contact-damage@1.0.0", "params": { "targetTag": "creep", "damage": "$cfg.towerDamage", "selfDestruct": true } },
+                    { "type": "health-and-death", "part": "health-and-death@1.1.0", "params": { "hp": "$cfg.bulletHp", "lifespan": "$cfg.bulletLifespan", "deathSound": "" } }
                   ]
                 }
               }

@@ -99,6 +99,12 @@ describe("formatCompact", () => {
     expect(formatCompact(5_000_000)).toBe("5M"); // trailing zeros trimmed
     expect(formatCompact(-2500)).toBe("-2.5K");
   });
+
+  it("decimals: 0 keeps integer zeros, and toFixed rounding rolls into the next tier", () => {
+    expect(formatCompact(120000, 0)).toBe("120K"); // old regex stripped integer zeros → "12K"
+    expect(formatCompact(100000, 0)).toBe("100K"); // old → "1K"
+    expect(formatCompact(999995)).toBe("1M"); // toFixed rounds 999.995 → 1000.00 → next tier
+  });
 });
 
 describe("cappedOfflineGain", () => {

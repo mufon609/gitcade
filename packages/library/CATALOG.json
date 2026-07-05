@@ -64,6 +64,11 @@
           "type": "string",
           "balance": false,
           "description": "'high' (default, largest value wins) | 'low'."
+        },
+        "sound": {
+          "type": "string",
+          "balance": false,
+          "description": "Sound key played on each successful spawn (default 'shoot')."
         }
       },
       "definition": {
@@ -755,6 +760,11 @@
           "type": "boolean",
           "balance": false,
           "description": "Place the hitbox in the movement direction."
+        },
+        "sound": {
+          "type": "string",
+          "balance": false,
+          "description": "Sound key played on each successful spawn (default 'hit')."
         }
       },
       "definition": {
@@ -873,7 +883,7 @@
         "snake",
         "discrete"
       ],
-      "description": "Discrete grid-stepping movement on a fixed cadence; continuous (Snake) or step-per-press (Sokoban). Writes position directly — no velocity integrator needed. An optional `moveAction` reads a logical input action (input-actions) so keyboard and a touch d-pad steer through one channel — no synthesized key events.",
+      "description": "Discrete grid-stepping movement on a fixed cadence; continuous (Snake) or held-key stepping at stepInterval (Sokoban-style pacing; auto-repeats while held). Writes position directly — no velocity integrator needed. An optional `moveAction` reads a logical input action (input-actions) so keyboard and a touch d-pad steer through one channel — no synthesized key events.",
       "license": "MIT",
       "dependencies": [],
       "params": {
@@ -1296,6 +1306,11 @@
           "type": "object",
           "balance": false,
           "description": "{ x, y } muzzle offset (structural)."
+        },
+        "sound": {
+          "type": "string",
+          "balance": false,
+          "description": "Sound key played on each successful spawn (default 'shoot')."
         }
       },
       "definition": {
@@ -4340,11 +4355,6 @@
           "balance": false,
           "description": "Optional world.state key holding the max (overrides max when set)."
         },
-        "width": {
-          "type": "number",
-          "balance": false,
-          "description": "Full-bar width in px (structural; the entity's authored width)."
-        },
         "lowColor": {
           "type": "string",
           "balance": false,
@@ -4360,8 +4370,7 @@
         "type": "hud-bar",
         "params": {
           "valueKey": "hp",
-          "maxKey": "maxHp",
-          "width": 120
+          "maxKey": "maxHp"
         }
       }
     },
@@ -4558,6 +4567,18 @@
       "description": "The keyboard companion to tap-emit: a per-entity behavior that emits a game event on the down-edge of any of `keys`, so title/over screens are keyboard-accessible as pure data with no host keydown bridge. Put it on the same flow-button entity as tap-emit, emitting the same event, and wire it to a scene.flow.on transition. Adopts a key held across the spawning scene change so it only fires on a fresh press.",
       "license": "MIT",
       "dependencies": [],
+      "params": {
+        "keys": {
+          "type": "array",
+          "balance": false,
+          "description": "KeyboardEvent.code values that fire (e.g. ['Enter','Space'])."
+        },
+        "emitOnKey": {
+          "type": "string",
+          "balance": false,
+          "description": "Event emitted on a fresh press (default 'key-pressed'). A key already held when the entity spawns never fires — only a fresh press."
+        }
+      },
       "definition": {
         "type": "key-emit",
         "params": {
@@ -5059,7 +5080,7 @@
         "explosion",
         "system"
       ],
-      "description": "An event-driven particle SYSTEM: on a game event (default 'enemy-died'/'explode') it bursts fast gravity-pulled debris at the event's position. Wire a mortal entity's health-and-death.deathEvent to the same name.",
+      "description": "An event-driven particle SYSTEM: on a game event (default 'death') it bursts fast gravity-pulled debris at the event's position. Wire a mortal entity's health-and-death.deathEvent to the same name.",
       "license": "MIT",
       "dependencies": [
         "particle"

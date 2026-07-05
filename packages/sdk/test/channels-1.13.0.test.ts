@@ -77,7 +77,7 @@ describe("defineChannel — typed facade over the EventBus", () => {
     expect(PERSIST_RESTORED.name).toBe("persist-restored");
     expect(SCORE.name).toBe("score");
     expect([...ENGINE_CHANNEL_NAMES].sort()).toEqual(
-      ["gameover", "levels-complete", "pause-changed", "persist-restored", "score"].sort(),
+      ["gameover", "levels-complete", "pause-changed", "persist-restored", "scene-changed", "score"].sort(),
     );
   });
 });

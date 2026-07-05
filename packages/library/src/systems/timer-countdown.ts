@@ -16,18 +16,25 @@ import { GAME_OVER } from "../channels.js";
  *  - `onExpire`: `"lose"` | `"win"` | `"none"` — game outcome at zero (default `"lose"`)
  *  - `pauseKey`: `world.state` key that pauses the timer while truthy (default `"paused"`)
  */
-export const timerCountdown: SystemFn = (world, params, dt) => {
+export const timerCountdown: SystemFn = (world, params, dt, scratch) => {
+  const s = scratch!; // per-instance store: this timer's own expiry latch
   const timeKey = str(params, "timeKey", "timeLeft");
   const pauseKey = str(params, "pauseKey", "paused");
 
   if (typeof world.state[timeKey] !== "number") {
     world.state[timeKey] = num(params, "duration", 0);
   }
-  if (world.state.__timerExpired || world.state[pauseKey]) return;
+  // The expiry latch is PER INSTANCE (scratch): with the old shared `world.state.__timerExpired`
+  // guard, the first of two timers in a scene to expire froze the other forever. The legacy
+  // world.state flag is still WRITTEN on expiry (below) — it stays a readable "some timer expired"
+  // signal and keeps the snapshot byte-identical for every single-timer scene — it just no longer
+  // gates other instances.
+  if (s.__expired || world.state[pauseKey]) return;
 
   let t = (world.state[timeKey] as number) - dt;
   if (t <= 0) {
     t = 0;
+    s.__expired = true;
     world.state.__timerExpired = true;
     world.events.emit(str(params, "event", "time-up"), {});
     const onExpire = str(params, "onExpire", "lose");

@@ -1,6 +1,6 @@
 import type { BehaviorFn } from "@gitcade/sdk";
 import { num, strArray, bool } from "@gitcade/sdk";
-import { applyVelocity } from "../util.js";
+import { applyVelocity, orDefault } from "../util.js";
 
 /**
  * Four-directional keyboard movement (up/down/left/right). SETS velocity each
@@ -33,6 +33,3 @@ export const move4dir: BehaviorFn = (entity, world, params, dt) => {
   applyVelocity(entity, dx * speed, dy * speed, num(params, "accel", 0), dt);
 };
 
-function orDefault(value: string[], fallback: string[]): string[] {
-  return value.length ? value : fallback;
-}

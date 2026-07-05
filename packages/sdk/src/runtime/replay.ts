@@ -23,21 +23,17 @@ import type { Input } from "./input.js";
  *    tick per {@link ReplayController.step}, re-feeding the recorded input via
  *    {@link Input.setKey}/{@link Input.tap} BEFORE each `update`.
  *
- * SCOPE (v1): keyboard held-state + discrete pointer TAPS (a press/release edge at a point — the
- * {@link Input.tap} model). Full held-pointer / drag reproduction (pointer-follow, build-drag) is
- * intentionally OUT OF SCOPE — a platformer is keyboard + discrete taps, fully covered. See the
- * note on {@link RunRecorder.capture}.
+ * SCOPE (v1): keyboard held-state + pointer tap EDGES — the press edge AND the release edge, each
+ * on its own tick (a real click's release lands ticks after its press, and sim code reads both:
+ * `justPressed` and `justReleased`/`taps`). Full held-pointer / drag reproduction (pointer-follow,
+ * build-drag, hold-zone actions) is intentionally OUT OF SCOPE — a platformer is keyboard + tap
+ * edges, fully covered. See the note on {@link RunRecorder.capture}.
  */
+
+import { SDK_VERSION } from "../version.js";
 
 /** Recording-format schema version. Replay rejects a mismatch loudly rather than mis-replaying. */
 const SCHEMA_VERSION = 1 as const;
-
-/**
- * SDK version stamped into a recording as provenance ({@link RunRecording.sdkVersion}).
- * Keep in sync with this package's `package.json` "version". Browser-safe (a literal, not a
- * `package.json` read), so it ships in the runtime bundle.
- */
-const SDK_VERSION = "1.13.0";
 
 /**
  * One recorded tick of input, DELTA-encoded and SPARSE — an entry exists only on ticks that carry
@@ -49,8 +45,16 @@ export interface RecordedFrame {
   f: number;
   /** Held `KeyboardEvent.code` values (sorted), present ONLY when changed from the prior recorded frame. */
   keys?: string[];
-  /** Pointer tap-down edges (world coords) on this tick. Present only on ticks with a tap. */
+  /** Pointer tap-down (PRESS) edges (world coords) on this tick. Present only on ticks with a press. */
   taps?: { x: number; y: number }[];
+  /**
+   * Pointer tap-up (RELEASE) edges (world coords) on this tick (additive optional). A real click's
+   * release lands ticks AFTER its press, and release edges are sim-visible input in their own right
+   * (`justReleased`/`taps` — what `tap-emit` fires on), so a faithful replay must re-inject them on
+   * their own tick. Present only on ticks with a release, and only in a {@link RunRecording.splitEdges}
+   * recording; absent in an older recording, whose `taps` then replay as press+release on one tick.
+   */
+  rels?: { x: number; y: number }[];
 }
 
 /**
@@ -105,6 +109,16 @@ export interface RunRecording {
    * consumer sets it post-run and a replay confirms its final snapshot matches.
    */
   finalSnapshot?: string;
+  /**
+   * OPTIONAL edge-encoding marker: when true, `frames[].taps` are PRESS edges only and
+   * `frames[].rels` carry the RELEASE edges, each replayed on its own tick — the faithful encoding
+   * of a real click whose release lands after its press. The recorder always stamps it; a recording
+   * WITHOUT it (older) replays each tap as the legacy one-tick press+release pair, exactly as
+   * before. BACKWARD-COMPATIBLE and NON-versioned like `entryState`: an old reader ignores the
+   * unknown keys and degrades to the legacy pairing (never worse than what it recorded itself), so
+   * `schemaVersion` is unchanged.
+   */
+  splitEdges?: true;
 }
 
 /**
@@ -190,11 +204,13 @@ export class RunRecorder {
    * a recorder is attached.
    *
    * Delta-encoding: `keys` is emitted only when the held set changed since the last recorded frame
-   * (always on frame 0, with the initial set — possibly `[]`); `taps` only on ticks with a tap.
-   * Taps are the PRESS (`justPressed`) edges: a discrete tap injected via {@link Input.tap} fills
-   * both the press and release buffers at one point on one tick, so the press edge identifies it
-   * once (capturing both buffers would double-count it), and replay re-injects via {@link Input.tap}
-   * to restore both edges. Held-pointer / drag streams are out of scope.
+   * (always on frame 0, with the initial set — possibly `[]`); `taps` (the PRESS/`justPressed`
+   * edges) and `rels` (the RELEASE/`justReleased` edges) only on ticks that carry one. The two are
+   * captured SEPARATELY because a real click's release lands ticks after its press and both edges
+   * are sim-visible input (`tap-emit` fires on the release) — replay re-injects each on its own
+   * tick via {@link Input.tap}'s single-edge form. A scripted `input.tap(x,y)` (both edges on one
+   * tick) simply records a press and a release on the same tick and replays identically.
+   * Held-pointer / drag streams are out of scope.
    *
    * Frame 0 ALSO deep-copies `world.state` into {@link entryState} and stamps the RNG phase
    * (`rngCalls`) into {@link entryRngCalls} — the carried slice + seeded-stream position this level was
@@ -210,15 +226,18 @@ export class RunRecorder {
     }
     const held = input.heldKeys(); // already a sorted copy
     const presses = input.justPressed();
+    const releases = input.justReleased();
     const keysChanged = this.lastHeld === null || !sameKeys(held, this.lastHeld);
     const hasTaps = presses.length > 0;
-    if (keysChanged || hasTaps) {
+    const hasRels = releases.length > 0;
+    if (keysChanged || hasTaps || hasRels) {
       const frame: RecordedFrame = { f: this.tick };
       if (keysChanged) {
         frame.keys = held;
         this.lastHeld = held;
       }
       if (hasTaps) frame.taps = presses.map((p) => ({ x: p.x, y: p.y }));
+      if (hasRels) frame.rels = releases.map((p) => ({ x: p.x, y: p.y }));
       this.frames.push(frame);
     }
     this.tick += 1;
@@ -247,6 +266,9 @@ export class RunRecorder {
     return {
       schemaVersion: SCHEMA_VERSION,
       sdkVersion: SDK_VERSION,
+      // Press and release edges are captured on their OWN ticks (see capture) — mark the encoding
+      // so the replay driver injects each singly instead of the legacy one-tick press+release pair.
+      splitEdges: true,
       sceneId: this.startSceneId ?? fallbackSceneId,
       seed: this.seed,
       fixedDt: this.fixedDt,
@@ -255,6 +277,7 @@ export class RunRecorder {
         f: fr.f,
         ...(fr.keys ? { keys: fr.keys.slice() } : {}),
         ...(fr.taps ? { taps: fr.taps.map((t) => ({ x: t.x, y: t.y })) } : {}),
+        ...(fr.rels ? { rels: fr.rels.map((t) => ({ x: t.x, y: t.y })) } : {}),
       })),
       ...(this.entryState ? { entryState: cloneState(this.entryState) } : {}),
       ...(this.entryRngCalls !== null ? { entryRngCalls: this.entryRngCalls } : {}),
@@ -374,7 +397,12 @@ class ReplayDriver implements ReplayController {
     if (this.cursor < frames.length && frames[this.cursor].f === this._frame) {
       const rec = frames[this.cursor++];
       if (rec.keys) this.applyHeldKeys(rec.keys);
-      if (rec.taps) for (const t of rec.taps) this.input.tap(t.x, t.y);
+      // Split-edge recording: `taps` are press edges and `rels` release edges, each re-injected on
+      // its own tick (a real click's release lands after its press). A legacy recording (no
+      // `splitEdges`) replays each tap as the one-tick press+release pair it was recorded as.
+      const pressEdge = this.recording.splitEdges ? "press" : "both";
+      if (rec.taps) for (const t of rec.taps) this.input.tap(t.x, t.y, pressEdge);
+      if (rec.rels) for (const t of rec.rels) this.input.tap(t.x, t.y, "release");
     }
     this.game.update(this.recording.fixedDt);
     this._frame += 1;

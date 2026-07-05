@@ -59,7 +59,7 @@
     },
     { "type": "aabb-collision", "params": { "pairs": [["head", "food"]] } },
     {
-      "type": "place-on-free-cell",
+      "type": "place-on-free-cell", "part": "place-on-free-cell@1.1.0",
       "params": {
         "trigger": "place-food",
         "tileSize": "$cfg.tileSize",
@@ -109,7 +109,7 @@
         }
       }
     },
-    { "type": "persistence", "params": {} }
+    { "type": "persistence", "part": "persistence@1.0.0", "params": {} }
   ],
   "flow": {
     "on": { "snake-dead": "over" },

@@ -1,7 +1,7 @@
 import type { BehaviorFn } from "@gitcade/sdk";
 import { num, strArray, str, bool } from "@gitcade/sdk";
 import { MELEE } from "../channels.js";
-import { vec2, spawnFrom } from "../util.js";
+import { vec2, spawnFrom, orDefault } from "../util.js";
 
 /**
  * A close-range melee attack: on a cooldown'd key press, spawn a short-lived
@@ -38,7 +38,9 @@ export const meleeSwing: BehaviorFn = (entity, world, params, _dt, scratch) => {
   if (faceVelocity && (entity.vx !== 0 || entity.vy !== 0)) {
     // Magnitudes feed the hitbox spawn position (→ snapshot); route through world.math.hypot.
     const speed = world.math.hypot(entity.vx, entity.vy);
-    const mag = world.math.hypot(reach.x, reach.y) || speed;
+    // A zero `reach` falls back to the schema default DISTANCE (24 px) — never to `speed`, which
+    // is px/SEC and would spawn a fast wielder's strike hundreds of px away.
+    const mag = world.math.hypot(reach.x, reach.y) || 24;
     const len = speed || 1;
     ox = (entity.vx / len) * mag;
     oy = (entity.vy / len) * mag;
@@ -59,6 +61,3 @@ export const meleeSwing: BehaviorFn = (entity, world, params, _dt, scratch) => {
   }
 };
 
-function orDefault(value: string[], fallback: string[]): string[] {
-  return value.length ? value : fallback;
-}

@@ -15,7 +15,8 @@
     "projectileSpeed": { "type": "number", "balance": true, "description": "Launch speed in px/sec." },
     "spawnOffset": { "type": "object", "balance": false, "description": "{ x, y } muzzle offset (structural)." },
     "priorityKey": { "type": "string", "balance": false, "description": "Entity-state key to rank in-range targets by (e.g. '__pathProgress' for first/most-advanced, 'hp' for strongest); unset = nearest." },
-    "priorityOrder": { "type": "string", "balance": false, "description": "'high' (default, largest value wins) | 'low'." }
+    "priorityOrder": { "type": "string", "balance": false, "description": "'high' (default, largest value wins) | 'low'." },
+    "sound": { "type": "string", "balance": false, "description": "Sound key played on each successful spawn (default 'shoot')." }
   },
   "definition": {
     "type": "ai-aim-and-fire",

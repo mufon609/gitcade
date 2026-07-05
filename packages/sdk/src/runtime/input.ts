@@ -210,14 +210,19 @@ export class Input {
   }
 
   /**
-   * Inject a one-frame pointer TAP (a press+release edge) at world point `(x, y)` — it lives
-   * exactly the next tick, then {@link endFrame} clears it, like a real click edge. Drives the
-   * tap-reading paths (`taps`/`justReleased`/`justPressed`/`clicked`); it does not add a HELD
-   * pointer (so hold-zone actions are unaffected — intentional for a discrete tap).
+   * Inject a one-frame pointer TAP edge at world point `(x, y)` — it lives exactly the next tick,
+   * then {@link endFrame} clears it, like a real click edge. Drives the tap-reading paths
+   * (`taps`/`justReleased`/`justPressed`/`clicked`); it does not add a HELD pointer (so hold-zone
+   * actions are unaffected — intentional for a discrete tap).
+   *
+   * `edge` selects which buffer(s) the injection fills. The default `"both"` is the classic
+   * discrete-tap model (press + release on one tick) every existing caller keeps. `"press"` /
+   * `"release"` inject a SINGLE edge — what the replay driver uses to reproduce a REAL click's
+   * timing, where the press and the release land on different ticks (a split-edge recording).
    */
-  tap(x: number, y: number): void {
-    this.pressedThisFrame.push({ id: -1, x, y });
-    this.releasedThisFrame.push({ id: -1, x, y });
+  tap(x: number, y: number, edge: "both" | "press" | "release" = "both"): void {
+    if (edge !== "release") this.pressedThisFrame.push({ id: -1, x, y });
+    if (edge !== "press") this.releasedThisFrame.push({ id: -1, x, y });
   }
 
   // --- Logical-action layer ----------------------------------------------------

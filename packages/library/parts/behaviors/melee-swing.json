@@ -13,7 +13,8 @@
     "attackKeys": { "type": "array", "balance": false, "description": "Key codes that trigger a swing." },
     "auto": { "type": "boolean", "balance": false, "description": "Swing continuously without input." },
     "reach": { "type": "object", "balance": false, "description": "{ x, y } hitbox offset from center (structural)." },
-    "faceVelocity": { "type": "boolean", "balance": false, "description": "Place the hitbox in the movement direction." }
+    "faceVelocity": { "type": "boolean", "balance": false, "description": "Place the hitbox in the movement direction." },
+    "sound": { "type": "string", "balance": false, "description": "Sound key played on each successful spawn (default 'hit')." }
   },
   "definition": {
     "type": "melee-swing",

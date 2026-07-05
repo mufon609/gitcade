@@ -7,6 +7,18 @@
   "license": "MIT",
   "description": "The keyboard companion to tap-emit: a per-entity behavior that emits a game event on the down-edge of any of `keys`, so title/over screens are keyboard-accessible as pure data with no host keydown bridge. Put it on the same flow-button entity as tap-emit, emitting the same event, and wire it to a scene.flow.on transition. Adopts a key held across the spawning scene change so it only fires on a fresh press.",
   "dependencies": [],
+  "params": {
+    "keys": {
+      "type": "array",
+      "balance": false,
+      "description": "KeyboardEvent.code values that fire (e.g. ['Enter','Space'])."
+    },
+    "emitOnKey": {
+      "type": "string",
+      "balance": false,
+      "description": "Event emitted on a fresh press (default 'key-pressed'). A key already held when the entity spawns never fires — only a fresh press."
+    }
+  },
   "definition": {
     "type": "key-emit",
     "params": { "keys": ["Enter", "Space"], "emitOnKey": "start-pressed" }

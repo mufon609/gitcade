@@ -1,6 +1,6 @@
 import type { BehaviorFn } from "@gitcade/sdk";
 import { num, strArray, bool } from "@gitcade/sdk";
-import { applyVelocity, normalize } from "../util.js";
+import { applyVelocity, normalize, orDefault } from "../util.js";
 
 /**
  * Top-down movement with normalized 8-direction keyboard control and optional
@@ -48,6 +48,3 @@ export const moveTopdown360: BehaviorFn = (entity, world, params, dt) => {
   applyVelocity(entity, dx * speed, dy * speed, num(params, "accel", 0), dt);
 };
 
-function orDefault(value: string[], fallback: string[]): string[] {
-  return value.length ? value : fallback;
-}

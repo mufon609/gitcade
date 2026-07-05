@@ -45,7 +45,7 @@ export class ScreenEffects {
   /** Shake the screen with `magnitude` px, decaying over `duration` s. */
   shake(magnitude = 8, duration = 0.3, frequency = 40): void {
     // Take the stronger of any in-progress shake so rapid hits don't weaken it.
-    if (magnitude * 1 >= this.currentShakeMag()) {
+    if (magnitude >= this.currentShakeMag()) {
       this.shakeMag = magnitude;
       this.shakeDur = duration;
       this.shakeT = 0;

@@ -43,12 +43,30 @@ describe("timer-countdown", () => {
   it("counts down and ends the game as a loss at zero", () => {
     const world = makeWorld();
     const params = { duration: 0.1, timeKey: "timeLeft", onExpire: "lose" };
-    timerCountdown(world, params, 0.05);
+    const scratch = {}; // the host always passes the instance's persistent scratch (SystemFn contract)
+    timerCountdown(world, params, 0.05, scratch);
     expect(world.state.timeLeft).toBeCloseTo(0.05, 5);
-    timerCountdown(world, params, 0.1);
+    timerCountdown(world, params, 0.1, scratch);
     expect(world.state.timeLeft).toBe(0);
     expect(world.state.gameOver).toBe(true);
     expect(world.state.outcome).toBe("lose");
+  });
+
+  it("two timers in one scene expire independently (per-instance latch)", () => {
+    const world = makeWorld();
+    const bonus = {}; // each instance gets its OWN scratch, exactly as Game.loadScene builds them
+    const main = {};
+    const bonusParams = { duration: 0.1, timeKey: "bonusLeft", onExpire: "none", event: "bonus-up" };
+    const mainParams = { duration: 1.0, timeKey: "timeLeft", onExpire: "lose" };
+    for (let i = 0; i < 12; i++) {
+      timerCountdown(world, bonusParams, 0.05, bonus);
+      timerCountdown(world, mainParams, 0.05, main);
+    }
+    // The bonus timer expired (0.1s), and the main timer KEPT TICKING past it — the old shared
+    // `__timerExpired` latch froze every other timer the moment the first expired.
+    expect(world.state.bonusLeft).toBe(0);
+    expect(world.state.timeLeft).toBeCloseTo(1.0 - 12 * 0.05, 5);
+    expect(world.state.gameOver).toBeUndefined();
   });
 });
 
@@ -86,6 +104,31 @@ describe("wave-spawner", () => {
     expect(world.query("enemy").length).toBe(6); // 3 per wave × 2 waves
     expect(started).toBe(2);
     expect(world.state.wave).toBe(2);
+  });
+
+  it("a ramp that shrinks the next wave to zero COMPLETES instead of spinning empty waves", () => {
+    const world = makeWorld();
+    const params = {
+      interval: 0.05,
+      waveSize: 2,
+      waveSizeGrowth: -1, // wave 1: 2, wave 2: 1, wave 3: 0 → terminal
+      waveDelay: 0,
+      maxWaves: 0,
+      countTag: "enemy",
+      prototype: { id: "enemy", tags: ["enemy"], sprite: { kind: "none" } },
+    };
+    let started = 0;
+    let complete = 0;
+    world.events.on("wave-start", () => (started += 1));
+    world.events.on("waves-complete", () => (complete += 1));
+    for (let i = 0; i < 120; i++) {
+      waveSpawner(world, params, DT);
+      world.prune();
+    }
+    expect(started).toBe(2); // waves of 2 and 1 — never an empty wave (the old code hit 100+)
+    expect(complete).toBe(1);
+    expect(world.state.wave).toBe(2);
+    expect(world.query("enemy").length).toBe(3);
   });
 
   // --- the spawn-point cursor is cumulative across waves, not per-wave ---
@@ -201,6 +244,34 @@ describe("lives-respawn", () => {
 });
 
 describe("level-progression", () => {
+  it("scoreGte with thresholdGrowth 0 advances ONCE per crossing, not every tick", () => {
+    const world = makeWorld();
+    const params = { mode: "scoreGte", scoreKey: "score", threshold: 50, thresholdGrowth: 0 };
+    const scratch = {};
+    world.state.score = 100; // already past the (non-growing) threshold
+    for (let i = 0; i < 5; i++) levelProgression(world, params, DT, scratch);
+    expect(world.state.level).toBe(2); // one advance — the old code ran to 6 (one per tick)
+    // A fresh crossing (score dipped below, then crossed again) re-arms the advance.
+    world.state.score = 10;
+    levelProgression(world, params, DT, scratch);
+    world.state.score = 80;
+    levelProgression(world, params, DT, scratch);
+    expect(world.state.level).toBe(3);
+  });
+
+  it("scoreGte with a growing threshold keeps ratcheting (a big jump advances across ticks)", () => {
+    const world = makeWorld();
+    const params = { mode: "scoreGte", scoreKey: "score", threshold: 50, thresholdGrowth: 50 };
+    const scratch = {};
+    world.state.score = 120; // past need(1)=50 AND need(2)=100
+    levelProgression(world, params, DT, scratch);
+    expect(world.state.level).toBe(2);
+    levelProgression(world, params, DT, scratch); // need is now 100, still <= 120 → ratchet again
+    expect(world.state.level).toBe(3);
+    levelProgression(world, params, DT, scratch); // need 150 > 120 → hold
+    expect(world.state.level).toBe(3);
+  });
+
   it("advances a level when the tracked tag is cleared", () => {
     const world = makeWorld();
     const e = makeEntity(world, { id: "e", tags: ["enemy"] });

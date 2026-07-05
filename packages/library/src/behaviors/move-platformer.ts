@@ -1,5 +1,6 @@
 import type { BehaviorFn } from "@gitcade/sdk";
 import { num, strArray, str } from "@gitcade/sdk";
+import { orDefault } from "../util.js";
 
 /**
  * Side-scrolling platformer locomotion: horizontal run control, constant gravity, a jump
@@ -176,6 +177,3 @@ export const movePlatformer: BehaviorFn = (entity, world, params, dt, scratch) =
   }
 };
 
-function orDefault(value: string[], fallback: string[]): string[] {
-  return value.length ? value : fallback;
-}

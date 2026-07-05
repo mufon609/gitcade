@@ -98,8 +98,8 @@
       }
     },
     { "type": "level-progression", "part": "level-progression@1.0.0", "params": { "levelKey": "clearLevel", "mode": "clearTag", "clearTag": "breakable", "event": "level-cleared" } },
-    { "type": "persistence", "params": {} },
-    { "type": "explosion", "params": { "event": "block-broken", "colors": ["#b13e53", "#ef7d57", "#ffcd75", "#a7f070", "#41a6f6"] } }
+    { "type": "persistence", "part": "persistence@1.0.0", "params": {} },
+    { "type": "explosion", "part": "explosion@1.0.0", "params": { "event": "block-broken", "colors": ["#b13e53", "#ef7d57", "#ffcd75", "#a7f070", "#41a6f6"] } }
   ],
   "flow": { "on": { "level-cleared": "@next", "gameover": "over" }, "persist": ["score", "best", "lives"] }
 }

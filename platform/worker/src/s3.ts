@@ -6,7 +6,6 @@ import {
   PutObjectCommand,
   CreateBucketCommand,
   HeadBucketCommand,
-  ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 import fs from "node:fs";
 import path from "node:path";
@@ -90,16 +89,3 @@ export async function uploadDir(localDir: string, prefix: string): Promise<numbe
   return count;
 }
 
-/** List object keys under a prefix (used by the proof to confirm artifacts). */
-export async function listKeys(prefix: string): Promise<string[]> {
-  const keys: string[] = [];
-  let token: string | undefined;
-  do {
-    const res = await s3.send(
-      new ListObjectsV2Command({ Bucket: env.s3Bucket, Prefix: prefix, ContinuationToken: token }),
-    );
-    for (const o of res.Contents ?? []) if (o.Key) keys.push(o.Key);
-    token = res.IsTruncated ? res.NextContinuationToken : undefined;
-  } while (token);
-  return keys;
-}

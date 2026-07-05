@@ -1,7 +1,7 @@
 import type { BehaviorFn } from "@gitcade/sdk";
 import { num, str, strArray, bool } from "@gitcade/sdk";
 import { SHOOT } from "../channels.js";
-import { vec2, normalize, toward, spawnFrom } from "../util.js";
+import { vec2, normalize, toward, spawnFrom, orDefault } from "../util.js";
 
 /**
  * Fire projectiles on a cooldown — on key press, or automatically. Spawns a clone
@@ -62,6 +62,3 @@ export const shoot: BehaviorFn = (entity, world, params, _dt, scratch) => {
   }
 };
 
-function orDefault(value: string[], fallback: string[]): string[] {
-  return value.length ? value : fallback;
-}

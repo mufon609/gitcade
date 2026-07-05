@@ -1,6 +1,7 @@
 import type { BehaviorFn } from "@gitcade/sdk";
 import { num, str, strArray, bool } from "@gitcade/sdk";
 import { GRID_STEP } from "../channels.js";
+import { orDefault } from "../util.js";
 
 interface Dir {
   x: number;
@@ -11,7 +12,8 @@ interface Dir {
  * Discrete grid-stepping movement. Moves the entity one `tileSize` cell at a time
  * on a fixed cadence. In `continuous` mode (the default — Snake) it keeps stepping
  * in the current heading and input only CHANGES heading, refusing 180° reversals;
- * with `continuous: false` (Sokoban-style) it steps once per fresh key press.
+ * with `continuous: false` (Sokoban-style pacing) it steps only WHILE a key is
+ * held — one step per `stepInterval`, auto-repeating (not press-edge-gated).
  * Writes position directly, so it does NOT need a `velocity` behavior.
  *
  * Emits a `"grid-step"` event on each step so other parts (e.g. a tail spawner)
@@ -102,6 +104,3 @@ export const moveGridStep: BehaviorFn = (entity, world, params, dt, scratch) => 
   GRID_STEP.emit(world, { id: entity.id, x: entity.x, y: entity.y });
 };
 
-function orDefault(value: string[], fallback: string[]): string[] {
-  return value.length ? value : fallback;
-}

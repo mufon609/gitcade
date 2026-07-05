@@ -12,12 +12,11 @@
     "valueEntity": { "type": "string", "balance": false, "description": "Optional entity id OR tag — read the value from that entity's state[valueKey] (e.g. a player's hp) instead of world.state[valueKey]. Unset ⇒ the world.state read." },
     "max": { "type": "number", "balance": true, "description": "Full-bar value (default 1)." },
     "maxKey": { "type": "string", "balance": false, "description": "Optional world.state key holding the max (overrides max when set)." },
-    "width": { "type": "number", "balance": false, "description": "Full-bar width in px (structural; the entity's authored width)." },
     "lowColor": { "type": "string", "balance": false, "description": "Optional color applied when the ratio drops below lowThreshold." },
     "lowThreshold": { "type": "number", "balance": true, "description": "Ratio below which lowColor applies (default 0.3)." }
   },
   "definition": {
     "type": "hud-bar",
-    "params": { "valueKey": "hp", "maxKey": "maxHp", "width": 120 }
+    "params": { "valueKey": "hp", "maxKey": "maxHp" }
   }
 }

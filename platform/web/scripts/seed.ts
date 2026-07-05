@@ -74,6 +74,7 @@ async function main() {
     const result = await publishGame({ repoUrl, ownerUserId: owner.id });
     if (!result.ok) {
       console.log(`  ✕ ${repoUrl}\n      ${result.errors.join("\n      ")}`);
+      process.exitCode = 1; // a failed publish must not read as a green seed run
       continue;
     }
     slugs.push(result.slug);
@@ -109,12 +110,14 @@ async function main() {
         pending.delete(slug);
       } else if (st.state === "FAILED") {
         console.log(`  ✕ FAILED ${slug} (stage: ${st.stage}) — see logs in the Build row`);
+        process.exitCode = 1; // a failed build must not read as a green seed run
         pending.delete(slug);
       }
     }
   }
   if (pending.size > 0) {
     console.log(`\n⏳ Still building after timeout: ${[...pending].join(", ")}`);
+    process.exitCode = 1; // --wait promised LIVE-or-FAILED; a timeout is not success
   } else {
     console.log(`\nDone.`);
   }

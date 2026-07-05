@@ -53,7 +53,7 @@
     }
   ],
   "systems": [
-    { "type": "persistence", "params": {} },
+    { "type": "persistence", "part": "persistence@1.0.0", "params": {} },
     {
       "type": "format-binding",
       "part": "format-binding@1.0.0",

@@ -56,12 +56,19 @@ export function gameCsp(platformOrigin: string): string {
   ].join("; ");
 }
 
-/** Cache policy: hashed assets are immutable (Locked Decision: immutable cache
- *  headers); HTML entry points must revalidate so a rebuild surfaces. */
+/** A Vite content-hashed emitted name: `name-<hash≥8>.ext`. Only these are truly immutable. */
+const HASHED_NAME = /-[A-Za-z0-9_-]{8,}\.[a-z0-9]+$/;
+
+/** Cache policy: content-HASHED assets are immutable (Locked Decision: immutable cache
+ *  headers); HTML entry points must revalidate so a rebuild surfaces. Everything else —
+ *  Vite copies `public/` files VERBATIM under stable names (sprites, audio, tilesets) —
+ *  gets a short max-age + the relayed ETag, so a rebuild that changes such a file reaches
+ *  returning players within minutes instead of being pinned for a year under the same URL. */
 export function cacheControlFor(file: string): string {
   const ext = path.extname(file).toLowerCase();
   if (ext === ".html") return "no-cache";
-  return "public, max-age=31536000, immutable";
+  if (HASHED_NAME.test(path.basename(file))) return "public, max-age=31536000, immutable";
+  return "public, max-age=300";
 }
 
 /** All response headers for a served artifact file. */

@@ -205,7 +205,7 @@
       "layer": 999,
       "behaviors": [
         {
-          "type": "tap-emit",
+          "type": "tap-emit", "part": "tap-emit@1.1.0",
           "params": {
             "emitOnTap": "start-pressed"
           }
@@ -216,7 +216,7 @@
   ],
   "systems": [
     {
-      "type": "persistence",
+      "type": "persistence", "part": "persistence@1.0.0",
       "params": {}
     }
   ],

@@ -57,10 +57,8 @@ export const followPath: BehaviorFn = (entity, world, params, dt, scratch) => {
         return;
       }
     }
-    s.wp = i;
-  } else {
-    s.wp = i;
   }
+  s.wp = i;
 
   // Maintain a monotonic cumulative-distance metric so other parts can rank movers
   // by how far ALONG the path they are. `s.wp` (waypoint index) doesn't

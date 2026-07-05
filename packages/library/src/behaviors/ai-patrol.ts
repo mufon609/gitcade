@@ -50,6 +50,10 @@ export const aiPatrol: BehaviorFn = (entity, world, params, dt, scratch) => {
     if (pingPong) {
       if (i + step >= wps.length || i + step < 0) step = -step;
       i += step;
+      // A SINGLE waypoint has no other end to bounce to: the flip above still walks the index to
+      // -1, and the next tick's `wps[-1].x` throws. Clamp into range — the guard just dwells at
+      // its one post. No-op for any 2+-point patrol (the flip keeps the index in range there).
+      i = Math.max(0, Math.min(i, wps.length - 1));
     } else {
       i = (i + 1) % wps.length;
     }

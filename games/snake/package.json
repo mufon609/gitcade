@@ -15,8 +15,8 @@
     "validate": "gitcade validate ."
   },
   "dependencies": {
-    "@gitcade/sdk": "1.13.0",
-    "@gitcade/library": "1.13.0"
+    "@gitcade/sdk": "1.14.0",
+    "@gitcade/library": "1.14.0"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

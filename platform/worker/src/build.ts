@@ -59,18 +59,27 @@ export async function processJob(job: JobInput, opts: { echo?: boolean } = {}): 
   const volume = `gitcade-ws-${job.id}`;
   const exportDir = path.join(os.tmpdir(), `gitcade-export-${job.id}`);
 
-  // Create the Build row up front so a row always exists, even on infra failure.
-  const build = await prisma.build.create({
-    data: {
-      jobId: job.id,
-      gameSlug: job.gameSlug,
-      repoUrl: job.repoUrl,
-      branch: job.branch,
-      commit: job.commit,
-      status: "FAILED",
-      stage: "queued",
-      logs: "",
-    },
+  // Create the Build row up front so a row always exists, even on infra failure. UPSERT keyed on
+  // the unique jobId: a job requeued after a worker crash (stale-RUNNING recovery) re-runs with its
+  // existing row RESET rather than throwing P2002 on a second create — which would otherwise make a
+  // crashed job permanently unbuildable.
+  const freshBuild = {
+    gameSlug: job.gameSlug,
+    repoUrl: job.repoUrl,
+    branch: job.branch,
+    commit: job.commit,
+    status: "FAILED" as const,
+    stage: "queued",
+    logs: "",
+    tier: null,
+    artifactPath: null,
+    fileCount: null,
+    finishedAt: null,
+  };
+  const build = await prisma.build.upsert({
+    where: { jobId: job.id },
+    create: { jobId: job.id, ...freshBuild },
+    update: freshBuild,
   });
 
   let stage = "init";
@@ -95,7 +104,9 @@ export async function processJob(job: JobInput, opts: { echo?: boolean } = {}): 
     });
     await prisma.buildJob.update({
       where: { id: job.id },
-      data: { status: "DONE", startedAt: undefined },
+      // Release the claim (claimedBy is documented "null when not RUNNING"); startedAt stays as the
+      // historical record of when the winning run began.
+      data: { status: "DONE", claimedBy: null },
     });
     return { buildId: build.id, status, stage, artifactPath, fileCount, tier, commit };
   };
@@ -166,8 +177,19 @@ export async function processJob(job: JobInput, opts: { echo?: boolean } = {}): 
     }
     const manifest = result.data;
     tier = manifest.tier;
-    // The manifest slug is canonical for the artifact path (reconciled here).
+    // RECONCILE the manifest slug against the job's slug (the identity the platform registered,
+    // links, and serves under). They must AGREE: the artifact path is `${slug}/${branch}`, so a
+    // pushed commit whose game.json relabels itself as another game's slug would otherwise build
+    // "successfully" and OVERWRITE that game's artifacts in the bucket. Schema note on
+    // BuildJob.gameSlug: "reconciled to the manifest slug once cloned" — this is that check.
     const slug = manifest.slug;
+    if (slug !== job.gameSlug) {
+      log.note(
+        `ERROR: game.json slug "${slug}" does not match this game's registered slug "${job.gameSlug}" — ` +
+          `a build must not publish under another game's artifact path. Fix game.json (or re-register the game).`,
+      );
+      return await finalize("FAILED");
+    }
     log.note(`tier=${tier}  slug=${slug}  sdkVersion=${manifest.sdkVersion}  libraryVersion=${manifest.libraryVersion ?? "(n/a)"}`);
 
     // ---- STAGE 2: validate + build (NETWORK NONE) ----

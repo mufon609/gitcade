@@ -51,6 +51,13 @@ export interface ValidationResult {
 
 const SOURCE_EXTS = new Set([".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs"]);
 const SMOKE_FRAMES = 60;
+/**
+ * Hard cap on the custom-behavior smoke fallback (`npm test`). The validator is the publish
+ * gate, so a game whose test suite HANGS (a stray `game.start()`, an unresolved await) must fail
+ * loudly here rather than wedge the gate forever. Generous: every in-repo suite finishes in
+ * seconds; only a genuinely hung run hits it.
+ */
+const SMOKE_TEST_TIMEOUT_MS = 300_000;
 /** Determinism advisory: fixed seed + frame budget for the twice-run conformance check. */
 const DETERMINISM_SEED = 0x5eed;
 const DETERMINISM_FRAMES = 120;
@@ -300,12 +307,27 @@ function runNpmSmoke(dir: string): SmokeOutcome {
       usedDefaultRegistry: false,
     };
   }
-  // Deferred to the game's own runner, which imports the custom behaviors.
+  // Deferred to the game's own runner, which imports the custom behaviors. Time-capped: a hung
+  // suite (spawnSync would otherwise block indefinitely) is killed and reported as its own error.
   const res = spawnSync("npm", ["test", "--silent"], {
     cwd: dir,
     encoding: "utf8",
     stdio: "pipe",
+    timeout: SMOKE_TEST_TIMEOUT_MS,
   });
+  if (res.error && (res.error as NodeJS.ErrnoException).code === "ETIMEDOUT") {
+    return {
+      framesRun: 0,
+      issues: [
+        {
+          level: "error",
+          code: "smoke-test-timeout",
+          message: `game smoke test (npm test) did not finish within ${SMOKE_TEST_TIMEOUT_MS / 1000}s and was killed — a hanging suite cannot gate publish; make the test run terminate (no game.start()/open handles in tests)`,
+        },
+      ],
+      usedDefaultRegistry: false,
+    };
+  }
   if (res.status === 0) return { framesRun: SMOKE_FRAMES, issues: [], usedDefaultRegistry: false };
   return {
     framesRun: 0,

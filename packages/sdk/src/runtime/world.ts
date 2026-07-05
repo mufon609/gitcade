@@ -353,7 +353,7 @@ export class World {
     return best;
   }
 
-  /** Alias spelling used in the audit; returns the same topmost entity as {@link entityAt}. */
+  /** Alias of {@link entityAt} (same topmost-pick semantics). Prefer `entityAt`. */
   pick(x: number, y: number, tag?: string): Entity | undefined {
     return this.entityAt(x, y, tag);
   }

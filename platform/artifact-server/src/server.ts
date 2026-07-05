@@ -43,12 +43,24 @@ export async function handleRequest(req: http.IncomingMessage, res: http.ServerR
     return;
   }
 
-  const [, game, branch] = m;
-  let assetPath = decodeURIComponent(m[3]);
+  // Decode ALL three captures: the web app percent-encodes the branch (a slashed branch like
+  // `feature/x` arrives as `feature%2Fx`) while the worker uploads keys with the RAW branch name —
+  // without decoding, every slashed-branch artifact 404s despite showing LIVE. Malformed
+  // percent-escapes are a client error, not a crash.
+  let game: string, branch: string, assetPath: string;
+  try {
+    game = decodeURIComponent(m[1]);
+    branch = decodeURIComponent(m[2]);
+    assetPath = decodeURIComponent(m[3]);
+  } catch {
+    res.writeHead(400, { "Content-Type": "text/plain" }).end("Bad path encoding");
+    return;
+  }
   // Directory / root request → serve the game's entry document.
   if (assetPath === "" || assetPath.endsWith("/")) assetPath += "index.html";
-  // Reject traversal — only serve within {game}/{branch}/.
-  if (assetPath.split("/").some((seg) => seg === "..")) {
+  // Reject traversal — only serve within {game}/{branch}/. Checked on every decoded capture
+  // (a `..` can now also arrive percent-encoded inside game/branch).
+  if ([game, branch, assetPath].some((part) => part.split("/").some((seg) => seg === ".."))) {
     res.writeHead(400, { "Content-Type": "text/plain" }).end("Bad path");
     return;
   }
@@ -78,6 +90,9 @@ export async function handleRequest(req: http.IncomingMessage, res: http.ServerR
     if (obj.LastModified) headers["Last-Modified"] = obj.LastModified.toUTCString();
     res.writeHead(200, headers);
     if (req.method === "HEAD" || !obj.Body) {
+      // Not streaming the body: DESTROY it, or the fetched object's socket stays checked out of
+      // the SDK's connection pool and repeated HEADs starve it.
+      (obj.Body as Readable | undefined)?.destroy?.();
       res.end();
       return;
     }

@@ -14,7 +14,7 @@ import { resolveParams } from "./params.js";
 import { Renderer, type OverlayOptions } from "./renderer.js";
 import { createDefaultRegistry } from "./defaults.js";
 import type { ResolvedParams, SystemFn } from "./types.js";
-import { LEVELS_COMPLETE, PAUSE_CHANGED } from "./channels.js";
+import { LEVELS_COMPLETE, PAUSE_CHANGED, SCENE_CHANGED } from "./channels.js";
 import { seededRng } from "./determinism.js";
 import { RunRecorder, type RunRecording } from "./replay.js";
 
@@ -294,8 +294,7 @@ export class Game {
     // viewport size is the canvas size; pointer→world mapping stays in viewport space.
     // Reset the camera to the origin on every scene load (a new level starts top-left;
     // a `camera-follow` system repositions it on tick 1). With no `scene.world`,
-    // bounds == viewport and the camera sits at {0,0}. NOTE: the canvas
-    // backing store is sized once from the ENTRY scene, so a game's scenes should share
+    // bounds == viewport and the camera sits at {0,0}. A game's scenes should share
     // one viewport size (`scene.size`); only the world bounds vary per level.
     const viewport = scene.size;
     const worldSize = scene.world ?? scene.size;
@@ -303,6 +302,11 @@ export class Game {
     this.world.bounds.height = worldSize.height;
     this.world.camera = { x: 0, y: 0, width: viewport.width, height: viewport.height };
     this.world.input.setWorldSize(viewport.width, viewport.height);
+    // Re-sync the canvas logical→device transform to THIS scene's viewport: resize() bakes
+    // `scene.size` into the context transform, so a transition between different-viewport scenes
+    // would otherwise draw through the OLD scene's basis until the next external resize event.
+    // Render-only and idempotent (headless no-op; same-size scenes re-apply the same transform).
+    this.resize();
     this.world.frame = 0;
     this.world.time = 0;
     this.accumulator = 0;
@@ -334,6 +338,11 @@ export class Game {
         }),
       );
     }
+
+    // Announce the loaded scene — the typed signal per-scene host chrome reacts to instead of
+    // polling `game.scene.id` every frame. Emitted for EVERY load (boot included; the boot emit
+    // simply has no listeners yet), between ticks, after the scene is fully built.
+    SCENE_CHANGED.emit(this.world, { sceneId: scene.id });
   }
 
   /**

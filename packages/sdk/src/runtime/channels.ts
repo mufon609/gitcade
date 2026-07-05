@@ -77,6 +77,16 @@ export const GAME_OVER: Channel<GameOverPayload> = defineChannel<GameOverPayload
 export type PauseChangedPayload = { paused: boolean };
 export const PAUSE_CHANGED: Channel<PauseChangedPayload> = defineChannel<PauseChangedPayload>("pause-changed");
 
+/**
+ * A scene finished LOADING (engine-owned, emitted at the end of every `Game.loadScene` — the boot
+ * load included). The signal a host reacts to for per-scene chrome (show/hide a DOM shop bar, swap
+ * an outcome banner) instead of polling `game.scene.id` from a rAF loop — the poll was the only
+ * option before this channel existed. Fires between ticks (scene changes are applied between
+ * ticks), so a game-lifetime `on` listener sees every transition deterministically.
+ */
+export type SceneChangedPayload = { sceneId: string };
+export const SCENE_CHANGED: Channel<SceneChangedPayload> = defineChannel<SceneChangedPayload>("scene-changed");
+
 /** The last level of a `manifest.levels` sequence was cleared with no `levelsComplete` target set. */
 export type LevelsCompletePayload = { levels: number };
 export const LEVELS_COMPLETE: Channel<LevelsCompletePayload> = defineChannel<LevelsCompletePayload>("levels-complete");
@@ -97,6 +107,7 @@ export const SCORE: Channel<ScorePayload> = defineChannel<ScorePayload>("score")
 export const ENGINE_CHANNEL_NAMES: readonly string[] = [
   GAME_OVER.name,
   PAUSE_CHANGED.name,
+  SCENE_CHANGED.name,
   LEVELS_COMPLETE.name,
   PERSIST_RESTORED.name,
   SCORE.name,

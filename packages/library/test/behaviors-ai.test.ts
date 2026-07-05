@@ -56,6 +56,18 @@ describe("ai-flee", () => {
 });
 
 describe("ai-patrol", () => {
+  it("a single-waypoint patrol dwells at its post instead of walking the index out of range", () => {
+    const world = makeWorld();
+    const guard = makeEntity(world, { id: "g", x: 95, y: 0, w: 10, h: 10 });
+    const params = { points: [{ x: 100, y: 5 }], speed: 40, waitTime: 0, arriveRadius: 8 };
+    const sc: Record<string, unknown> = {};
+    // Old code flipped the step and walked patrolIdx to -1; the next tick read wps[-1].x → throw.
+    for (let i = 0; i < 5; i++) aiPatrol(guard, world, params, DT, sc);
+    expect(sc.patrolIdx).toBe(0);
+    expect(guard.vx).toBe(0);
+    expect(guard.vy).toBe(0);
+  });
+
   it("advances to the next waypoint on arrival and dwells", () => {
     const world = makeWorld();
     const guard = makeEntity(world, { id: "g", x: 95, y: 0, w: 10, h: 10 });

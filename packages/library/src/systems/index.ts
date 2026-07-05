@@ -12,6 +12,7 @@ import { upgradeTree } from "./upgrade-tree.js";
 import { transaction } from "./transaction.js";
 import { persistence } from "./persistence.js";
 import { placeOnFreeCell } from "./place-on-free-cell.js";
+import { entityGrid } from "./entity-grid.js";
 import { inputActions } from "./input-actions.js";
 import { formatBinding } from "./format-binding.js";
 import { levelSelect } from "./level-select.js";
@@ -37,6 +38,7 @@ export const LIBRARY_SYSTEMS = {
   transaction: transaction,
   persistence: persistence,
   "place-on-free-cell": placeOnFreeCell,
+  "entity-grid": entityGrid,
   "input-actions": inputActions,
   "format-binding": formatBinding,
   "level-select": levelSelect,
@@ -69,6 +71,7 @@ export {
   transaction,
   persistence,
   placeOnFreeCell,
+  entityGrid,
   inputActions,
   formatBinding,
   levelSelect,

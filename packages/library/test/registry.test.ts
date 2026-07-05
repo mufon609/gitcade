@@ -5,12 +5,12 @@ import { LIBRARY_BEHAVIOR_TYPES } from "../src/behaviors/index.js";
 import { LIBRARY_SYSTEM_TYPES } from "../src/systems/index.js";
 
 describe("library registration", () => {
-  it("registers all 24 behaviors and 18 systems as new TYPES", () => {
+  it("registers all 24 behaviors and 19 systems as new TYPES", () => {
     expect(LIBRARY_BEHAVIOR_TYPES).toHaveLength(24); // +visible-when (the level-select PLAY/mode card swap)
     // 9 base + 3 economy/spawning (transaction, persistence, place-on-free-cell)
     // + input-actions + format-binding + level-select + stat-modifier
-    // + camera-follow + camera-shake.
-    expect(LIBRARY_SYSTEM_TYPES).toHaveLength(18);
+    // + camera-follow + camera-shake + entity-grid.
+    expect(LIBRARY_SYSTEM_TYPES).toHaveLength(19);
 
     const registry = createDefaultRegistry();
     registerLibrary(registry);

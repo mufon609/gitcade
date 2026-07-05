@@ -70,6 +70,12 @@
     }
   ],
   "systems": [
+    {
+      "id": "layout",
+      "type": "entity-grid",
+      "part": "entity-grid@1.0.0",
+      "params": {}
+    },
     { "type": "aabb-collision", "params": { "pairs": [["ball", "paddle"], ["ball", "breakable"], ["ball", "killzone"]] } },
     { "type": "format-binding", "part": "format-binding@1.0.0", "params": { "bindings": [{ "from": "level", "template": "LEVEL {v}", "to": "levelDisplay" }] } },
     { "type": "score", "part": "score@1.0.0", "params": { "scoreKey": "score", "highKey": "best", "persist": false } },

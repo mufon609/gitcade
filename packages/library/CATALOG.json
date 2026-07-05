@@ -1723,6 +1723,96 @@
       }
     },
     {
+      "id": "entity-grid",
+      "kind": "system",
+      "version": "1.0.0",
+      "category": "spawning",
+      "tags": [
+        "spawner",
+        "layout",
+        "grid",
+        "static",
+        "level"
+      ],
+      "description": "Stamp clones of one prototype across a STATIC layout at scene start — the scene-load sibling of wave-spawner's prototype idiom. A grid form ({cols, rows, origin, pitch, skip:[{col,row}]}) stamps a row-major lattice omitting the skip cells, with optional per-row deep-merge rowPatches (e.g. a per-row sprite color, cycling when shorter than rows); a positions form ([{x,y}]) stamps explicit points verbatim. Stamps once per scene load in deterministic order, so a brick field / invader formation is a prototype + a layout instead of dozens of hand-unrolled entity blocks.",
+      "license": "MIT",
+      "dependencies": [],
+      "params": {
+        "prototype": {
+          "type": "object",
+          "balance": false,
+          "description": "Entity-definition to stamp (required); its position is overridden per cell."
+        },
+        "grid": {
+          "type": "object",
+          "balance": false,
+          "description": "{ cols, rows, origin:{x,y}, pitch:{x,y}, skip:[{col,row}] } — the lattice form (structural geometry)."
+        },
+        "positions": {
+          "type": "array",
+          "balance": false,
+          "description": "Explicit [{x,y}] points, stamped in list order (prototype verbatim)."
+        },
+        "rowPatches": {
+          "type": "array",
+          "balance": false,
+          "description": "Per-ROW deep-merge patches onto the prototype (grid form; cycles when shorter than rows) — scene.overrides merge semantics."
+        },
+        "idPrefix": {
+          "type": "string",
+          "balance": false,
+          "description": "Spawned-id prefix (default: the prototype's id). Target stamped entities by TAG."
+        }
+      },
+      "definition": {
+        "type": "entity-grid",
+        "params": {
+          "prototype": {
+            "id": "brick",
+            "sprite": {
+              "kind": "shape",
+              "shape": "rect",
+              "color": "#b13e53"
+            },
+            "size": {
+              "w": 72,
+              "h": 22
+            },
+            "tags": [
+              "breakable",
+              "solid"
+            ],
+            "layer": 2,
+            "behaviors": []
+          },
+          "grid": {
+            "cols": 10,
+            "rows": 4,
+            "origin": {
+              "x": 4,
+              "y": 70
+            },
+            "pitch": {
+              "x": 80,
+              "y": 30
+            }
+          },
+          "rowPatches": [
+            {
+              "sprite": {
+                "color": "#b13e53"
+              }
+            },
+            {
+              "sprite": {
+                "color": "#ef7d57"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
       "id": "format-binding",
       "kind": "system",
       "version": "1.0.0",

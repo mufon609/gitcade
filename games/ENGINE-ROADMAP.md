@@ -35,7 +35,7 @@ doing only what has no data primitive. So the audit rule is:
 
 | # | Bandaid | Where (live evidence) | Fix direction |
 |---|---|---|---|
-| 1 | 🟢 **Static repeated layouts are hand-unrolled.** Breakout's 96 bricks are 96 stamped entity blocks (one shared behavior block ×96); lumen's menu duplicates a 20-entity card per level. | `games/breakout/src/scenes/level-*.json`, `games/lumen/src/scenes/menu.json` | A scene-load stamping system (e.g. `entity-grid`: `{ prototype, grid/positions }`) — the static sibling of `wave-spawner`'s prototype idiom. |
+| 1 | 🟢 **Lumen's menu duplicates a 20-entity card per level.** `entity-grid` (shipped) stamps ONE prototype per cell — a menu CARD is a composite of ~20 entities + 5 flow edges, so a third level still means hand-copying the block. | `games/lumen/src/scenes/menu.json` (card-2-* = card-1-* with `level-1→level-2`, y+166) | A multi-entity TEMPLATE stamp (a `level-cards` companion to `level-select`: template entities + per-level id-suffix/offset/flow-key substitution), or a documented generator script like lumen's `gen-level*.mjs`. |
 
 ---
 

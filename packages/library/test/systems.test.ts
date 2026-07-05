@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { makeWorld, makeEntity } from "./helpers.js";
 import { score } from "../src/systems/score.js";
 import { livesRespawn } from "../src/systems/lives-respawn.js";
+import { entityGrid } from "../src/systems/entity-grid.js";
 import { timerCountdown } from "../src/systems/timer-countdown.js";
 import { waveSpawner } from "../src/systems/wave-spawner.js";
 import { levelProgression } from "../src/systems/level-progression.js";
@@ -283,7 +284,7 @@ describe("lives-respawn", () => {
       prototypeEntityId: "player",
       prototypeOverrides: [{ type: "health-and-death", params: { hpStateKey: null } }],
     };
-    const sc = {};
+    const sc: Record<string, unknown> = {};
     livesRespawn(world, params, DT, sc); // capture + patch
     const proto = sc.__proto as { behaviors: Array<{ type: string; params: Record<string, unknown> }> };
     const hd = proto.behaviors.find((b) => b.type === "health-and-death")!;
@@ -296,6 +297,53 @@ describe("lives-respawn", () => {
     expect(() =>
       livesRespawn(world, { startLives: 1, watchTag: "player", prototypeEntityId: "typo" }, DT, {}),
     ).toThrow(/prototypeEntityId "typo"/);
+  });
+});
+
+describe("entity-grid", () => {
+  const PROTO = {
+    id: "brick",
+    sprite: { kind: "shape", shape: "rect", color: "#b13e53" },
+    size: { w: 72, h: 22 },
+    tags: ["breakable"],
+    layer: 2,
+    behaviors: [],
+  };
+
+  it("stamps a row-major lattice from origin/pitch, omitting skip cells, once per scene", () => {
+    const world = makeWorld();
+    const params = {
+      prototype: PROTO,
+      grid: { cols: 3, rows: 2, origin: { x: 4, y: 70 }, pitch: { x: 80, y: 30 }, skip: [{ col: 1, row: 0 }] },
+    };
+    const sc = {};
+    entityGrid(world, params, DT, sc);
+    entityGrid(world, params, DT, sc); // second tick: no re-stamp
+    const bricks = world.query("breakable");
+    expect(bricks.length).toBe(5); // 3×2 minus one skip
+    expect(bricks.map((b) => [b.x, b.y])).toEqual([
+      [4, 70], [164, 70], // row 0 (col 1 skipped), left→right
+      [4, 100], [84, 100], [164, 100], // row 1
+    ]);
+  });
+
+  it("rowPatches deep-merge per row (cycling), scene.overrides semantics", () => {
+    const world = makeWorld();
+    const params = {
+      prototype: PROTO,
+      grid: { cols: 1, rows: 3, origin: { x: 0, y: 0 }, pitch: { x: 0, y: 10 } },
+      rowPatches: [{ sprite: { color: "#red0" } }, { sprite: { color: "#grn0" } }],
+    };
+    entityGrid(world, params, DT, {});
+    const colors = world.query("breakable").map((b) => (b.sprite as { color?: string }).color);
+    expect(colors).toEqual(["#red0", "#grn0", "#red0"]); // cycles; other sprite fields inherited
+    expect((world.query("breakable")[0].sprite as { shape?: string }).shape).toBe("rect");
+  });
+
+  it("positions form stamps explicit points verbatim", () => {
+    const world = makeWorld();
+    entityGrid(world, { prototype: PROTO, positions: [{ x: 5, y: 6 }, { x: 7, y: 8 }] }, DT, {});
+    expect(world.query("breakable").map((b) => [b.x, b.y])).toEqual([[5, 6], [7, 8]]);
   });
 });
 

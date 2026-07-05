@@ -1,17 +1,22 @@
 {
   "id": "tap-emit",
   "kind": "ui",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "category": "ui",
   "tags": ["ui", "button", "input", "flow", "menu"],
   "license": "MIT",
-  "description": "A per-entity behavior that emits a game event when the entity is clicked/tapped (reads the SDK click edge and the topmost entity pick). Turns a button into a pure-data scene-flow edge: wire emitOnTap to a scene.flow.on transition for title→play→over with no host code. Optional requireKey GATES the emit on a truthy world.state flag, so a button is LOCKED content (a level-select card enabled only for cleared levels, a buy button needing funds) — absent ⇒ always emits.",
+  "description": "A per-entity behavior that emits a game event when the entity is clicked/tapped (reads the SDK click edge and the topmost entity pick). Turns a button into a pure-data scene-flow edge: wire emitOnTap to a scene.flow.on transition for title→play→over with no host code. Optional keys makes the same behavior the KEYBOARD path too (emitOnTap on a fresh press, held-at-spawn adopted as baseline) — one behavior is the whole flow button. Optional requireKey GATES the emit (tap and key paths) on a truthy world.state flag, so a button is LOCKED content (a level-select card enabled only for cleared levels, a buy button needing funds) — absent ⇒ always emits.",
   "dependencies": [],
   "params": {
     "emitOnTap": {
       "type": "string",
       "balance": false,
       "description": "Event name emitted on tap (default 'tapped'). Wire it to a scene.flow.on transition."
+    },
+    "keys": {
+      "type": "array",
+      "balance": false,
+      "description": "Optional KeyboardEvent.code values that ALSO emit emitOnTap on a fresh press (a key held across the spawning scene change never re-fires). Absent = pointer-only."
     },
     "requireKey": {
       "type": "string",

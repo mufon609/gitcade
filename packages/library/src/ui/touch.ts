@@ -96,17 +96,40 @@ export const touchButton: BehaviorFn = (entity, world, params) => {
  *
  * Idle headless (no pointers) so smoke tests are unaffected. Params:
  *  - `emitOnTap`: event name to emit on tap (default `"tapped"`)
- *  - `requireKey` (additive, optional): a `world.state` key that must be TRUTHY for the tap to emit —
- *    a data-driven GATE turning the button into LOCKED content. Absent ⇒ always emits (byte-identical
- *    to before this param). A level-select gates each level card on a per-level `selectable` flag a
- *    `level-select` system projects from the won-set, so only CLEARED levels are pickable; any
- *    "enabled-only-when-X" button (a buy button needing funds, a locked door needing a key) uses it the
- *    same way. The flag is a flat key (project a nested value to a flat one first, e.g. via `level-select`).
+ *  - `keys` (additive, optional): `KeyboardEvent.code` values that ALSO emit `emitOnTap` on a fresh
+ *    press — one behavior IS the whole flow button (pointer + keyboard), instead of pairing a
+ *    separate `key-emit` re-declaring the same event name on every title/over/win screen. Same
+ *    edge semantics as `key-emit`: the first tick ADOPTS the held-state as baseline, so a key still
+ *    held across the scene change that spawned this entity never instantly re-fires. Absent ⇒ the
+ *    pointer-only behavior, byte-identical to before this param.
+ *  - `requireKey` (additive, optional): a `world.state` key that must be TRUTHY for the button to emit
+ *    (tap AND key paths) — a data-driven GATE turning the button into LOCKED content. Absent ⇒ always
+ *    emits (byte-identical to before this param). A level-select gates each level card on a per-level
+ *    `selectable` flag a `level-select` system projects from the won-set, so only CLEARED levels are
+ *    pickable; any "enabled-only-when-X" button (a buy button needing funds, a locked door needing a
+ *    key) uses it the same way. The flag is a flat key (project a nested value to a flat one first,
+ *    e.g. via `level-select`).
  */
 export const tapEmit: BehaviorFn = (entity, world, params) => {
-  const requireKey = str(params, "requireKey", "");
-  if (requireKey && !world.state[requireKey]) return; // gated: a falsy/absent flag ⇒ the button is locked, no emit
   const event = str(params, "emitOnTap", "tapped");
+  const requireKey = str(params, "requireKey", "");
+  const gated = requireKey !== "" && !world.state[requireKey]; // a falsy/absent flag ⇒ the button is locked
+
+  // Keyboard path (optional `keys`): edge-detected per entity with the adopt-held-baseline rule.
+  // The baseline is tracked even while GATED, so a key pressed during the locked state doesn't fire
+  // retroactively the moment the gate opens. No `keys` ⇒ no state write — byte-identical.
+  const keys = strArray(params, "keys");
+  if (keys.length > 0) {
+    const down = world.input.anyDown(keys);
+    const prev = entity.state.__tapEmitKeyDown;
+    entity.state.__tapEmitKeyDown = down;
+    if (prev !== undefined && down && prev === false && !gated) {
+      world.events.emit(event, { id: entity.id });
+      return; // one emit per entity per frame
+    }
+  }
+
+  if (gated) return;
   for (const tap of world.input.justReleased()) {
     if (world.entityAt(tap.x, tap.y) === entity) {
       world.events.emit(event, { id: entity.id, x: tap.x, y: tap.y });

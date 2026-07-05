@@ -91,7 +91,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-1:open" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "play-level-1", "requireKey": "level-1:open" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "play-level-1", "requireKey": "level-1:open" } }
       ]
     },
 
@@ -122,7 +122,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-1:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "replay-level-1", "requireKey": "level-1:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "replay-level-1", "requireKey": "level-1:sel" } }
       ]
     },
     {
@@ -152,7 +152,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-1:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "echo-level-1", "requireKey": "level-1:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "echo-level-1", "requireKey": "level-1:sel" } }
       ]
     },
     {
@@ -182,7 +182,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-1:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "race-level-1", "requireKey": "level-1:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "race-level-1", "requireKey": "level-1:sel" } }
       ]
     },
     {
@@ -212,7 +212,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-1:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "trial-level-1", "requireKey": "level-1:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "trial-level-1", "requireKey": "level-1:sel" } }
       ]
     },
 
@@ -284,7 +284,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-2:open" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "play-level-2", "requireKey": "level-2:open" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "play-level-2", "requireKey": "level-2:open" } }
       ]
     },
 
@@ -315,7 +315,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-2:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "replay-level-2", "requireKey": "level-2:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "replay-level-2", "requireKey": "level-2:sel" } }
       ]
     },
     {
@@ -345,7 +345,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-2:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "echo-level-2", "requireKey": "level-2:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "echo-level-2", "requireKey": "level-2:sel" } }
       ]
     },
     {
@@ -375,7 +375,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-2:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "race-level-2", "requireKey": "level-2:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "race-level-2", "requireKey": "level-2:sel" } }
       ]
     },
     {
@@ -405,7 +405,7 @@
       "layer": 999,
       "behaviors": [
         { "type": "visible-when", "part": "visible-when@1.0.0", "params": { "key": "level-2:sel" } },
-        { "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "trial-level-2", "requireKey": "level-2:sel" } }
+        { "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "trial-level-2", "requireKey": "level-2:sel" } }
       ]
     },
 
@@ -424,7 +424,7 @@
       "position": { "x": 300, "y": 424 },
       "tags": ["ui"],
       "layer": 999,
-      "behaviors": [{ "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "menu-back" } }]
+      "behaviors": [{ "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "menu-back" } }]
     }
   ],
   "systems": [

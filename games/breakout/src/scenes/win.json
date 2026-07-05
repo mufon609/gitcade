@@ -185,12 +185,12 @@
       "layer": 999,
       "behaviors": [
         {
-          "type": "tap-emit", "part": "tap-emit@1.1.0",
+          "type": "tap-emit", "part": "tap-emit@1.2.0",
           "params": {
-            "emitOnTap": "retry"
+            "emitOnTap": "retry",
+            "keys": ["Enter", "Space"]
           }
-        },
-        { "type": "key-emit", "part": "key-emit@1.0.0", "params": { "keys": ["Enter", "Space"], "emitOnKey": "retry" } }
+        }
       ]
     }
   ],

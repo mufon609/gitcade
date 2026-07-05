@@ -59,7 +59,7 @@
       "position": { "x": 0, "y": 0 },
       "tags": ["ui"],
       "layer": 999,
-      "behaviors": [{ "type": "tap-emit", "part": "tap-emit@1.1.0", "params": { "emitOnTap": "retry" } }, { "type": "key-emit", "part": "key-emit@1.0.0", "params": { "keys": ["Enter", "Space"], "emitOnKey": "retry" } }]
+      "behaviors": [{ "type": "tap-emit", "part": "tap-emit@1.2.0", "params": { "emitOnTap": "retry", "keys": ["Enter", "Space"] } }]
     }
   ],
   "systems": [

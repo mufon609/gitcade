@@ -83,11 +83,21 @@ export const upgradeTree: SystemFn = (world, params) => {
   emitPurchase(world, up, levels[up.id], cost);
 };
 
+/**
+ * The upgrade cost curve — `round(cost · growth^owned)` — as a PUBLIC export, so a host UI
+ * (a DOM shop/upgrade bar showing the next price) computes the SAME number the system charges
+ * instead of mirroring the formula by hand (two games carried character-for-character copies; a
+ * curve change would have desynced their displayed prices silently). A non-positive `growth`
+ * means a flat curve (1), exactly as the system treats it. `owned` is a level COUNT (integer),
+ * so the exact integer-power path keeps the cost — which gates a purchase that mutates
+ * world.state — cross-engine-deterministic (no engine-variable pow).
+ */
+export function upgradeNextCost(cost: number, growth: number, owned: number): number {
+  return Math.round(cost * powInt(growth > 0 ? growth : 1, owned));
+}
+
 function costFor(up: Upgrade, owned: number): number {
-  const growth = typeof up.costGrowth === "number" && up.costGrowth > 0 ? up.costGrowth : 1;
-  // `owned` is a level COUNT (integer), so the exact integer-power path keeps the cost — which
-  // gates a purchase that mutates world.state — cross-engine-deterministic (no engine-variable pow).
-  return Math.round((up.cost ?? 0) * powInt(growth, owned));
+  return upgradeNextCost(up.cost ?? 0, typeof up.costGrowth === "number" ? up.costGrowth : 1, owned);
 }
 
 function emitPurchase(world: World, up: Upgrade, level: number, cost: number): void {

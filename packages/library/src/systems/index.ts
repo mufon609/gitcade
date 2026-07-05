@@ -55,6 +55,7 @@ export function registerLibrarySystems(registry: Registry): void {
   }
 }
 
+export { upgradeNextCost } from "./upgrade-tree.js";
 export {
   score,
   livesRespawn,

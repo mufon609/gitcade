@@ -15,7 +15,7 @@
  *   • the offline-credit shim: a timestamp + a credit formula on top of the value
  *     persistence — see `armOfflineCredit` below.
  */
-import { createGame, powInt } from "@gitcade/sdk";
+import { createGame, SCENE_CHANGED } from "@gitcade/sdk";
 import type { World } from "@gitcade/sdk";
 import { createLibraryRegistry, LibraryAudioPlayer, ScreenEffects, attachScreenEffects, formatCompact, cappedOfflineGain } from "@gitcade/library";
 import manifest from "../game.json";
@@ -24,7 +24,7 @@ import title from "./scenes/title.json";
 import play from "./scenes/play.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
 import { autoStorage } from "@gitcade/sdk";
-import { attachAudioChrome } from "@gitcade/library";
+import { attachAudioChrome, upgradeNextCost } from "@gitcade/library";
 
 const cfg = config as Record<string, number>;
 
@@ -71,11 +71,6 @@ const shopButtons = new Map<string, HTMLButtonElement>();
 document.querySelectorAll<HTMLButtonElement>("#idlebar button[data-up]").forEach((b) => shopButtons.set(b.dataset.up!, b));
 const shopLabelCache = new Map<string, string>();
 
-function nextCost(cost: number, growth: number, owned: number): number {
-  // Cross-engine-deterministic integer power (owned is a level count) — the standing rule for
-  // systems-layer curves; keeps a host-computed cost identical on every engine.
-  return Math.round(cost * powInt(growth > 0 ? growth : 1, owned));
-}
 function updateShop(w: World): void {
   const coins = (w.state.coins as number) ?? 0;
   const levels = (w.state.upgrades as Record<string, number>) ?? {};
@@ -84,7 +79,8 @@ function updateShop(w: World): void {
     if (!btn) continue;
     const owned = levels[def.up] ?? 0;
     const maxed = def.max > 0 && owned >= def.max;
-    const cost = nextCost(def.cost, def.growth, owned);
+    // The library exports the upgrade-tree curve, so the shown price IS the charged price.
+    const cost = upgradeNextCost(def.cost, def.growth, owned);
     const lvl = owned > 0 ? ` ·L${owned}` : "";
     const html = `<b>${def.label}${lvl}</b>${maxed ? "MAX" : cost.toLocaleString()}`;
     if (shopLabelCache.get(def.up) !== html) {
@@ -137,18 +133,28 @@ function armOfflineCredit(): void {
   });
 }
 
-// --- HUD mirrors + lastSeen heartbeat (presentation + the offline timestamp) ---
+// --- per-scene chrome (event-driven, no polling) --------------------------------
+// The engine announces every loadScene on the `scene-changed` channel: entering play ARMS the
+// offline-earnings credit (it fires when the persistence restore lands, before the heartbeat
+// below overwrites the saved `lastSeen`) and shows the HTML shop bar — which used to sit over
+// the TITLE screen with placeholder labels, since nothing ever hid it.
+const idlebar = document.getElementById("idlebar");
+function onScene(sceneId: string): void {
+  if (idlebar) idlebar.style.display = sceneId === "play" ? "flex" : "none";
+  if (sceneId === "play") armOfflineCredit();
+}
+SCENE_CHANGED.on(world, (p) => onScene(p.sceneId));
+onScene(game.scene.id); // the boot scene loaded before this listener attached
+
+// --- HUD VALUE mirrors + lastSeen heartbeat (per-frame by design) ----------------
+// The numeric HUD strings (coins/rate/power/bonus) are DATA — the library `format-binding`
+// system in play.json compacts/templates them. What remains is genuinely host-side and tracks
+// live values every frame (the label/opacity guards make an unchanged frame a no-op): the
+// prestige-multiplier label, the conditional hint default (which the offline credit message
+// overrides), the offline `lastSeen` heartbeat, and the shop bar's prices/affordability.
 function mirror(): void {
   const w = world;
   if (playing()) {
-    // Arm the offline-earnings credit once play is live; it fires when the persistence
-    // restore lands (before the heartbeat below overwrites the saved `lastSeen`).
-    armOfflineCredit();
-    // The numeric HUD strings (coins/rate/power/bonus) are DATA — the library
-    // `format-binding` system in play.json compacts/templates them. Only the
-    // genuinely host-side bits remain below: the prestige-multiplier threshold label,
-    // the conditional hint default (which the offline credit message overrides), the
-    // offline `lastSeen` heartbeat, and the HTML shop bar.
     const mult = (w.state.prestigeMult as number) ?? 1;
     w.state.prestigeDisplay = mult > 1 ? `prestige x${mult}` : "";
     if (typeof w.state.hint !== "string") w.state.hint = "Tap the coin to earn!";

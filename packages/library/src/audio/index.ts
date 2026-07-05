@@ -7,6 +7,13 @@
  */
 export { LibraryAudioPlayer } from "./library-audio-player.js";
 export {
+  attachAudioChrome,
+  type AudioChrome,
+  type AudioChromeOptions,
+  type ChromeButton,
+  type ChromeOverlay,
+} from "./audio-chrome.js";
+export {
   playSfx,
   MusicPlayer,
   notesDueInWindow,

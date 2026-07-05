@@ -141,9 +141,14 @@ export class ScreenEffects {
 export function attachScreenEffects(
   fx: ScreenEffects,
   canvas: { style: { transform: string } },
-  overlay?: { style: Record<string, string> } | null,
+  // An HTMLElement is accepted DIRECTLY (its CSSStyleDeclaration isn't a Record<string,string>
+  // to TS, which used to force every game to cast) alongside the structural form tests pass.
+  overlay?: { style: Record<string, string> } | HTMLElement | null,
 ): () => void {
   if (typeof requestAnimationFrame !== "function") return () => {};
+  // One contained narrow: the loop only ASSIGNS string style props, which both union arms accept
+  // at runtime — this is where the (former per-game) cast lives now, once.
+  const overlayStyle = overlay ? (overlay.style as unknown as Record<string, string>) : null;
   let raf = 0;
   let last = typeof performance !== "undefined" ? performance.now() : 0;
   const loop = (now: number): void => {
@@ -152,13 +157,13 @@ export function attachScreenEffects(
     const f = fx.update(dt);
     const transform = `translate(${f.dx.toFixed(2)}px, ${f.dy.toFixed(2)}px)`;
     canvas.style.transform = transform;
-    if (overlay) {
+    if (overlayStyle) {
       // Flash takes visual priority over a resting fade level.
-      overlay.style.background = f.flashAlpha > 0 ? f.flashColor : f.fadeColor;
-      overlay.style.opacity = String(Math.max(f.flashAlpha, f.fadeAlpha));
+      overlayStyle.background = f.flashAlpha > 0 ? f.flashColor : f.fadeColor;
+      overlayStyle.opacity = String(Math.max(f.flashAlpha, f.fadeAlpha));
       // Shake the overlay WITH the canvas, so a flash/fade stays locked to the
       // play-field instead of visibly sliding off it during a shake.
-      overlay.style.transform = transform;
+      overlayStyle.transform = transform;
     }
     raf = requestAnimationFrame(loop);
   };

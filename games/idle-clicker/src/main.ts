@@ -24,6 +24,7 @@ import title from "./scenes/title.json";
 import play from "./scenes/play.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
 import { autoStorage } from "@gitcade/sdk";
+import { attachAudioChrome } from "@gitcade/library";
 
 const cfg = config as Record<string, number>;
 
@@ -187,51 +188,21 @@ world.events.on("upgrade-denied", (data) => {
   }
   audio.play("hit");
 });
-// `attachScreenEffects` types the overlay structurally; a DOM element's
-// CSSStyleDeclaration is runtime-compatible (the fx loop only assigns style props)
-// but not to TS, so narrow it explicitly (matches the other games).
-const fxOverlay = document.getElementById("fx-overlay") as unknown as { style: Record<string, string> } | null;
+const fxOverlay = document.getElementById("fx-overlay");
 attachScreenEffects(fx, canvas, fxOverlay);
 
-// --- audio (needs a user gesture before the browser will play sound) ----------
-let musicStarted = false;
-function resumeAudio(): void {
-  audio.resume();
-  if (!musicStarted) {
-    audio.startMusic("menu");
-    musicStarted = true;
-  }
-}
-window.addEventListener("pointerdown", resumeAudio);
-window.addEventListener("keydown", resumeAudio);
-
-// --- mute (centralized audio gate) -------------------------------------------
-// Audio is OFF when the player muted or the tab is hidden (idle-clicker has no pause).
-// One source of truth so the mute button and tab-hide can't fight over the gain.
-let userMuted = false;
-const muteBtn = document.getElementById("mute-btn");
-function renderMute(): void {
-  if (muteBtn) muteBtn.textContent = userMuted ? "🔇" : "🔊";
-}
-function syncAudio(): void {
-  const off = userMuted || game.isPaused() || document.hidden;
-  audio.setMuted(off);
-  if (!off && musicStarted) audio.startMusic("menu");
-}
-function toggleMute(): void {
-  userMuted = !userMuted;
-  renderMute();
-  syncAudio();
-}
-if (muteBtn) muteBtn.onclick = toggleMute;
-window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyM") {
-    e.preventDefault();
-    toggleMute();
-  }
+// --- audio/pause chrome (library-owned) ---------------------------------------
+// One shared gate (muted || paused || hidden), the mute button + KeyM, the pause
+// button/overlay on the SDK's pause-changed, the visibilitychange re-gate, and the
+// gesture unlock. Scenes declare their `music`; the runtime starts it and the
+// chrome re-arms it whenever the gate re-opens.
+attachAudioChrome({
+  audio,
+  game,
+  muteButton: document.getElementById("mute-btn"),
+  pauseButton: document.getElementById("pause-btn"),
+  pauseOverlay: document.getElementById("pause-overlay"),
 });
-// Mute while the tab is backgrounded (the music loop shouldn't play to an empty room).
-document.addEventListener("visibilitychange", syncAudio);
 
 // Keyboard flow access (Enter/Space → start) is DATA — a `key-emit` behavior on the
 // title flow button, the keyboard companion to `tap-emit`. No host bridge.

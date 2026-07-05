@@ -65,6 +65,7 @@ import level2 from "./scenes/level-2.json";
 import menu from "./scenes/menu.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
 import { autoStorage } from "@gitcade/sdk";
+import { attachAudioChrome } from "@gitcade/library";
 
 const registry = createLibraryRegistry();
 registerCustomBehaviors(registry);
@@ -145,9 +146,7 @@ async function readCurrentLevel(): Promise<string> {
 const retryArmDelayMs = ((config as Record<string, number>).retryArmDelay ?? 0.6) * 1000;
 
 // --- DOM handles -------------------------------------------------------------
-// `attachScreenEffects` types the overlay as `{ style: Record<string,string> }`; a DOM
-// element's CSSStyleDeclaration is structurally compatible at runtime but not to TS.
-const fxOverlay = document.getElementById("fx-overlay") as unknown as { style: Record<string, string> } | null;
+const fxOverlay = document.getElementById("fx-overlay");
 const startOverlay = document.getElementById("start-overlay");
 const resultOverlay = document.getElementById("result-overlay");
 const resultTitle = document.getElementById("result-title");
@@ -231,47 +230,23 @@ const setMode = (mode: string | null): void => {
 const fx = new ScreenEffects();
 attachScreenEffects(fx, canvas, fxOverlay);
 
-// --- audio (needs a user gesture before the browser will play sound) ---------
-let liveGame: Game | null = null; // the live, pausable game (null during the Echo)
-let musicStarted = false;
-let userMuted = false;
-function resumeAudio(): void {
-  audio.resume();
-  if (!musicStarted) {
-    audio.startMusic("action");
-    musicStarted = true;
-  }
-}
-// Audio is OFF when muted, the live sim is paused, or the tab is hidden — one source of
-// truth so those concerns can't fight over the gain. setMuted(true) stops the loop, so
-// re-gating restarts it.
-function syncAudio(): void {
-  const off = userMuted || (liveGame?.isPaused() ?? false) || (typeof document !== "undefined" && document.hidden);
-  audio.setMuted(off);
-  if (!off && musicStarted) audio.startMusic("action");
-}
-window.addEventListener("pointerdown", resumeAudio);
-window.addEventListener("keydown", resumeAudio);
-document.addEventListener("visibilitychange", syncAudio);
-
-function renderMute(): void {
-  if (muteBtn) muteBtn.textContent = userMuted ? "🔇" : "🔊";
-}
-function toggleMute(): void {
-  userMuted = !userMuted;
-  renderMute();
-  syncAudio();
-}
-if (muteBtn) muteBtn.onclick = toggleMute;
-window.addEventListener("keydown", (e) => {
-  if (e.code === "KeyM") {
-    e.preventDefault();
-    toggleMute();
-  }
+// --- audio/pause chrome (library-owned) ---------------------------------------
+let liveGame: Game | null = null; // the live, pausable game (null during the Echo / the menu)
+// One shared gate (muted || paused || hidden), the mute button + KeyM, the pause button (which
+// forwards to the CURRENT live game — a no-op during the Echo), and the gesture unlock. The game
+// is an ACCESSOR because this host orchestrates multiple Games; each live boot is pause-wired via
+// chrome.wirePause (see wireLiveGame). Music is host-routed across the sub-Games, so the re-arm
+// track is the FALLBACK — play-base also declares `music`, and same-track re-entry is a no-op,
+// so the two paths agree.
+const chrome = attachAudioChrome({
+  audio,
+  game: () => liveGame,
+  muteButton: muteBtn,
+  pauseButton: pauseBtn,
+  pauseOverlay,
+  fallbackMusic: "action",
 });
-
-// Pause button forwards to the CURRENT live game's SDK-owned toggle (no-op during the Echo).
-if (pauseBtn) pauseBtn.onclick = () => liveGame?.togglePause();
+const syncAudio = chrome.syncAudio;
 
 // --- shared live-game wiring (host reactions) --------------------------------
 // Every live run — the campaign loop AND the level-select practice modes — reacts to the same events the
@@ -293,11 +268,8 @@ function wireLiveGame(live: Game): void {
   live.world.events.on("level-clear", () => shake(6, 0.5));
   live.world.events.on("levels-complete", () => shake(6, 0.5));
   live.world.events.on("gameover", () => shake(12, 0.5));
-  // The SDK owns the freeze + the Esc/P key (pauseKeys); it emits "pause-changed" and the host reacts.
-  live.world.events.on("pause-changed", (e) => {
-    show(pauseOverlay, (e as { paused: boolean }).paused);
-    syncAudio();
-  });
+  // The SDK owns the freeze + the Esc/P key (pauseKeys); the chrome reacts (overlay + re-gate).
+  chrome.wirePause(live);
 }
 
 // --- the result card (shared by the campaign + the practice modes) -----------
@@ -415,7 +387,7 @@ function startLive(sceneId: string, prior: RunRecording | null): void {
   if (prior) restoreRecordingEntry(live, prior);
   liveGame = live;
   if (dev) dev.game = live;
-  resumeAudio();
+  chrome.syncAudio();
 
   // FX flashes + the in-engine camera-shake nudge + the pause overlay/audio re-gate — the host reactions
   // shared with the level-select practice modes (see wireLiveGame).
@@ -634,7 +606,7 @@ async function launchMode(levelId: string, mode: "race" | "trial"): Promise<void
   // CANONICAL start: NO restoreRecordingEntry — a fresh isolation boot is full hp with nothing carried.
   liveGame = live;
   if (dev) dev.game = live;
-  resumeAudio();
+  chrome.syncAudio();
   wireLiveGame(live);
 
   // RACE: attach the best run as a lockstep ghost over the live frame (a 2nd headless, muted, input-less
@@ -747,7 +719,7 @@ async function launchPlay(levelId: string, opts: { progress?: boolean } = {}): P
   // CANONICAL start: NO restoreRecordingEntry — a fresh isolation boot is full hp with nothing carried.
   liveGame = live;
   if (dev) dev.game = live;
-  resumeAudio();
+  chrome.syncAudio();
   wireLiveGame(live);
   showModeBadge(progress ? `▶ PLAY — ${levelLabel(levelId)}` : `↻ REPLAY — ${levelLabel(levelId)}`);
 
@@ -839,7 +811,6 @@ function openMenu(): void {
   m.start();
 }
 
-renderMute();
 // Resume the persisted level, then open its attempt (Echo, then live).
 void (async () => {
   currentLevel = await readCurrentLevel();

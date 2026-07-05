@@ -1,5 +1,6 @@
 {
   "id": "play-base",
+  "music": "action",
   "size": { "width": 800, "height": 600 },
   "background": { "color": "#0b0b16", "layers": [{ "src": "assets/backgrounds/starfield.png", "scrollX": 0, "scrollY": 0 }] },
   "entities": [

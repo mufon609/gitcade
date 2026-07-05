@@ -1,5 +1,6 @@
 {
   "id": "play",
+  "music": "action",
   "size": { "width": 800, "height": 600 },
   "background": {
     "color": "#0b0b16",

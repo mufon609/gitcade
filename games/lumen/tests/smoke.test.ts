@@ -1418,3 +1418,29 @@ describe("lumen Phase-6 — level-select MODES (the data contract + the modes' e
     expect((await store.bestFor("level-1"))!.ticks).toBe(40); // best TIME tracks it (deterministic ticks, never wall-clock)
   });
 });
+
+describe("lumen menu — GENERATED from the manifest's level list (never hand-copied per level)", () => {
+  // The committed menu.json is the output of scripts/gen-menu.mjs — the same committed-vs-generator
+  // drift guard CATALOG.json uses. A per-level card is ~20 entities + 5 flow edges; before the
+  // generator, card-2 was card-1 hand-copied with level-1→level-2 and y+166, policed by eye.
+  it("the committed menu.json is exactly buildMenuScene(manifest.levels)", async () => {
+    const { buildMenuScene } = await import("../scripts/gen-menu.mjs");
+    expect(menu).toEqual(buildMenuScene((manifest.levels ?? []) as string[]));
+  });
+
+  it("a THIRD level is one manifest entry + a re-run: the menu grows a full card + its edges", async () => {
+    const { buildMenuScene } = await import("../scripts/gen-menu.mjs");
+    const three = buildMenuScene(["level-1", "level-2", "level-3"]);
+    const card3 = three.entities.filter((e: { id: string }) => e.id.startsWith("card-3-"));
+    expect(card3.length).toBe(20); // frame + label + 3 binds + 5 actions × 3 entities
+    const edges = Object.entries(three.flow.on).filter(([, t]) => t === "@level:level-3");
+    expect(edges.map(([k]) => k).sort()).toEqual(
+      ["echo-level-3", "play-level-3", "race-level-3", "replay-level-3", "trial-level-3"],
+    );
+    expect(three.size.height).toBeGreaterThan(480); // the scene grows to fit the third card + back row
+    // The third card sits one pitch below the second, binds to ITS level's projection keys.
+    const label = card3.find((e: { id: string }) => e.id === "card-3-label") as unknown as { position: { y: number }; sprite: { text: string } };
+    expect(label.sprite.text).toBe("LEVEL 3");
+    expect(label.position.y).toBe(110 + 2 * 166);
+  });
+});

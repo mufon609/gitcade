@@ -33,9 +33,9 @@ doing only what has no data primitive. So the audit rule is:
 
 ## Open bandaids
 
-| # | Bandaid | Where (live evidence) | Fix direction |
-|---|---|---|---|
-| 1 | 🟢 **Lumen's menu duplicates a 20-entity card per level.** `entity-grid` (shipped) stamps ONE prototype per cell — a menu CARD is a composite of ~20 entities + 5 flow edges, so a third level still means hand-copying the block. | `games/lumen/src/scenes/menu.json` (card-2-* = card-1-* with `level-1→level-2`, y+166) | A multi-entity TEMPLATE stamp (a `level-cards` companion to `level-select`: template entities + per-level id-suffix/offset/flow-key substitution), or a documented generator script like lumen's `gen-level*.mjs`. |
+None currently — no shipped game carries an engine-gap workaround (host JS or a custom part
+doing what the engine should provide). When one appears, log it here with its source location
+and the fix direction.
 
 ---
 

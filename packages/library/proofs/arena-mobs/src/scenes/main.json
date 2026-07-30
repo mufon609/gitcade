@@ -21,7 +21,7 @@
   ],
   "systems": [
     { "type": "aabb-collision", "params": { "pairs": [["enemy", "player"]] } },
-    { "type": "score", "params": { "scoreKey": "kills", "highKey": "best", "storageKey": "arena.best" } },
+    { "type": "score", "params": { "scoreKey": "kills", "highKey": "best", "storageKey": "arena.best", "persist": true } },
     {
       "type": "wave-spawner",
       "params": {

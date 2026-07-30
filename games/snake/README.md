@@ -26,7 +26,7 @@ or an SDK built-in — no engine code:
 | `move-grid-step@1.0.0` | library behavior | the head's continuous grid turning (no 180° reversals) |
 | `collect-on-touch@1.0.0` | library behavior | coins award score + emit `collect` on pickup |
 | `place-on-free-cell` | library system | drops each coin on a verified-free, in-bounds grid cell |
-| `score@1.0.0` | library system | live score + the running `best` (max) |
+| `score@2.0.0` | library system | live score + the running `best` (max) |
 | `persistence` | library system | round-trips `best` through the SDK storage bridge across reloads |
 | `tap-emit` | library behavior | the canvas title/game-over buttons emit a flow event on tap |
 | `sprite-animate` | SDK built-in | the head's idle wobble + the coin's spin |

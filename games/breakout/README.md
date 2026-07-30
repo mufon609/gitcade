@@ -36,7 +36,7 @@ No engine code — every entity and rule is a catalog part or SDK built-in:
 | `format-binding@1.0.0` | library system | derives the dynamic "LEVEL N" HUD label from `world.state.level` — one base scene, no per-level label entity |
 | `tap-emit` | library UI part | the full-canvas title / win / over buttons emit the flow events (`start-pressed`, `retry`) — no host menu code |
 | `persistence` | library system | round-trips the high score (`best`) through the SDK storage bridge from the manifest `persist` block |
-| `score@1.0.0` | library system | running score + `best` (the running max) |
+| `score@2.0.0` | library system | running score + `best` (the running max) |
 | `reflect-on-hit`, `bounce-world-edges`, `clamp-to-world`, `velocity`, `aabb-collision` | SDK built-ins | the ball physics + paddle clamping |
 
 ### Levels & screen flow are DATA (scene inheritance + a level sequence)

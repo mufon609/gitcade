@@ -2303,7 +2303,7 @@
     {
       "id": "score",
       "kind": "system",
-      "version": "1.0.0",
+      "version": "2.0.0",
       "category": "progression",
       "tags": [
         "progression",
@@ -2311,7 +2311,7 @@
         "storage",
         "high-score"
       ],
-      "description": "Track the score and persist a high score via the SDK storage API (never raw localStorage), keeping the high-score key at the running maximum.",
+      "description": "Track the score, keeping the high-score key at the running maximum. Cross-run persistence is OFF by default — declare the key in manifest.persist and use the `persistence` system; `persist: true` writes an IO-timed value into the snapshot and must not be combined with a recorded scene.",
       "license": "MIT",
       "dependencies": [],
       "params": {
@@ -2333,7 +2333,7 @@
         "persist": {
           "type": "boolean",
           "balance": false,
-          "description": "Write the high score to storage."
+          "description": "Round-trip the high score through storage (default false). WARNING: writes an IO-timed value into the snapshotted world.state, so the run stops being a pure function of seed + input — this breaks byte-replay, ghosts and speedruns. Prefer the `persistence` system."
         }
       },
       "definition": {

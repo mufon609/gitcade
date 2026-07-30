@@ -37,7 +37,7 @@
   ],
   "systems": [
     { "type": "aabb-collision", "params": { "pairs": [["enemy", "player"], ["coin", "player"]] } },
-    { "type": "score", "params": { "scoreKey": "kills", "highKey": "best", "storageKey": "reskin.best" } },
+    { "type": "score", "params": { "scoreKey": "kills", "highKey": "best", "storageKey": "reskin.best", "persist": true } },
     {
       "type": "wave-spawner",
       "params": {

@@ -78,7 +78,7 @@
     },
     { "type": "aabb-collision", "params": { "pairs": [["ball", "paddle"], ["ball", "breakable"], ["ball", "killzone"]] } },
     { "type": "format-binding", "part": "format-binding@1.0.0", "params": { "bindings": [{ "from": "level", "template": "LEVEL {v}", "to": "levelDisplay" }] } },
-    { "type": "score", "part": "score@1.0.0", "params": { "scoreKey": "score", "highKey": "best", "persist": false } },
+    { "type": "score", "part": "score@2.0.0", "params": { "scoreKey": "score", "highKey": "best" } },
     {
       "type": "lives-respawn",
       "part": "lives-respawn@1.2.0",

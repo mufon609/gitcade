@@ -33,7 +33,7 @@ Mobile: the **d-pad** (or just drag on the canvas). **Space/Enter** start, **Esc
 | `win-lose-conditions@1.1.0` | library system | one death → **lose** |
 | `explosion@1.0.0` ×2 + `sparkle@1.0.0` | library FX | kill burst (`enemy-died`), death burst (`player-died`), level-up sparkle |
 | `level-progression@1.0.0` | library system | a `level` counter that ratchets up on score (`scoreGte`) |
-| `score@1.0.0` + `persistence` + `manifest.persist` | library | score + declarative cross-run high score (no host save code) |
+| `score@2.0.0` + `persistence` + `manifest.persist` | library | score + declarative cross-run high score (no host save code) |
 | `tap-emit` + scene `flow.on` | library UI + SDK | the data-driven title → play → over flow |
 | `hud-bar` | library UI | the health bar (mirrors the player's HP) |
 | `scale-by-state` ×2 | library behavior | reads the live `level` and ramps each enemy's hp (once, at spawn) + chase speed (every tick) |

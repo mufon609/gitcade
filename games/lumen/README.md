@@ -59,7 +59,7 @@ Behaviors: `move-platformer@1.3.0`, `sprite-state-machine@1.0.0`, `face-velocity
 `ai-patrol@1.0.0`, `ai-chase@1.0.0`, `ai-aim-and-fire@1.1.0`, `contact-damage@1.0.0`,
 `follow-path@1.1.0`, `portal@2.0.0`, `trigger-zone@1.1.0`, `hud-bar@1.1.0`
 (+ SDK built-ins `velocity`, `sprite-animate`).
-Systems: `camera-follow@2.0.0`, `camera-shake@1.0.0`, `score@1.0.0`, `lives-respawn@1.1.0`,
+Systems: `camera-follow@2.0.0`, `camera-shake@1.0.0`, `score@2.0.0`, `lives-respawn@1.1.0`,
 `format-binding@1.0.0`, `sparkle@1.0.0`, `explosion@1.0.0`, `persistence@1.0.0` (the level-select
 loads the progress index), `level-select@1.0.0` (the menu's projection) (+ SDK built-in `aabb-collision`).
 UI: `tap-emit@1.1.0` (the menu's per-(level, mode) buttons — gated on the won-set via `requireKey`).

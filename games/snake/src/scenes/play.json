@@ -79,7 +79,7 @@
         }
       }
     },
-    { "type": "score", "part": "score@1.0.0", "params": { "scoreKey": "score", "highKey": "best", "persist": false } },
+    { "type": "score", "part": "score@2.0.0", "params": { "scoreKey": "score", "highKey": "best" } },
     {
       "type": "sparkle",
       "part": "sparkle@1.0.0",

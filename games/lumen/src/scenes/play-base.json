@@ -146,7 +146,7 @@
       "params": { "targetTag": "player", "smoothing": "$cfg.cameraSmoothing", "deadzone": { "w": 160, "h": 220 } }
     },
     { "type": "camera-shake", "part": "camera-shake@1.0.0", "params": { "event": "shake" } },
-    { "type": "score", "part": "score@1.0.0", "params": { "scoreKey": "motes", "highKey": "bestMotes", "persist": false } },
+    { "type": "score", "part": "score@2.0.0", "params": { "scoreKey": "motes", "highKey": "bestMotes" } },
     {
       "type": "lives-respawn",
       "part": "lives-respawn@1.2.0",

@@ -18,9 +18,12 @@ const DT = 1 / 60;
 const flush = () => Promise.resolve().then(() => Promise.resolve());
 
 describe("score", () => {
-  it("tracks the running high score and persists it via the storage API", async () => {
+  // Persistence is OPT-IN (default false) because the restore writes an IO-timed value into the
+  // snapshotted world.state — see score-determinism-1.15.0.test.ts. These two cover the opt-in
+  // path; the default path and its determinism property are covered there.
+  it("tracks the running high score and persists it via the storage API (persist: true)", async () => {
     const world = makeWorld();
-    const params = { scoreKey: "score", highKey: "highScore", storageKey: "hs" };
+    const params = { scoreKey: "score", highKey: "highScore", storageKey: "hs", persist: true };
     world.state.score = 0;
     score(world, params, DT); // first tick kicks off the async load
     world.state.score = 120;
@@ -30,10 +33,10 @@ describe("score", () => {
     expect(await world.storage.get("hs")).toBe(120);
   });
 
-  it("loads a previously stored high score", async () => {
+  it("loads a previously stored high score (persist: true)", async () => {
     const world = makeWorld();
     await world.storage.set("hs", 999);
-    const params = { scoreKey: "score", highKey: "highScore", storageKey: "hs" };
+    const params = { scoreKey: "score", highKey: "highScore", storageKey: "hs", persist: true };
     score(world, params, DT);
     await flush();
     expect(world.state.highScore).toBe(999);

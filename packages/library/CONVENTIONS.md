@@ -107,6 +107,26 @@ await world.whenRestored(["best", "coins"]); // resolves once the saved values h
 or listen for the `"persist-restored"` event (`{ keys }`). This removes the restore race
 that caused idle-clicker's offline-credit bug.
 
+**A restore is IO-timed, so it must not land mid-run in a RECORDED scene.** `world.state` is
+serialized whole by `snapshotWorld`, and a run is only replayable because it is a pure function
+of `(seed, per-frame input, entry state)`. A value written into `world.state` when a storage read
+happens to resolve is a fourth input: the same seed and inputs can then produce a different
+snapshot, which is exactly what breaks byte-replay, ghost races and verified speedruns. Note the
+determinism conformance harness **cannot** catch this — its `stepFrames` loop is synchronous and
+never drains the storage promise — so there is no automated safety net here.
+
+So, for any scene you record (`createGame({ record: true })`, a ghost race, a time trial):
+
+- Restore **before** the run starts — `await world.whenRestored([...])` in the host, then boot the
+  recorded scene. The restored values are then part of the run's entry state, which the recording
+  captures and the replay restores.
+- Keep `persistence` off the recorded play scene; run it on the menu/title scene instead (this is
+  what Lumen does — `persist` lives on `menu.json`, never on `play-base.json`).
+- Leave `score`'s `persist` at its default (**false**) and persist the high score through
+  `manifest.persist` + `persistence` like every seed game does. `score`'s own `persist: true` is a
+  no-manifest-wiring escape hatch that writes the loaded value straight into the snapshot with no
+  claim gating; it is fine for a non-recorded arcade scene and wrong for a recorded one.
+
 ## 6. Don't reskin sprites without a reason
 
 Several games deliberately use flat colored shapes (breakout's per-row brick tiers,

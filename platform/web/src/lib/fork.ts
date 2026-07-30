@@ -68,7 +68,7 @@ export interface ForkSuccess {
 }
 export interface ForkFailure {
   ok: false;
-  stage: "parent" | "auth" | "fork" | "ready" | "manifest" | "rewrite";
+  stage: "parent" | "auth" | "fork" | "ready" | "manifest" | "rewrite" | "slug-conflict";
   error: string;
 }
 export type ForkResult = ForkSuccess | ForkFailure;
@@ -164,6 +164,18 @@ export async function forkGame(input: ForkInput): Promise<ForkResult> {
     parentGameId: parent.id,
   };
   const existing = await prisma.game.findUnique({ where: { slug: newSlug } });
+  // Ownership guard — the same one `publish` enforces on its slug. `data` reassigns ownerId,
+  // repoUrl, manifest and parentGameId, so without this a fork whose derived slug collides with
+  // an EXISTING game silently seizes that row (and its `{slug}/{branch}` artifact prefix on the
+  // next build). `--` is a legal slug character, so the collision is reachable: whoever publishes
+  // `snake--bob` first owns it, and GitHub user `bob` forking `snake` must not take it from them.
+  if (existing && existing.ownerId !== input.userId) {
+    return {
+      ok: false,
+      stage: "slug-conflict",
+      error: `The fork slug "${newSlug}" is already taken by a game another user owns. Your GitHub fork was created and its manifest rewritten — rename that game's slug (or ask the owner to) and fork again.`,
+    };
+  }
   const game = existing
     ? await prisma.game.update({ where: { id: existing.id }, data })
     : await prisma.game.create({ data: { slug: newSlug, ...data } });

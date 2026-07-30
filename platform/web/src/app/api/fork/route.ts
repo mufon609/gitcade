@@ -44,8 +44,8 @@ export async function POST(req: NextRequest) {
   });
 
   if (!result.ok) {
-    // 409-ish: GitHub-slow (ready) is retryable; the rest are 422.
-    const status = result.stage === "ready" ? 503 : 422;
+    // GitHub-slow (ready) is retryable; a slug owned by someone else is a true 409; rest 422.
+    const status = result.stage === "ready" ? 503 : result.stage === "slug-conflict" ? 409 : 422;
     return NextResponse.json({ ok: false, stage: result.stage, error: result.error }, { status });
   }
 

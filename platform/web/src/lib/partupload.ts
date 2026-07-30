@@ -71,6 +71,51 @@ export function precheckPartUpload(input: PartUploadInput): string[] {
   return errors;
 }
 
+/**
+ * Who may write the part row for `partId`. Runs BEFORE the sandbox so a rejected upload
+ * never burns a container, and returns null when the id is free to claim.
+ *
+ * Two distinct conflicts. Both were silently accepted while this wrote through a bare
+ * `upsert`, whose key is `{partId, version, source}` with `version`/`source` hardcoded —
+ * making `partId` ALONE the row identity, with no owner in the key and none on the update:
+ *
+ *  1. **Another user's part.** The update rewrote `sourceCode`/`definition` but never
+ *     `ownerId`, so the row kept crediting the original author while serving someone else's
+ *     code — and `remix.ts` vendors that `sourceCode` verbatim into a THIRD user's fork,
+ *     committed under their GitHub token. A part id belongs to whoever published it first.
+ *  2. **A frozen catalog id.** A user row sharing a `@gitcade/library` part id shadows it in
+ *     the remix engine while the marketplace page still renders the real part. The catalog is
+ *     the standard games are built against; its ids are not available to claim.
+ */
+async function checkIdClaim(
+  partId: string,
+  version: string,
+  ownerId: string,
+): Promise<PartUploadFailure | null> {
+  const [mine, catalogPart] = await Promise.all([
+    prisma.part.findUnique({
+      where: { partId_version_source: { partId, version, source: "user" } },
+      select: { ownerId: true },
+    }),
+    prisma.part.findFirst({ where: { partId, source: "catalog" }, select: { partId: true } }),
+  ]);
+  if (catalogPart) {
+    return {
+      ok: false,
+      stage: "conflict",
+      errors: [`"${partId}" is a @gitcade/library catalog part id and cannot be reused — pick a different id.`],
+    };
+  }
+  if (mine && mine.ownerId !== ownerId) {
+    return {
+      ok: false,
+      stage: "conflict",
+      errors: [`The part id "${partId}" is already published by another user — pick a different id.`],
+    };
+  }
+  return null;
+}
+
 /** Construct the catalog-part metadata object the schema validates. */
 export function buildPartJson(input: PartUploadInput, version = "1.0.0") {
   return {
@@ -229,21 +274,25 @@ export interface PartUploadResult {
 }
 export interface PartUploadFailure {
   ok: false;
-  stage: SandboxResult["stage"] | "precheck";
+  stage: SandboxResult["stage"] | "precheck" | "conflict";
   errors: string[];
   log?: string;
 }
 
 /**
- * Publish a user part: pre-check → SANDBOX (schema + unit test) → on success, UPSERT
- * a Part row (source=user) carrying the vendored sourceCode. The library is never
- * touched. A failure returns readable errors (and the verbatim sandbox log).
+ * Publish a user part: pre-check → ID CLAIM → SANDBOX (schema + unit test) → on success,
+ * write the Part row (source=user) carrying the vendored sourceCode, scoped to its owner.
+ * The library is never touched. A failure returns readable errors (and the verbatim
+ * sandbox log).
  */
 export async function publishUserPart(input: PartUploadInput): Promise<PartUploadResult | PartUploadFailure> {
   const pre = precheckPartUpload(input);
   if (pre.length) return { ok: false, stage: "precheck", errors: pre };
 
   const version = "1.0.0";
+  const claim = await checkIdClaim(input.id, version, input.ownerId);
+  if (claim) return claim;
+
   const partJson = buildPartJson(input, version);
   const fileExt = /\bexport\s+(?:const|function|default)\b|:\s*\w+|<\w+>/.test(input.source) ? "ts" : "js";
 
@@ -267,39 +316,54 @@ export async function publishUserPart(input: PartUploadInput): Promise<PartUploa
   }
 
   const bucket = bucketFor(input.kind, partJson.category);
-  await prisma.part.upsert({
-    where: { partId_version_source: { partId: input.id, version, source: "user" } },
-    create: {
-      partId: input.id,
-      version,
-      kind: input.kind,
-      category: partJson.category,
-      tags: input.tags ?? [],
-      description: input.description,
-      license: input.license,
-      source: "user",
-      dependencies: [],
-      definition: partJson.definition as object,
-      preview: { kind: input.kind === "behavior" ? "behavior" : "none", behaviorType: input.id, bucket } as object,
-      ownerId: input.ownerId,
-      sourceRepoUrl: input.sourceRepoUrl ?? null,
-      sourcePath: input.sourcePath ?? null,
-      sandboxLog: sandbox.log.slice(-8000),
-      sourceCode: input.source,
-    },
-    update: {
-      kind: input.kind,
-      category: partJson.category,
-      tags: input.tags ?? [],
-      description: input.description,
-      license: input.license,
-      definition: partJson.definition as object,
-      sandboxLog: sandbox.log.slice(-8000),
-      sourceCode: input.source,
-      sourceRepoUrl: input.sourceRepoUrl ?? null,
-      sourcePath: input.sourcePath ?? null,
-    },
+  const shared = {
+    kind: input.kind,
+    category: partJson.category,
+    tags: input.tags ?? [],
+    description: input.description,
+    license: input.license,
+    definition: partJson.definition as object,
+    sandboxLog: sandbox.log.slice(-8000),
+    sourceCode: input.source,
+    sourceRepoUrl: input.sourceRepoUrl ?? null,
+    sourcePath: input.sourcePath ?? null,
+  };
+
+  // Owner-scoped update, then create — NOT an upsert. `upsert` keys on
+  // {partId, version, source}, which carries no owner, so its update branch would happily
+  // rewrite another user's row (see checkIdClaim). Scoping the update by `ownerId` and letting
+  // the unique constraint reject the create makes the ownership rule ATOMIC rather than a
+  // check-then-write: two simultaneous first-uploads of the same id can both clear the
+  // pre-check, but only one can win the create — the loser lands here as a conflict.
+  const updated = await prisma.part.updateMany({
+    where: { partId: input.id, version, source: "user", ownerId: input.ownerId },
+    data: shared,
   });
+  if (updated.count === 0) {
+    try {
+      await prisma.part.create({
+        data: {
+          ...shared,
+          partId: input.id,
+          version,
+          source: "user",
+          dependencies: [],
+          preview: { kind: input.kind === "behavior" ? "behavior" : "none", behaviorType: input.id, bucket } as object,
+          ownerId: input.ownerId,
+        },
+      });
+    } catch (e) {
+      if ((e as { code?: string }).code === "P2002") {
+        return {
+          ok: false,
+          stage: "conflict",
+          errors: [`The part id "${input.id}" was just claimed by another user — pick a different id.`],
+          log: sandbox.log,
+        };
+      }
+      throw e;
+    }
+  }
 
   return { ok: true, partId: input.id, version, bucket, log: sandbox.log };
 }

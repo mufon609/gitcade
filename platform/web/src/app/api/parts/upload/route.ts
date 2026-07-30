@@ -49,6 +49,8 @@ export async function POST(req: NextRequest) {
     sourcePath: body.sourcePath ? String(body.sourcePath) : null,
   });
 
-  if (!result.ok) return NextResponse.json(result, { status: 422 });
+  // 409 when the id is taken (another user's part, or a frozen catalog id); 422 is "your
+  // submission is wrong", and a claimed id is not something the uploader can fix by editing it.
+  if (!result.ok) return NextResponse.json(result, { status: result.stage === "conflict" ? 409 : 422 });
   return NextResponse.json(result);
 }

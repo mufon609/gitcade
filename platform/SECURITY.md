@@ -111,7 +111,44 @@ every state-changing endpoint is **rate-limited**. None of these may be weakened
 - [x] **The frozen SDK protocol is unchanged** (`packages/sdk/src/storage/protocol.ts`,
   `v:1`) — the bridge re-audit touched no contract.
 
-## 5. Dependency audit
+## 5. Marketplace part ownership (user-published code)
+
+Part upload is the platform's only surface that stores user CODE and later ships it into
+someone else's repo — `remix` vendors a swapped part's `sourceCode` verbatim into the
+remixer's fork, committed under their GitHub token and built into their published game.
+So who may write a part row is a security boundary, not bookkeeping.
+
+- [x] **A part id belongs to whoever published it first.** The row is keyed
+  `{partId, version, source}` with `version`/`source` fixed, so `partId` ALONE identifies
+  it — an owner-blind write would let any signed-in user replace another user's
+  `sourceCode` while the row kept crediting the victim.
+  `platform/web/src/lib/partupload.ts` → `checkIdClaim` (rejects before the sandbox runs,
+  so a rejected upload costs no container) plus an owner-scoped `updateMany` + `create`
+  instead of `upsert`, so the rule is settled by the unique constraint rather than a
+  check-then-write. Route returns **409**.
+- [x] **Frozen catalog ids cannot be claimed by a user part.** A user row sharing a
+  `@gitcade/library` id shadowed it in the remix engine while the marketplace page still
+  rendered the real part. Blocked on write (`checkIdClaim`) and on read: `getRemixCatalog`
+  (`remix.ts`) orders catalog rows ahead of user rows and takes each id once, so
+  precedence is deterministic instead of heap order — this also covers rows predating
+  the write rule.
+  **PROBE (unit, `tests/unit/partupload.test.ts` 11/11, `tests/unit/ownership.test.ts`
+  5/5):** "refuses to overwrite a part another user owns — before spending a sandbox run",
+  "refuses to claim a frozen @gitcade/library catalog id", "lets the owner republish their
+  own part", "loses the create race as a conflict, not an overwrite", "resolves a colliding
+  id to the catalog row regardless of row order". ✓
+- [x] **A fork cannot seize an existing game row.** `--` is a legal slug character, so the
+  derived fork slug can collide with a game somebody already published; the write
+  reassigns `ownerId`/`repoUrl`/`manifest`, handing over the row and its
+  `{slug}/{branch}` artifact prefix. `fork.ts` now enforces the same ownership guard
+  `publish.ts` always had. Route returns **409**.
+  **PROBE (unit, `tests/unit/ownership.test.ts`):** "refuses to take over a colliding game
+  another user owns", "still re-forks in place when the colliding row is the caller's own". ✓
+- [ ] **User part source still executes in the build container and the player's browser.**
+  The sandbox proves a part's own test passes — NOT that the code is benign. Isolation is
+  what contains it (§1, §2); provenance and takedown are the answer to malicious content.
+
+## 6. Dependency audit
 
 - [x] **`npm audit` run across web / worker / artifact-server; SDK + library noted.**
 - [x] **worker + artifact-server: 0 production vulnerabilities** (`npm audit --omit=dev`).
@@ -134,7 +171,7 @@ every state-changing endpoint is **rate-limited**. None of these may be weakened
 - [x] **SDK / library (`@gitcade/sdk`, `@gitcade/library`): runtime dep is only `zod`;
   no audit findings of note.** (Frozen packages — not modified.)
 
-## 6. Secrets hygiene
+## 7. Secrets hygiene
 
 - [x] **No `.env` / `.pem` / `.key` / secret / `.npmrc` / `.git` in any served
   artifact.**
@@ -166,6 +203,6 @@ for i in $(seq 1 13); do curl -s -o /dev/null -w "%{http_code}\n" -X POST -d '{}
 node /tmp/csp-sandbox-probe.mjs snake     # (probe script; see setup/archive/DECISIONS.md)
 # 6. dependency audit
 (cd platform/web && npm audit --omit=dev)
-# 7. unit tests (bridge isolation + rate-limit helpers)
+# 7. unit tests (bridge isolation, rate-limit helpers, part/fork ownership)
 cd platform/web && npm test
 ```

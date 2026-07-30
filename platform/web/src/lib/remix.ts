@@ -47,17 +47,37 @@ export interface CatalogIndex {
 }
 
 /** Pull the remix-relevant parts from the Part mirror: entity sprites + movement
- *  behaviors (catalog and user-published). */
+ *  behaviors (catalog and user-published).
+ *
+ *  CATALOG WINS on an id collision, and each id appears exactly once. Both matter: the query
+ *  returns catalog and user rows interleaved in heap order, so the old last-write-wins map let a
+ *  user part sharing a frozen `partId` decide — nondeterministically — which implementation a
+ *  remix vendored, while `getPartDetail` kept rendering the real catalog part on the marketplace
+ *  page. Upload now refuses to claim a catalog id (see `partupload.checkIdClaim`); this is the
+ *  read-side half, which also covers any row predating that rule. */
 export async function getRemixCatalog(): Promise<CatalogIndex> {
   const rows = await prisma.part.findMany({
     where: { OR: [{ kind: "entity" }, { kind: "behavior", category: "movement" }] },
   });
+  // Deterministic precedence: every catalog row before any user row (id-alphabetical within
+  // each), so the first row seen for an id is the authoritative one and later ones are dropped.
+  const ordered = [...rows].sort(
+    (a, b) =>
+      (a.source === "catalog" ? 0 : 1) - (b.source === "catalog" ? 0 : 1) ||
+      a.partId.localeCompare(b.partId),
+  );
 
   const sprites: RemixSpriteOption[] = [];
   const movement: CatalogIndex["movement"] = [];
   const behaviorById: CatalogIndex["behaviorById"] = new Map();
+  // Per-kind, because entity and behavior ids are separate namespaces — one id may legitimately
+  // name both an entity part and a behavior part.
+  const claimed = { entity: new Set<string>(), behavior: new Set<string>() };
 
-  for (const r of rows) {
+  for (const r of ordered) {
+    const seen = r.kind === "entity" ? claimed.entity : claimed.behavior;
+    if (seen.has(r.partId)) continue;
+    seen.add(r.partId);
     if (r.kind === "entity") {
       const def = (r.definition as { params?: { sprite?: Record<string, unknown> } } | null) ?? null;
       const sprite = def?.params?.sprite;

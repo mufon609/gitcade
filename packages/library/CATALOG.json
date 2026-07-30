@@ -2592,7 +2592,7 @@
     {
       "id": "wave-spawner",
       "kind": "system",
-      "version": "1.1.0",
+      "version": "1.1.1",
       "category": "spawning",
       "tags": [
         "spawning",
@@ -2702,7 +2702,7 @@
         "intervalPerLevel": {
           "type": "number",
           "balance": true,
-          "description": "Fractional shortening of the whole spawn cadence (both interval and waveDelay) per level above 1; 0 = no ramp."
+          "description": "Fractional shortening of the whole spawn cadence (both interval and waveDelay) per level above 1; 0 = no ramp. Negative eases the cadence off instead, saturating at 10x the authored value so the ramp can never stall or invert the spawn timers."
         }
       },
       "definition": {

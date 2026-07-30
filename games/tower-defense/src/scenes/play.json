@@ -209,7 +209,7 @@
     },
     {
       "type": "wave-spawner",
-      "part": "wave-spawner@1.1.0",
+      "part": "wave-spawner@1.1.1",
       "params": {
         "interval": "$cfg.spawnInterval",
         "waveSize": "$cfg.waveSize",

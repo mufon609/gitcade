@@ -212,6 +212,66 @@ describe("wave-spawner", () => {
     for (let i = 0; i < 50; i++) waveSpawner(world, params, DT);
     expect(world.query("enemy").length).toBe(2);
   });
+
+  // --- the cadence factor DIVIDES the interval, so it must stay positive ---
+  // `intervalPerLevel` is authored from $cfg, and "ease off as the level climbs" is a natural
+  // thing to ask for by making it negative. `1 + per·(level-1)` then reaches 0 at one level and
+  // goes negative past it: dividing by zero stalls the spawner forever on an Infinity timer, and
+  // a negative interval flips the timer's sign so it fires EVERY tick. Both are now clamped.
+  const rampParams = (per: number) => ({
+    interval: 0.5,
+    waveSize: 3,
+    waveSizeGrowth: 0,
+    waveDelay: 0,
+    maxWaves: 0,
+    advanceOnClear: false,
+    countTag: "enemy",
+    intervalPerLevel: per,
+    prototype: { id: "enemy", tags: ["enemy"], size: { w: 10, h: 10 }, position: { x: 0, y: 0 }, layer: 0, sprite: { kind: "none" }, behaviors: [] },
+  });
+  const spawnsOver = (level: number, per: number, ticks = 120): number => {
+    const world = makeWorld();
+    world.state.level = level;
+    const params = rampParams(per);
+    for (let i = 0; i < ticks; i++) waveSpawner(world, params, DT);
+    return world.query("enemy").length;
+  };
+
+  it("does not stall forever when the ramp drives the cadence factor to zero", () => {
+    // level 3, per -0.5 → factor exactly 0. Unclamped this was interval=Infinity: ONE spawn, then
+    // the timer could never reach 0 again. Clamped, the cadence is merely slow (10× the authored
+    // 0.5s), so the horizon has to be long enough to tell "slow" from "stopped" — over 20s a
+    // stalled spawner is still stuck at 1.
+    const ticks = 1200;
+    expect(spawnsOver(3, -0.5, ticks)).toBeGreaterThan(1);
+    expect(spawnsOver(3, -0.5, ticks)).toBeLessThan(ticks); // and not the every-tick flood either
+  });
+
+  it("does not machine-gun when the ramp drives the cadence factor negative", () => {
+    // level 5, per -0.5 → factor -1. Unclamped this was a negative interval, so the spawn timer
+    // was always "due": one spawn per tick, 120 in 120 ticks.
+    for (const level of [4, 5, 10]) {
+      const spawned = spawnsOver(level, -0.5);
+      expect(spawned).toBeLessThan(120);
+      expect(spawned).toBeGreaterThan(0);
+    }
+  });
+
+  it("saturates rather than inverting — a steeper ease-off is never FASTER than a milder one", () => {
+    // Monotonicity is the property the clamp buys: more negative `per` may only slow the
+    // cadence, never speed it up by flipping sign.
+    const mild = spawnsOver(5, -0.1);
+    const steep = spawnsOver(5, -0.5);
+    const absurd = spawnsOver(5, -50);
+    expect(steep).toBeLessThanOrEqual(mild);
+    expect(absurd).toBeLessThanOrEqual(steep);
+  });
+
+  it("still honours a mild ease-off and the normal tightening ramp (unchanged behaviour)", () => {
+    const base = spawnsOver(1, 0); // factor 1
+    expect(spawnsOver(3, -0.1)).toBeLessThanOrEqual(base); // factor 0.8 → slower
+    expect(spawnsOver(3, 0.5)).toBeGreaterThan(base); // factor 2 → faster
+  });
 });
 
 describe("lives-respawn", () => {

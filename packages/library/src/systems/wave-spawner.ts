@@ -57,6 +57,13 @@ interface SpawnerState extends Record<string, unknown> {
  *  - `densityPerLevel`: fractional add to `waveSize` per level above 1 (balance → `$cfg`; default 0)
  *  - `intervalPerLevel`: fractional SHORTENING of the inter-spawn `interval` per level (balance → `$cfg`; default 0)
  */
+/**
+ * Floor for the level ramp's cadence factor, which divides `interval` / `waveDelay`. At 0.1 the
+ * slowest a ramp can make the cadence is 10× the authored value — far past any real "ease off",
+ * while keeping the divisor positive so the timers stay finite and correctly signed.
+ */
+const MIN_CADENCE_FACTOR = 0.1;
+
 export const waveSpawner: SystemFn = (world, params, dt) => {
   const baseInterval = num(params, "interval", 1);
   const baseWaveSize = num(params, "waveSize", 1);
@@ -69,16 +76,24 @@ export const waveSpawner: SystemFn = (world, params, dt) => {
   const stateKey = str(params, "stateKey", "__waveSpawner");
   const waveKey = str(params, "waveKey", "wave");
 
-  // Level-aware density ramp. `factor(per)` = 1 + per·(level-1), level≥1, so
-  // it is ≥1 (a denominator-safe shortener for the timers). Read live each tick, so
+  // Level-aware density ramp. `factor(per)` = 1 + per·(level-1), level≥1. Read live each tick, so
   // a mid-run level-up tightens the very next spawn. `intervalPerLevel` shortens the
   // WHOLE spawn cadence — both the intra-wave `interval` and the inter-wave
   // `waveDelay` — so it works for dense waves (tower-defense) and the one-per-wave
   // pillar stream (helicopter, where `waveDelay` is the only live spacing knob) alike.
+  //
+  // The cadence factor DIVIDES those timers, so it is clamped positive. It is only ≥1 for a
+  // non-negative `per`, and "ease off as the level climbs" is a natural thing to author as a
+  // NEGATIVE `intervalPerLevel`: `1 + per·(level-1)` then hits exactly 0 at one level — an
+  // Infinity interval, so the spawn timer can never reach 0 again and the spawner stalls for the
+  // rest of the run — and goes negative past it, flipping the timer's sign so a spawn is due
+  // EVERY tick. Saturating keeps the ramp monotonic and finite: more negative may only slow the
+  // cadence, never invert it. (The DENSITY factor needs no clamp — it multiplies `waveSize`, and
+  // a ramp that shrinks the next wave to nothing is already handled below as a terminal wave.)
   const level = (world.state[str(params, "levelKey", "level")] as number) ?? 1;
   const factor = (per: number): number => 1 + per * Math.max(0, level - 1);
   const densityFactor = factor(num(params, "densityPerLevel", 0));
-  const cadenceFactor = factor(num(params, "intervalPerLevel", 0));
+  const cadenceFactor = Math.max(MIN_CADENCE_FACTOR, factor(num(params, "intervalPerLevel", 0)));
   const interval = baseInterval / cadenceFactor;
   const waveDelay = baseWaveDelay / cadenceFactor;
 

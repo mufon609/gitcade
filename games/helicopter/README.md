@@ -23,7 +23,7 @@ Desktop: **hold Space** to rise. Mobile: **tap-and-hold** the big button.
 |---|---|---|
 | `scale-by-state@1.0.0` | library behavior | pushes the pillars leftward past the fixed craft, ramping their speed per level |
 | `trigger-zone@1.1.0` | library behavior | the hazards — pillars and the top/bottom walls emit `crash` on contact |
-| `wave-spawner@1.1.0` | library system | the endless stream of pillars at varied heights; `intervalPerLevel` tightens the cadence as the level climbs (the density half of difficulty) |
+| `wave-spawner@1.1.1` | library system | the endless stream of pillars at varied heights; `intervalPerLevel` tightens the cadence as the level climbs (the density half of difficulty) |
 | `currency@1.0.0` | library system | accrues the survival score (`pointsPerSec`) |
 | `score@2.0.0` | library system | live score + the running `best` (max) |
 | `explosion@1.0.0` + `trail` | library FX | the crash burst and the craft's exhaust trail |

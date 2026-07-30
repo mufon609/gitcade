@@ -130,8 +130,12 @@ function render(scene: Scene, alpha = 1) {
   };
   const game = createGame({ manifest: MANIFEST, config: {}, scenes: [scene] }, { canvas: canvas as never, seed: 1 });
   game.render(alpha);
-  // Drop the background clear/fill so assertions read as "what the entities drew".
-  return log.filter((r) => !(r.op === "fillRect" && r.args[2] === 400 && r.args[3] === 300));
+  // Drop the scene background fill so assertions read as "what the content drew". It covers the
+  // full SCENE rect — which is not necessarily the canvas size, so match on the scene's own size.
+  const { width, height } = (scene as unknown as { size: { width: number; height: number } }).size;
+  return log.filter(
+    (r) => !(r.op === "fillRect" && r.args[0] === 0 && r.args[1] === 0 && r.args[2] === width && r.args[3] === height),
+  );
 }
 
 const ent = (id: string, extra: Record<string, unknown> = {}) => ({
@@ -227,6 +231,27 @@ describe("renderer draw stream", () => {
       ]),
     );
     expect(log.map((r) => r.fill)).toEqual(["#ok"]);
+  });
+
+  it("falls back to per-cell tile drawing when no offscreen canvas is constructible", () => {
+    // The chunk prerender needs a document to allocate offscreens. Headless — the validator's
+    // smoke boot, every unit test — has none, so the per-cell path must still emit the same
+    // fill+grid pair per cell. This is the fallback that keeps chunking a pure optimization.
+    const s = {
+      id: "main",
+      size: { width: 96, height: 64 },
+      entities: [],
+      systems: [],
+      tilemap: { tileSize: 32, cols: 3, rows: 2, tiles: [0, -1, 1, -1, 2, -1], properties: { "0": { color: "#abc" } } },
+    } as unknown as Scene;
+    const log = render(s);
+    // Three non-empty cells → three fills, each followed by its gridline stroke.
+    expect(log.filter((r) => r.op === "fillRect")).toHaveLength(3);
+    expect(log.filter((r) => r.op === "strokeRect")).toHaveLength(3);
+    expect(log[0].fill).toBe("#abc"); // authored properties.color wins over the fallback palette
+    expect(log[0].args).toEqual([0, 0, 32, 32]);
+    expect(log[1].op).toBe("strokeRect"); // half-pixel inset for a crisp 1px line
+    expect(log[1].args).toEqual([0.5, 0.5, 31, 31]);
   });
 
   it("interpolation offsets the transform and is exactly undone for the next entity", () => {

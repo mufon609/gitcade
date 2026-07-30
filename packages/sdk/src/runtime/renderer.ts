@@ -122,6 +122,14 @@ function clamp(n: number, lo: number, hi: number): number {
 }
 
 /**
+ * Prerendered tilemap chunk edge, in TILES. 16 is a deliberate middle: at a typical 32px tile a
+ * chunk is 512px, so a 960x540 viewport overlaps ~6 of them (six blits replacing ~1100 per-cell
+ * draw calls), while each chunk costs ~1 MB and a map only pays for the regions actually visited.
+ * Much larger wastes memory on a scrolling map; much smaller gives back the draw-call win.
+ */
+const TILE_CHUNK = 16;
+
+/**
  * Canvas 2D renderer (the "sprite renderer" primitive: static shapes, images,
  * sheet-animation frames, and bound text). Entirely OPTIONAL: constructed with a
  * `null` context (headless/jsdom) it renders nothing, which is exactly how the
@@ -129,6 +137,18 @@ function clamp(n: number, lo: number, hi: number): number {
  */
 export class Renderer {
   private images = new Map<string, HTMLImageElement>();
+  /**
+   * Prerendered tilemap chunks for the CURRENT scene's map — see {@link blitTileChunks}. Keyed
+   * `"chunkCol,chunkRow"`; `false` records a chunk that is entirely empty cells, so a sparse map
+   * doesn't re-scan its blanks every frame. Held with the map object it was built from and the
+   * tileset's ready state, which together are the only two things that can invalidate it (a scene
+   * load swaps the map; a late-arriving tileset would otherwise leave missing tiles baked in).
+   */
+  private tileCache: {
+    map: NonNullable<World["tilemap"]>;
+    sheetReady: boolean;
+    chunks: Map<string, HTMLCanvasElement | false>;
+  } | null = null;
   /**
    * Lazily-allocated offscreen compositing layer for a TINTED {@link renderOverlay} — a ghost is
    * rendered into it in isolation so a `source-atop` tint colorizes ONLY the ghost's pixels (never
@@ -480,6 +500,13 @@ export class Renderer {
     const sheet = t.tileset ? this.loadImage(t.tileset) : null;
     const sheetReady = !!sheet && sheet.complete && sheet.naturalWidth > 0;
     const sheetCols = sheetReady ? Math.max(1, Math.floor(sheet!.naturalWidth / t.tileSize)) : 1;
+
+    // Fast path: blit prerendered CHUNKS instead of re-emitting every visible cell. A tilemap is
+    // static for the life of a scene (nothing in the SDK or the library writes `tiles`), so the
+    // pixels are the same every frame — a screenful was ~1100 draw calls of unchanging terrain.
+    // Falls through to the per-cell loop below whenever chunks aren't constructible (headless,
+    // mock ctx), so behaviour is unchanged there.
+    if (this.blitTileChunks(ctx, t, cull, sheet, sheetReady, sheetCols)) return;
     // Viewport CULL WINDOW: iterate only the cells intersecting the cull rect, not the whole
     // map — this is the one real fix for large worlds (the loop was O(cols×rows) every frame regardless
     // of what's on screen). floor/ceil + clamp give a SUPERSET of the visible cells (an off-canvas cell
@@ -514,6 +541,123 @@ export class Renderer {
       }
     }
   }
+
+  /**
+   * Blit the visible prerendered tile CHUNKS. Returns false when chunks can't be built, leaving
+   * {@link drawTilemap} to run its per-cell loop unchanged (headless, a mock ctx, a tileset still
+   * loading) — the fallback is what keeps this a pure optimization.
+   *
+   * CHUNKED rather than one whole-map canvas, because the maps that most need this are the big
+   * ones: a 300x24 map at 32px is 9600x768, ~28 MB as a single layer, and it grows with the map
+   * until it hits the browser's canvas limits. Chunks are rendered lazily on first visibility, so
+   * cost and memory track where the player has actually been, and any map size works.
+   *
+   * The cache is dropped whenever the tilemap OBJECT changes (a scene load) or the tileset
+   * finishes loading — the latter matters because a chunk baked before the image arrived would
+   * otherwise keep its missing tiles for the life of the scene.
+   */
+  private blitTileChunks(
+    ctx: Ctx,
+    t: NonNullable<World["tilemap"]>,
+    cull: CullRect,
+    sheet: HTMLImageElement | null,
+    sheetReady: boolean,
+    sheetCols: number,
+  ): boolean {
+    // A tileset that hasn't loaded yet: draw per-cell this frame (nothing to bake), and let a
+    // later frame build the chunks once the image is ready.
+    if (t.tileset && !sheetReady) return false;
+    if (!ctx.canvas || typeof ctx.drawImage !== "function") return false;
+    const doc = ctx.canvas.ownerDocument ?? (typeof document !== "undefined" ? document : null);
+    if (!doc || typeof doc.createElement !== "function") return false;
+
+    if (this.tileCache?.map !== t || this.tileCache.sheetReady !== sheetReady) {
+      this.tileCache = { map: t, sheetReady, chunks: new Map() };
+    }
+    const cache = this.tileCache;
+    const span = TILE_CHUNK * t.tileSize; // chunk edge in world px
+    const c0 = Math.max(0, Math.floor(cull.l / span));
+    const c1 = Math.floor((Math.min(cull.r, t.cols * t.tileSize) - 1) / span);
+    const r0 = Math.max(0, Math.floor(cull.t / span));
+    const r1 = Math.floor((Math.min(cull.b, t.rows * t.tileSize) - 1) / span);
+
+    for (let cr = r0; cr <= r1; cr++) {
+      for (let cc = c0; cc <= c1; cc++) {
+        const key = `${cc},${cr}`;
+        const cached = cache.chunks.get(key);
+        let chunk: HTMLCanvasElement | false;
+        if (cached === undefined) {
+          const built = this.renderTileChunk(doc, t, cc, cr, sheet, sheetReady, sheetCols);
+          if (built === null) return false; // couldn't allocate an offscreen — fall back for good
+          cache.chunks.set(key, built);
+          chunk = built;
+        } else {
+          chunk = cached;
+        }
+        // `false` marks a chunk that is entirely empty cells: nothing to draw, and caching that
+        // fact keeps a sparse map from re-scanning its blank regions every frame.
+        if (chunk !== false) ctx.drawImage(chunk, cc * span, cr * span);
+      }
+    }
+    return true;
+  }
+
+  /**
+   * Rasterize one chunk of the tilemap, or `false` when every cell in it is empty. Emits exactly
+   * the draw calls the per-cell path would have, into chunk-local coordinates — so a blitted chunk
+   * is pixel-identical to drawing those cells directly.
+   */
+  private renderTileChunk(
+    doc: Document,
+    t: NonNullable<World["tilemap"]>,
+    cc: number,
+    cr: number,
+    sheet: HTMLImageElement | null,
+    sheetReady: boolean,
+    sheetCols: number,
+  ): HTMLCanvasElement | false | null {
+    const colStart = cc * TILE_CHUNK;
+    const rowStart = cr * TILE_CHUNK;
+    const colEnd = Math.min(colStart + TILE_CHUNK, t.cols);
+    const rowEnd = Math.min(rowStart + TILE_CHUNK, t.rows);
+    let any = false;
+    for (let row = rowStart; row < rowEnd && !any; row++) {
+      for (let col = colStart; col < colEnd; col++) {
+        if ((t.tiles[row * t.cols + col] ?? -1) >= 0) { any = true; break; }
+      }
+    }
+    if (!any) return false;
+
+    const size = TILE_CHUNK * t.tileSize;
+    const canvas = doc.createElement("canvas");
+    canvas.width = size;
+    canvas.height = size;
+    const cx = canvas.getContext("2d");
+    if (!cx) return null;
+    for (let row = rowStart; row < rowEnd; row++) {
+      for (let col = colStart; col < colEnd; col++) {
+        const idx = t.tiles[row * t.cols + col] ?? -1;
+        if (idx < 0) continue;
+        const x = (col - colStart) * t.tileSize;
+        const y = (row - rowStart) * t.tileSize;
+        if (sheetReady) {
+          const sx = (idx % sheetCols) * t.tileSize;
+          const sy = Math.floor(idx / sheetCols) * t.tileSize;
+          cx.drawImage(sheet!, sx, sy, t.tileSize, t.tileSize, x, y, t.tileSize, t.tileSize);
+        } else {
+          const props = t.properties?.[String(idx)];
+          const tint = typeof props?.color === "string" ? props.color : TILE_FALLBACK_COLORS[idx % TILE_FALLBACK_COLORS.length];
+          cx.fillStyle = tint;
+          cx.fillRect(x, y, t.tileSize, t.tileSize);
+          cx.strokeStyle = TILE_GRID_COLOR;
+          cx.lineWidth = 1;
+          cx.strokeRect(x + 0.5, y + 0.5, t.tileSize - 1, t.tileSize - 1);
+        }
+      }
+    }
+    return canvas;
+  }
+
 
   /**
    * Draw the scene background: the solid `color` fill, then any declarative

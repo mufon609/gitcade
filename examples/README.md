@@ -1,7 +1,7 @@
 # examples/
 
 Reference games that exercise `@gitcade/sdk` directly inside the monorepo (via the
-workspace link). They are **not** seed content — the six launch games live in
+workspace link). They are **not** seed content — the seven launch games live in
 `games/` and ship as standalone GitHub repos.
 
 | Example | Path | Proves |

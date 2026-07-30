@@ -53,7 +53,7 @@ rules that still bite:
 (the `game.json` / `config.json` / scene / entity / behavior / system shapes), the
 published exported API, the storage-bridge postMessage protocol, the validator's
 rules, and the artifact-server's URL convention + headers are **load-bearing**:
-six standalone game repos, every user fork, and the build worker pin specific
+seven standalone game repos, every user fork, and the build worker pin specific
 versions of them. "Frozen" means *consumers depend on these, so a change to them
 is a versioned, visible event* — **not** that they are unimprovable. A cleaner,
 faster, or simpler contract is a real improvement worth making; the discipline is

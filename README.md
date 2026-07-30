@@ -14,7 +14,7 @@ Two pillars no platform combines today:
 Scope for v1: single-player browser games only.
 
 > **Status:** v1 feature-complete. The SDK and component library are published
-> as `@gitcade/sdk` and `@gitcade/library`; six seed games run on them; the
+> as `@gitcade/sdk` and `@gitcade/library`; seven seed games run on them; the
 > build worker, artifact server, and the full Next.js platform (publish, play,
 > fork, remix, marketplace) are built and hardened. The original
 > phase-by-phase build plan and its decision log are archived under
@@ -34,9 +34,10 @@ GitCade is one npm-workspaces monorepo (Node 22) split into three layers:
                                   (behaviors, systems, entities, world, audio,
                                   UI, FX) + a machine-readable CATALOG.json
 
- games/      six seed games (Snake, Helicopter, Breakout, Tower Defense,
-             Idle Clicker, Survival Arena) — each composed only from catalog
-             parts + a per-game config.json, published to standalone GitHub repos
+ games/      seven seed games (Snake, Helicopter, Breakout, Tower Defense,
+             Idle Clicker, Survival Arena, Lumen) — each composed only from
+             catalog parts + a per-game config.json, published to standalone
+             GitHub repos
 
  platform/   the running system, three services sharing one Postgres + one
              S3/MinIO bucket:
@@ -129,7 +130,7 @@ cd platform/worker          && npm run build:image && npm start    # queue consu
 ```
 
 Then open <http://localhost:3000>, sign in with GitHub, and use
-`npm run seed` (in `platform/web`) to register the six seed games through the
+`npm run seed` (in `platform/web`) to register the seven seed games through the
 real publish flow.
 
 **Ports:** 3000 = web app, 3001 = artifact server, 5432 = Postgres,

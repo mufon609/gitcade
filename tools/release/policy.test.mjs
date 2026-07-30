@@ -31,13 +31,17 @@ function writeRepo(files) {
   }
   return root;
 }
+// The fixture's sdk version is DERIVED from SDK_PEER (the caret floor with the `^` dropped)
+// rather than hardcoded, so raising the floor doesn't turn this clean repo into a drifted one —
+// the fixture is meant to model "already in policy", whatever the policy currently is.
+const SDK_V = SDK_PEER.replace(/^\^/, "");
 const CLEAN = () => ({
   "package.json": { name: "root", workspaces: ["packages/*", "packages/library/proofs/*", "games/*", "platform/*"] },
-  "packages/sdk/package.json": { name: "@gitcade/sdk", version: "1.12.0" },
-  "packages/library/package.json": { name: "@gitcade/library", version: "1.10.1", peerDependencies: { "@gitcade/sdk": "^1.12.0" }, devDependencies: { "@gitcade/sdk": "^1.12.0" } },
+  "packages/sdk/package.json": { name: "@gitcade/sdk", version: SDK_V },
+  "packages/library/package.json": { name: "@gitcade/library", version: "1.10.1", peerDependencies: { "@gitcade/sdk": SDK_PEER }, devDependencies: { "@gitcade/sdk": SDK_PEER } },
   "packages/library/CATALOG.json": { version: "1.10.1", parts: [] },
-  "games/foo/package.json": { name: "foo", dependencies: { "@gitcade/sdk": "1.12.0", "@gitcade/library": "1.10.1" } },
-  "games/foo/game.json": { sdkVersion: "1.12.0", libraryVersion: "1.10.1" },
+  "games/foo/package.json": { name: "foo", dependencies: { "@gitcade/sdk": SDK_V, "@gitcade/library": "1.10.1" } },
+  "games/foo/game.json": { sdkVersion: SDK_V, libraryVersion: "1.10.1" },
   "packages/library/proofs/bar/package.json": { name: "bar", dependencies: { "@gitcade/sdk": "*", "@gitcade/library": "*" } },
   "platform/baz/package.json": { name: "baz", dependencies: { "@gitcade/sdk": "*" } },
 });
@@ -83,7 +87,8 @@ test("repinText is byte-preserving, fixes drift, and is idempotent", () => {
   assert.ok(repinText(stale, "game", v).includes('"@gitcade/sdk": "1.11.0"'));
   const libText = '{\n  "peerDependencies": { "@gitcade/sdk": "1.10.x" },\n  "devDependencies": { "@gitcade/sdk": "1.10.1" }\n}\n';
   const libFixed = repinText(libText, "core", v);
-  assert.equal((libFixed.match(/"@gitcade\/sdk": "\^1\.12\.0"/g) || []).length, 2);
+  const peerRe = new RegExp(`"@gitcade/sdk": "${SDK_PEER.replace(/[.^]/g, "\\$&")}"`, "g");
+  assert.equal((libFixed.match(peerRe) || []).length, 2);
 });
 
 test("repinGameManifest rewrites sdkVersion + libraryVersion only", () => {

@@ -154,20 +154,28 @@ So who may write a part row is a security boundary, not bookkeeping.
 - [x] **worker + artifact-server: 0 production vulnerabilities** (`npm audit --omit=dev`).
   Their reported criticals/highs (`vitest` UI RCE, `esbuild` dev-server, `tsup`) are
   **dev/test tooling only** — never shipped. The `vitest --ui` server is never run.
-- [x] **web: 4 production vulns (1 high `next`, 3 moderate `next-auth`/`uuid`/`postcss`).
-  NO non-breaking fix exists** — `npm audit fix` (no `--force`) applies nothing; every
-  remediation is SemVer-MAJOR (`next` 14→16, `next-auth` 4→3). Logged, not forced:
-  a framework-major upgrade is out of scope for a no-new-features hardening pass and
-  would risk the App Router app. Triage:
+- [x] **Every non-breaking fix is APPLIED.** `npm audit fix` (no `--force`) is run and
+  committed as a lockfile-only change — no declared range moves, so nothing to review
+  beyond the lock. It currently carries `next-auth 4.24.14→4.24.15` (the CRITICAL
+  Auth.js advisory: OAuth `state`/`nonce`/PKCE check cookies not bound to the provider
+  that created them), plus `postcss`, `fast-uri`, `nanoid`, `uuid`. Re-run it whenever
+  the audit reports one — advisories land continuously, so "no fix exists" is a claim
+  with a short shelf life and must be re-checked, never inherited from this file.
+- [x] **web: 2 production vulns remain (`next` HIGH + its nested `postcss` HIGH), both
+  SemVer-MAJOR-only.** Logged, not forced: the single remediation is `next` 14→16, a
+  framework major that would risk the App Router app, so it belongs in a dedicated
+  upgrade rather than a hardening pass. Triage:
   - `next@14.2.33` (HIGH): a batch of RSC/cache-poisoning/DoS/SSRF advisories. The app
     uses **no `next/image` and no i18n** (grep-confirmed), which removes the Image-
     Optimizer / disk-cache / i18n-middleware advisories. The remainder are largely
-    mitigated behind a CDN/proxy; fix = `next@16` (tracked for a dedicated upgrade).
-  - `next-auth`/`uuid`/`postcss` (MODERATE): `uuid` issue triggers only when a caller
-    passes a `buf` (next-auth does not in a triggering way); `postcss` is a build-time
-    XSS in CSS stringify (trusted CSS only, not runtime). Fixes are major; logged.
-  **PROBE:** `npm audit --omit=dev` per service; `npm audit fix --dry-run` confirms
-  0 non-breaking fixes; `next` version + feature grep captured. ✓
+    mitigated behind a CDN/proxy.
+  - nested `postcss` (HIGH): reachable only through `next`'s own bundled copy; a
+    build-time CSS-stringify XSS / sourceMappingURL file read over CSS we author, not
+    user input. Resolves with the same `next` major.
+  **PROBE:** `npm audit --omit=dev` per service (worker + artifact-server: 0; web: 2 high);
+  `npm audit fix --dry-run` re-confirms nothing further applies without `--force`. ✓
+- [x] **The remaining CRITICAL is `vitest` (dev/test only, never shipped)** — it does not
+  appear under `--omit=dev` for any service, and the `vitest --ui` server is never run.
 - [x] **SDK / library (`@gitcade/sdk`, `@gitcade/library`): runtime dep is only `zod`;
   no audit findings of note.** (Frozen packages — not modified.)
 

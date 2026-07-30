@@ -6,7 +6,7 @@ A release of `@gitcade/sdk` + `@gitcade/library` has two halves:
    push the monorepo. Well-understood and easy.
 2. **Outward-facing** (the part the patch protocol leaves to a human): push each
    game's source to its standalone **`gitcade-games/<slug>`** repo, and republish
-   the six **MinIO/S3** `{slug}/main/` artifacts. This was previously a manual,
+   the seven **MinIO/S3** `{slug}/main/` artifacts. This was previously a manual,
    undocumented sequence — these scripts make it repeatable.
 
 Every change still follows the **patch protocol** (see [CLAUDE.md](../../CLAUDE.md)):

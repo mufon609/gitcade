@@ -1,10 +1,10 @@
 # CONVENTIONS.md — composing games with `@gitcade/library` + SDK
 
-Authoring conventions distilled from the **0.3.0 game-audit pass** (six seed games,
-audited end-to-end). These are not new contract — they record the patterns that read
-well and the footguns that bit multiple games, so the next author (human or AI) starts
-from the answer. The validator emits **non-failing advisories** (`gitcade validate`
-warnings) for the two most common mistakes; the rest is judgment.
+Authoring conventions distilled from auditing the seed games end-to-end. These are not
+new contract — they record the patterns that read well and the footguns that bit multiple
+games, so the next author (human or AI) starts from the answer. The validator emits
+**non-failing advisories** (`gitcade validate` warnings) for the two most common
+mistakes; the rest is judgment.
 
 > Everything here is **data** — scene JSON, `config.json` (`$cfg`), and `partId@version`
 > refs. Balance lives in `config.json`; presentation (sprites, tilemap, background)

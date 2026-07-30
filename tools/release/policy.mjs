@@ -19,14 +19,22 @@ export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
 
 /**
  * The ONLY non-derivable policy value: @gitcade/library's declared @gitcade/sdk
- * compatibility floor, as a caret range. library routes its simulation transcendentals
- * through `world.math`, which exists only from sdk 1.12.0, so the floor is `^1.12.0`
- * ([1.12.0, 2.0.0)) — a looser range would wrongly admit a pre-seam sdk (1.10.x, or the
- * seamless 1.11.0) that lacks `world.math` and breaks at runtime. `doctor` verifies the
- * current sdk still satisfies this; if an SDK MAJOR ever lands, it fails loud so a human
- * re-decides.
+ * compatibility floor, as a caret range.
+ *
+ * The floor is `^1.13.0` ([1.13.0, 2.0.0)) because the library VALUE-imports eight names
+ * that do not exist before sdk 1.13.0: `defineChannel`/`Channel` (channels.ts, imported by
+ * nearly every part), `createReplay`/`ReplayController`/`RunRecording`/`applyRecordingEntry`
+ * (the replay helpers), and `PAUSE_CHANGED`/`supportsMusic` (audio-chrome). A looser range
+ * admits an sdk that cannot satisfy them, and because they are VALUE imports the failure is
+ * an ESM named-export error on `import "@gitcade/library"` itself — the package does not
+ * load at all, rather than degrading. (The older `world.math` rationale set this to `^1.12.0`;
+ * that seam is still required, but 1.13.0 is now the binding constraint.)
+ *
+ * Verify with: every name the library imports from @gitcade/sdk must appear in the floor
+ * version's published `dist/index.d.ts`. `doctor` verifies the CURRENT sdk still satisfies
+ * this; if an SDK MAJOR ever lands, it fails loud so a human re-decides.
  */
-export const SDK_PEER = "^1.12.0";
+export const SDK_PEER = "^1.13.0";
 
 export const GITCADE_DEPS = ["@gitcade/sdk", "@gitcade/library"];
 const DEP_SECTIONS = ["dependencies", "devDependencies", "peerDependencies"];

@@ -375,7 +375,7 @@
     {
       "id": "collect-on-touch",
       "kind": "behavior",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "category": "interaction",
       "tags": [
         "interaction",
@@ -383,7 +383,7 @@
         "collectible",
         "score"
       ],
-      "description": "A pickup consumed when a collector tag touches it, crediting a score and/or grant key and emitting a collect event. Coins, gems, power-ups, keys.",
+      "description": "A pickup consumed when a collector tag touches it, crediting a score and/or grant key and emitting a collect event. Coins, gems, power-ups, keys. Edge-triggered per collector: one award per fresh contact, so a non-consuming pickup does not re-award every overlapping tick.",
       "license": "MIT",
       "dependencies": [
         "aabb-collision"
@@ -422,7 +422,7 @@
         "consume": {
           "type": "boolean",
           "balance": false,
-          "description": "Destroy the pickup on collection."
+          "description": "Destroy the pickup on collection (default true). With false the pickup persists as a trigger/key and pays a collector once per fresh contact — it must leave and return to collect again."
         }
       },
       "definition": {

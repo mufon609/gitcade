@@ -74,7 +74,7 @@
           "layer": 2,
           "behaviors": [
             { "type": "sprite-animate", "params": { "play": "spin" } },
-            { "type": "collect-on-touch", "part": "collect-on-touch@1.0.0", "params": { "collectorTag": "head", "value": "$cfg.foodValue", "scoreKey": "score", "kind": "coin", "sound": "collect" } }
+            { "type": "collect-on-touch", "part": "collect-on-touch@1.0.1", "params": { "collectorTag": "head", "value": "$cfg.foodValue", "scoreKey": "score", "kind": "coin", "sound": "collect" } }
           ]
         }
       }

@@ -1,11 +1,11 @@
 {
   "id": "collect-on-touch",
   "kind": "behavior",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "category": "interaction",
   "tags": ["interaction", "pickup", "collectible", "score"],
   "license": "MIT",
-  "description": "A pickup consumed when a collector tag touches it, crediting a score and/or grant key and emitting a collect event. Coins, gems, power-ups, keys.",
+  "description": "A pickup consumed when a collector tag touches it, crediting a score and/or grant key and emitting a collect event. Coins, gems, power-ups, keys. Edge-triggered per collector: one award per fresh contact, so a non-consuming pickup does not re-award every overlapping tick.",
   "dependencies": ["aabb-collision"],
   "params": {
     "collectorTag": { "type": "string", "balance": false, "description": "Tag of the entity that can collect." },
@@ -14,7 +14,7 @@
     "grantKey": { "type": "string", "balance": false, "description": "Optional second world.state key to credit." },
     "kind": { "type": "string", "balance": false, "description": "Item label included in the event." },
     "sound": { "type": "string", "balance": false, "description": "Sound key on pickup." },
-    "consume": { "type": "boolean", "balance": false, "description": "Destroy the pickup on collection." }
+    "consume": { "type": "boolean", "balance": false, "description": "Destroy the pickup on collection (default true). With false the pickup persists as a trigger/key and pays a collector once per fresh contact — it must leave and return to collect again." }
   },
   "definition": {
     "type": "collect-on-touch",

@@ -55,7 +55,7 @@ host orchestration as `ScreenEffects`, since a behavior/system can't drive a sec
 ## Parts used (pinned to `@gitcade/library@1.13.0`)
 
 Behaviors: `move-platformer@1.3.0`, `sprite-state-machine@1.0.0`, `face-velocity@1.0.0`,
-`health-and-death@1.1.0`, `dust@1.0.0`, `collect-on-touch@1.0.0`, `tween@1.0.0`,
+`health-and-death@1.1.0`, `dust@1.0.0`, `collect-on-touch@1.0.1`, `tween@1.0.0`,
 `ai-patrol@1.0.0`, `ai-chase@1.0.0`, `ai-aim-and-fire@1.1.0`, `contact-damage@1.0.0`,
 `follow-path@1.1.0`, `portal@2.0.0`, `trigger-zone@1.1.0`, `hud-bar@1.1.0`
 (+ SDK built-ins `velocity`, `sprite-animate`).

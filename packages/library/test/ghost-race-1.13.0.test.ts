@@ -221,6 +221,58 @@ describe("attachGhostRace — wiring + teardown", () => {
     expect(() => liveGame.stepFrames(1)).not.toThrow();
   });
 
+  /**
+   * `Game.setFrameHook` is a SINGLE slot, so a second overlay replaces the first. The failure this
+   * pins is cross-handle: stopping the superseded race must not detach the one that replaced it —
+   * otherwise a host that starts a new race before tearing down the old one (retry, next level)
+   * ends up with a live game drawing no ghost at all, silently.
+   */
+  it("a superseded race's stop() does not detach the race that replaced it", () => {
+    const { rec } = recordGhostRun();
+    const liveGame = makeGame({ seed: LIVE_SEED, record: true });
+    const mkGhost = () => makeGame({ seed: rec.seed, entrySceneId: rec.sceneId, attachInput: false });
+
+    // Record what lands in the single hook slot.
+    const installed: Array<((alpha: number) => void) | null> = [];
+    const setHook = liveGame.setFrameHook.bind(liveGame);
+    liveGame.setFrameHook = (fn) => {
+      installed.push(fn);
+      setHook(fn);
+    };
+
+    const first = attachGhostRace({ liveGame, ghostGame: mkGhost(), recording: rec, tag: PLAYER_TAG });
+    const second = attachGhostRace({ liveGame, ghostGame: mkGhost(), recording: rec, tag: PLAYER_TAG });
+    expect(installed).toHaveLength(2); // second replaced first in the slot
+
+    first.stop(); // the superseded handle
+    expect(installed).toHaveLength(2); // ...must NOT have cleared the slot
+
+    second.stop(); // the owner may
+    expect(installed[2]).toBeNull();
+  });
+
+  it("the owning race still clears the slot, and a re-attach owns it again", () => {
+    const { rec } = recordGhostRun();
+    const liveGame = makeGame({ seed: LIVE_SEED, record: true });
+    const mkGhost = () => makeGame({ seed: rec.seed, entrySceneId: rec.sceneId, attachInput: false });
+    const installed: Array<((alpha: number) => void) | null> = [];
+    const setHook = liveGame.setFrameHook.bind(liveGame);
+    liveGame.setFrameHook = (fn) => {
+      installed.push(fn);
+      setHook(fn);
+    };
+
+    const a = attachGhostRace({ liveGame, ghostGame: mkGhost(), recording: rec, tag: PLAYER_TAG });
+    a.stop();
+    expect(installed[1]).toBeNull(); // sole owner detaches normally
+
+    const b = attachGhostRace({ liveGame, ghostGame: mkGhost(), recording: rec, tag: PLAYER_TAG });
+    b.stop();
+    expect(installed[3]).toBeNull(); // a fresh attach takes ownership and can detach too
+    a.stop(); // a stale stop after all that is still inert
+    expect(installed).toHaveLength(4);
+  });
+
   it("custom filter selects the drawn subset (defaults to the `tag`, else 'player')", () => {
     const { rec } = recordGhostRun();
     const ghostGame = makeGame({ seed: rec.seed, entrySceneId: rec.sceneId, attachInput: false });

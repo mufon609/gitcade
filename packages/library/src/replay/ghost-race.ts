@@ -177,16 +177,41 @@ export interface GhostRaceHandle {
  * `requestAnimationFrame`), so the hook never fires — `attachGhostRace` is then just inert wiring that
  * returns a working `stop()`. Drive {@link GhostRace.frame} directly to exercise a race headless.
  */
+/**
+ * Which overlay currently OWNS each live Game's frame-hook slot.
+ *
+ * {@link Game.setFrameHook} is a single slot, so attaching a second overlay to one Game silently
+ * replaces the first. Without an owner record, the superseded handle's `stop()` — fired by its own
+ * scene-change guard, or by a host tearing down the old race after starting a new one — would call
+ * `setFrameHook(null)` and detach the SUCCESSOR, leaving the live game with no overlay at all.
+ *
+ * Keyed weakly on the Game, so an entry cannot outlive the game it describes. This is host-side
+ * bookkeeping for a render seam — it touches no simulation state, so per-game determinism is
+ * unaffected (a runtime part would keep this in its per-instance scratch instead).
+ */
+const overlayOwner = new WeakMap<Game, { retire: () => void }>();
+
 export function attachGhostRace(opts: GhostRaceOptions): GhostRaceHandle {
   const race = new GhostRace(opts);
   const live = opts.liveGame;
   const raceScene = opts.recording.sceneId;
   let stopped = false;
 
+  // Retire the incumbent overlay (if any) rather than leaving a handle that believes it is still
+  // drawing: its hook has just been replaced, so it is finished whether or not anyone stops it.
+  overlayOwner.get(live)?.retire();
+  const self = { retire: (): void => void (stopped = true) };
+  overlayOwner.set(live, self);
+
   const stop = (): void => {
     if (stopped) return;
     stopped = true;
-    live.setFrameHook(null);
+    // Clear the slot only while we still own it. A handle superseded by a later attach never
+    // reaches this line (it was retired above), so it can no longer detach its successor.
+    if (overlayOwner.get(live) === self) {
+      overlayOwner.delete(live);
+      live.setFrameHook(null);
+    }
   };
 
   live.setFrameHook((alpha) => {

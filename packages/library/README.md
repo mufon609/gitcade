@@ -26,10 +26,15 @@ game.start();
 `registerLibrary(registry)` adds the library onto an existing registry (e.g. one
 that already has a game's `custom-behaviors/`).
 
-## What's inside (95 parts, all MIT)
+## What's inside (99 parts — 73 MIT, 26 CC-BY-4.0)
+
+Code is MIT; a part that ships generated art or audio is CC-BY-4.0. The split is not a
+convention — `test/catalog.test.ts` enforces it per part, so a part referencing anything
+under `assets/` must be CC-BY-4.0 and everything else must be MIT.
 
 Most parts are `v1.0.0`; some carry additive revisions (e.g. `move-platformer`
-`v1.3.0`, `camera-follow` `v2.0.0`). Each part's exact semver lives in `CATALOG.json`.
+`v1.3.0`, `camera-follow` `v2.0.0`). Each part's exact semver lives in `CATALOG.json`,
+which is the source of truth this list summarizes.
 
 **Behaviors** *(per-entity, run each tick)*
 - *movement* — `move-4dir`, `move-platformer`, `move-topdown-360`, `move-grid-step`,
@@ -38,6 +43,8 @@ Most parts are `v1.0.0`; some carry additive revisions (e.g. `move-platformer`
 - *combat* — `shoot`, `melee-swing`, `contact-damage`, `health-and-death`
 - *ai* — `ai-chase`, `ai-flee`, `ai-patrol`, `ai-wander`, `ai-aim-and-fire`
 - *interaction* — `collect-on-touch`, `trigger-zone`, `portal`
+- *ui* — `visible-when` *(shows/hides an entity from a `world.state` key, and zeroes its
+  hit-box while hidden so overlapping buttons can share a row)*
 
 Platformer collision is **not** a behavior — it's the SDK's collision-resolution
 PHASE (`World.resolveBodies()` over a `collider` component: solid push-out, slopes,
@@ -46,20 +53,24 @@ carry, two-body push).
 **Systems** *(per-scene, run before behaviors)*
 - *progression* — `score`, `lives-respawn`, `timer-countdown`, `level-progression`
 - *spawning* — `wave-spawner` *(optional `placement: "free-cell"` scatter +
-  level-driven `densityPerLevel`/`intervalPerLevel` ramp)*, `place-on-free-cell`
+  level-driven `densityPerLevel`/`intervalPerLevel` ramp)*, `place-on-free-cell`,
+  `entity-grid` *(stamps one prototype across a grid or explicit positions, so a static
+  layout is a lattice instead of hand-copied entities)*
 - *rules* — `win-lose-conditions`, `stat-modifier`
 - *economy & persistence* — `currency`, `simple-inventory`, `upgrade-tree`,
   `transaction`, `persistence`
 - *camera* — `camera-follow`, `camera-shake`
 - *input* — `input-actions` · *ui binding* — `format-binding`
+- *ui* — `level-select` *(projects a campaign's per-level unlock/best state into flat
+  `world.state` keys a menu scene can bind and gate buttons on)*
 
 **Entities** *(spawnable prototypes)* — `player-blob`, `player-humanoid`,
 `player-ship`, `enemy-chaser`, `enemy-patroller`, `enemy-shooter`, `enemy-swarm`,
 `bullet`, `laser`, `lobbed-bomb`, `coin`, `gem`, `key`, `powerup-capsule`,
 `breakable-block`, `moving-platform`, `snake-segment`, `spike`, `wall`
 
-**UI** — `hud-health-bar`, `hud-score`, `hud-timer`, `hud-wave-counter`, `menu-title`,
-`menu-pause`, `menu-game-over`, `tap-emit`, `key-emit`, `touch-controls`
+**UI** — `hud-bar`, `hud-health-bar`, `hud-score`, `hud-timer`, `hud-wave-counter`,
+`menu-title`, `menu-pause`, `menu-game-over`, `tap-emit`, `key-emit`, `touch-controls`
 
 **FX** — `dust`, `explosion`, `sparkle`, `trail`, `screen-shake`, `screen-flash`,
 `screen-fade`
@@ -107,9 +118,23 @@ data/generated definitions under `parts/`.
 A few helpers are plain code the host page wires up, NOT registered runtime types — they orchestrate
 the canvas / rAF loop / a second Game, which a frozen behavior/system can't. Each is a pure,
 unit-testable controller plus a thin browser glue that no-ops cleanly headless; none touch the SDK
-schema or `CATALOG.json`. `ScreenEffects` + `attachScreenEffects` (camera shake / screen flash /
-fade) and `LibraryAudioPlayer` (synthesized SFX + chiptune music) are two; the **replay intro** is
-the third.
+schema or `CATALOG.json`.
+
+| Helper | What it does |
+|---|---|
+| `ScreenEffects` · `attachScreenEffects` | camera shake / screen flash / fade |
+| `LibraryAudioPlayer` | synthesized SFX + chiptune music |
+| `ReplayIntro` · `attachReplayIntro` · `parseRecording` | the skippable **Echo** of the last run, below |
+| `attachReplayLoop` | wraps the Echo into an arcade ATTRACT loop — replays until a keypress starts live play |
+| `createRunStore` | per-level durable last/best recordings + won-set + best time/score; the data layer the Echo, level-select and race modes read |
+| `attachGhostRace` · `GhostRace` | a stored best run replayed CONCURRENTLY as a translucent ghost on the live canvas, in lockstep — the race / time-trial substrate |
+| `restoreRecordingEntry` | re-applies a recording's entry-state + RNG phase to a live Game booted directly at a mid-campaign level, so a retry resumes from the slice the level was reached with |
+| `createCampaign` | the ordered level list — next / isFinal / label — shared by the flow and the level-select menu |
+
+Best TIME is always the recording's deterministic TICK count, never wall-clock, so a stored best is
+comparable across machines. The ghost is a separate, headless, input-less Game that reads nothing
+from the live world, so attaching one cannot perturb the live run's determinism — the only shared
+resource is the canvas, written render-only.
 
 **Replay intro** — `ReplayIntro` + `attachReplayIntro` + `parseRecording`. A skippable *Echo* of the
 player's last run, played back on the canvas as a watchable intro before live play begins, built on

@@ -95,14 +95,21 @@ export function spawnFrom(
   opts: { idPrefix?: string; position?: Vec2; state?: Record<string, unknown> } = {},
 ): Entity | null {
   if (!prototype || typeof prototype !== "object") return null;
-  const def = structuredClone(prototype) as Record<string, unknown>;
-  const base = (def.id as string) || opts.idPrefix || "spawn";
-  def.id = `${opts.idPrefix ?? base}#${nextSpawnSeq(world)}`;
-  if (opts.position) def.position = { x: opts.position.x, y: opts.position.y };
-  if (opts.state) def.state = { ...(def.state as Record<string, unknown> | undefined), ...opts.state };
-  // `world.spawn` parses through EntityDefSchema, applying the SAME defaults as scene load — a
-  // partial prototype (missing size/layer/behaviors/…) is completed there, so no hand-roll here.
-  return world.spawn(def as never);
+  const proto = prototype as Record<string, unknown>;
+  const base = (proto.id as string) || opts.idPrefix || "spawn";
+  // Hand the PROTOTYPE itself to `world.spawn` with the per-spawn differences as overrides,
+  // rather than deep-cloning it here and mutating the copy. Same entity either way, but the
+  // prototype object is now stable across spawns, so the schema parse is done once for it
+  // instead of on every bullet/particle/creep. This function never mutates `prototype`, which
+  // is precisely the contract the two-argument `spawn` requires.
+  //
+  // `world.spawn` still parses through EntityDefSchema, applying the SAME defaults as scene
+  // load — a partial prototype (missing size/layer/behaviors/…) is completed there.
+  return world.spawn(proto as never, {
+    id: `${opts.idPrefix ?? base}#${nextSpawnSeq(world)}`,
+    position: opts.position,
+    state: opts.state,
+  });
 }
 
 /** Per-world monotonically increasing spawn counter (kept off the public state bag). */

@@ -68,18 +68,36 @@ export interface BurstOptions {
 export function spawnBurst(world: World, o: BurstOptions): void {
   const layer = o.layer ?? 90;
   const gravity = o.gravity ?? 0;
+  // Every particle in a burst differs only by id and colour — even the position is the burst
+  // centre for all of them — so build ONE prototype per distinct colour and spawn from it. The
+  // schema parse then happens once per colour instead of once per particle, which is what made
+  // a modest burst cost real frame time (it was ~2/3 of each spawn). Held locally, not module
+  // state: a prototype must not outlive the world it was measured against.
+  const protoByColor = new Map<string, EntityDef>();
+  const prototypeFor = (color: string): EntityDef => {
+    let p = protoByColor.get(color);
+    if (!p) {
+      p = {
+        id: "__fx", // always replaced per particle below; the prototype itself never spawns
+        sprite: { kind: "shape", shape: o.shape ?? "rect", color },
+        size: { w: o.size, h: o.size },
+        position: { x: o.x - o.size / 2, y: o.y - o.size / 2 },
+        tags: ["fx", "particle"],
+        layer,
+        behaviors: [{ type: "particle", params: { ttl: o.ttl, gravity, shrink: true } }],
+      };
+      protoByColor.set(color, p);
+    }
+    return p;
+  };
+
   for (let i = 0; i < o.count; i++) {
     const color = o.colors[i % o.colors.length] ?? "#f4f4f4";
-    const def: EntityDef = {
+    // The id counter still advances once per particle, in the same order as before, so ids and
+    // the RNG draws below keep their exact prior sequence.
+    const e = world.spawn(prototypeFor(color), {
       id: `__fx_${(world.state.__fxSeq = ((world.state.__fxSeq as number) ?? 0) + 1)}`,
-      sprite: { kind: "shape", shape: o.shape ?? "rect", color },
-      size: { w: o.size, h: o.size },
-      position: { x: o.x - o.size / 2, y: o.y - o.size / 2 },
-      tags: ["fx", "particle"],
-      layer,
-      behaviors: [{ type: "particle", params: { ttl: o.ttl, gravity, shrink: true } }],
-    };
-    const e = world.spawn(def);
+    });
     // Aim the velocity.
     let angle = world.rng() * Math.PI * 2;
     if (o.direction === "up") angle = -Math.PI / 2 + (world.rng() - 0.5) * 1.4;

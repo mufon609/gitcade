@@ -226,10 +226,15 @@ export class Renderer {
       const dx = interpOffset(e.body.prevX, e.x, alpha, snap);
       const dy = interpOffset(e.body.prevY, e.y, alpha, snap);
       if (dx !== 0 || dy !== 0) {
-        ctx.save();
+        // Undo the offset with its INVERSE translate rather than save/restore. This branch is
+        // taken by every MOVING entity on every interpolated frame — i.e. most entities, most
+        // frames — and save/restore snapshots the ENTIRE 2D state (styles, font, clip, line dash,
+        // transform) just to protect a two-component offset. `translate` composes into the CTM, so
+        // the inverse returns it; nothing else needs restoring, because the only state `drawEntity`
+        // can leave set is styles, and every draw path assigns the styles it uses before drawing.
         ctx.translate(dx, dy);
         this.drawEntity(ctx, e, world, alpha);
-        ctx.restore();
+        ctx.translate(-dx, -dy);
       } else {
         this.drawEntity(ctx, e, world, alpha);
       }
@@ -333,10 +338,10 @@ export class Renderer {
       const dx = interpOffset(e.body.prevX, e.x, alpha, snap);
       const dy = interpOffset(e.body.prevY, e.y, alpha, snap);
       if (dx !== 0 || dy !== 0) {
-        ctx.save();
+        // Inverse translate instead of save/restore — same reasoning as the main entity pass.
         ctx.translate(dx, dy);
         this.drawEntity(ctx, e, world, alpha);
-        ctx.restore();
+        ctx.translate(-dx, -dy);
       } else {
         this.drawEntity(ctx, e, world, alpha);
       }
@@ -621,8 +626,17 @@ export class Renderer {
     if (transformed || faded) ctx.restore();
   }
 
+  /**
+   * NO save/restore here, deliberately: it ran for EVERY shape entity every frame and was the
+   * single hottest thing in the renderer (a full 2D-state snapshot to guard three properties).
+   * It is unnecessary because this method never READS inherited state — every style it uses it
+   * assigns first: `fillStyle` unconditionally below, and `strokeStyle`/`lineWidth` inside each
+   * branch that strokes. Leaving them set for the next shape is therefore invisible.
+   *
+   * That invariant is what makes it safe, so keep it: any new branch here must SET every style
+   * it draws with, never assume a default.
+   */
   private drawShape(ctx: Ctx, e: Entity, s: ShapeSprite): void {
-    ctx.save();
     ctx.fillStyle = s.color;
     if (s.stroke) {
       ctx.strokeStyle = s.stroke;
@@ -660,7 +674,6 @@ export class Renderer {
         ctx.stroke();
         break;
     }
-    ctx.restore();
   }
 
   private drawText(ctx: Ctx, e: Entity, s: TextSprite, world: World): void {

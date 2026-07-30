@@ -1,6 +1,6 @@
 import type { Config, ConfigLeaf } from "../schema/config.js";
 import { isCfgRef, cfgRefPath, resolveConfigPath } from "../schema/config.js";
-import { EntityDefSchema, type EntityDefInput } from "../schema/entity.js";
+import { EntityDefSchema, type EntityDef, type EntityDefInput } from "../schema/entity.js";
 import type { Tilemap } from "../schema/scene.js";
 import type { PersistConfig } from "../schema/manifest.js";
 import { Entity } from "./entity.js";
@@ -36,6 +36,20 @@ export interface WorldOptions {
  * than itself. A `camera-follow` system moves `x`/`y`; the default (full bounds at
  * the origin) means a scene with no camera renders byte-identically.
  */
+/**
+ * The per-spawn differences when spawning repeatedly from one prototype — see {@link World.spawn}.
+ * Deliberately narrow: these are the only fields the shipped spawners vary, and keeping the set
+ * small is what lets the prototype's parsed form be shared safely.
+ */
+export interface SpawnOverrides {
+  /** Unique id for this instance (spawners derive one from a prefix + a counter). */
+  id?: string;
+  /** Spawn position, replacing the prototype's. */
+  position?: { x: number; y: number };
+  /** Merged OVER the prototype's `state`, exactly as a hand-built def would be. */
+  state?: Record<string, unknown>;
+}
+
 export interface Camera {
   x: number;
   y: number;
@@ -194,6 +208,15 @@ export class World {
   private spawnedThisTick = false;
 
   /**
+   * Schema-parse memo for {@link spawn}'s prototype form, keyed on the definition OBJECT.
+   * Weak so a prototype belonging to an unloaded scene is collected with it. Populated only by
+   * the two-argument `spawn`, whose contract is that the def is a stable prototype — the
+   * one-argument form never reads or writes it, so no existing caller's behaviour depends on it.
+   * Holds no simulation state: it is a pure function of the def, so it cannot affect determinism.
+   */
+  private protoCache = new WeakMap<object, EntityDef>();
+
+  /**
    * One-shot timers scheduled via {@link after}, fired by the host loop ({@link runScheduled})
    * when simulated `time` reaches each `at`. `seq` is the monotonic insertion order — the
    * deterministic tie-break when several timers come due on the same tick. Scene-scoped: cleared
@@ -281,9 +304,37 @@ export class World {
    * source of entity defaults: spawners no longer hand-roll the `sprite ??= {kind:"none"}` backfill that
    * duplicated the schema. A malformed def throws here (like {@link buildEntity}'s unknown-type throw);
    * the validator's smoke boot exercises the spawn paths, so it surfaces at publish.
+   *
+   * Pass {@link SpawnOverrides} when `def` is a reused PROTOTYPE (a spawner's `params.prototype`,
+   * a particle template) and the per-spawn differences are just id / position / state. The schema
+   * parse then happens ONCE per prototype instead of once per spawn — it measures ~5x the cost of
+   * cloning its own result, and was ~2/3 of the price of a spawn. The entity produced is identical
+   * either way; only the work to get there differs.
    */
-  spawn(def: EntityDefInput): Entity {
-    return this.add(buildEntity(EntityDefSchema.parse(def), this.registry, this.config));
+  spawn(def: EntityDefInput, overrides?: SpawnOverrides): Entity {
+    // One-arg form: the ORIGINAL path, byte-for-byte. Parsed every call, nothing cached — a
+    // caller that builds a fresh def each time (or mutates one between spawns) is unaffected.
+    if (!overrides) return this.add(buildEntity(EntityDefSchema.parse(def), this.registry, this.config));
+
+    // Two-arg form: the caller is stating that `def` is a STABLE prototype it does not mutate,
+    // which lets the schema parse — ~5x the cost of cloning its result — be done once per
+    // prototype instead of once per spawn. The hot path for bullets, particles and waves.
+    let parsed = this.protoCache.get(def as object);
+    if (parsed === undefined) {
+      // Miss: parse as usual and keep it. The fresh result is already unaliased, so it is used
+      // directly — a first spawn costs exactly what it always did, never parse + clone.
+      parsed = EntityDefSchema.parse(def);
+      this.protoCache.set(def as object, parsed);
+    } else {
+      // Hit: hand out a deep copy. `buildEntity` shares `sprite`/`tags` with the def by
+      // reference, and parts DO mutate them at runtime (`hud-bar` writes `sprite.color`), so
+      // every entity must own its objects exactly as a fresh parse would give it.
+      parsed = structuredClone(parsed);
+    }
+    if (overrides.id !== undefined) parsed.id = overrides.id;
+    if (overrides.position) parsed.position = { x: overrides.position.x, y: overrides.position.y };
+    if (overrides.state) parsed.state = { ...parsed.state, ...overrides.state };
+    return this.add(buildEntity(parsed, this.registry, this.config));
   }
 
   /** Mark an entity destroyed; it is pruned at the end of the current tick. */

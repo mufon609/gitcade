@@ -88,8 +88,9 @@ built on freeform generated code can't promise this; this one gets it for free.
 
 The **validator (`gitcade validate`) is the keystone** that turns intent into
 guarantee. As the publish gate it rejects raw magic numbers (balance must be a
-`$cfg` reference), raw `localStorage`, and unresolved part references, then boots
-the game headless to prove it runs. Because of it, every published game stays
+`$cfg` reference), raw `localStorage`, unresolved part references, and any
+behavior/system `type` no registry supplies, then boots the game headless to prove
+it runs. Because of it, every published game stays
 byte-valid across a library version bump and every fork is guaranteed to load.
 The constraints aren't ceremony — they're what makes fork, remix, and compose
 trustworthy at scale.

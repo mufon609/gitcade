@@ -126,7 +126,7 @@ it performs, in order: manifest + config + scene schema validation; the storage
 rule (no raw `localStorage` for ecosystem games); the no-magic-numbers rule with
 `$cfg` resolution; cross-scene reference integrity (`flow.on` targets, `extends`,
 `levels`, `entryPoint`, and `overrides` patch targets); `partId@version` catalog resolution against the pinned
-`libraryVersion`; and a headless smoke boot.
+`libraryVersion`; behavior/system **`type` existence**; and a headless smoke boot.
 
 Its job is not to nag — it is to make the pillars *true*:
 
@@ -135,6 +135,18 @@ Its job is not to nag — it is to make the pillars *true*:
 - Resolved part references ⇒ every remix actually composes from real catalog parts.
 - The smoke boot ⇒ a published game is known to run, not hoped to.
 - Schema + reference integrity ⇒ a fork can never silently fail to load.
+
+**Why `type` existence is its own check.** The smoke boot builds only the ENTRY scene,
+and a `part` pin is optional provenance — `type` is the name the runtime actually looks
+up in the registry. So the boot alone cannot see an unregistered type in scene four, or
+inside a spawner's `prototype` (built at spawn time, not scene load); either would pass
+the gate and then throw `unknown behavior type` in a player's face. The rule resolves
+every authored type against the union of the SDK built-ins, the pinned library's real
+registry, and the game's own `registerBehavior`/`registerSystem` calls — the same three
+sources the game's boot draws on. Where that union cannot be proven complete (the pinned
+library isn't installed, or a custom type is registered under a computed name) it reports
+a warning instead of an error: a rule that defends the publish gate must never become a
+new way to reject a valid game.
 
 **Therefore the validator is the highest-value surface in the codebase, and the
 most adversarially tested.** If the validator can be fooled, the guarantees are

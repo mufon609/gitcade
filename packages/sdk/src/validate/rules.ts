@@ -500,10 +500,20 @@ export function collectPartRefs(scenes: Scene[]): PartRef[] {
   return refs;
 }
 
-/** The catalog shape the validator needs from `@gitcade/library`. */
+/**
+ * The catalog shape the validator needs from `@gitcade/library`. `kind` and `definition.type`
+ * are optional so an older catalog (which carries only id + version) still parses: the
+ * type-existence rule degrades to a warning rather than misreporting against a catalog that
+ * cannot tell a behavior part from an entity part.
+ */
 export interface LibraryCatalog {
   version: string;
-  parts: Array<{ id: string; version: string }>;
+  parts: Array<{
+    id: string;
+    version: string;
+    kind?: string;
+    definition?: { type?: string };
+  }>;
 }
 
 /**
@@ -559,6 +569,141 @@ export function checkPartRefs(
         where: r.where,
       });
     }
+  }
+  return issues;
+}
+
+/** A behavior/system `type` name the scenes ask the runtime registry to supply. */
+export interface TypeRef {
+  kind: "behavior" | "system";
+  type: string;
+  where: string;
+}
+
+/** The behavior/system type names a game's runtime registry will be able to supply. */
+export interface KnownTypes {
+  behaviors: ReadonlySet<string>;
+  systems: ReadonlySet<string>;
+}
+
+/**
+ * Collect every behavior/system TYPE the scenes instantiate. Distinct from
+ * {@link collectPartRefs}, which reads the OPTIONAL `part` provenance pin: `type` is the
+ * name the runtime actually looks up in the registry, so an unregistered one is a hard
+ * `buildEntity` / `loadScene` throw rather than a missing-provenance warning.
+ *
+ * Covers all four authored positions, including the two the part-pin scan skips:
+ *  - `entities[].behaviors[]` and `systems[]` — the top-level declarations;
+ *  - `overrides[].behaviors[]` — a patch may introduce a behavior;
+ *  - **nested prototype `behaviors[]` inside params** — a spawner's `prototype`
+ *    (`place-on-free-cell`, `wave-spawner`, `spawn-from`) carries a whole entity def whose
+ *    behaviors are built at SPAWN time, so a typo there throws mid-run rather than at scene
+ *    load. Matched by key name at any depth, so it holds for any part taking a prototype.
+ */
+export function collectTypeRefs(scenes: Scene[]): TypeRef[] {
+  const refs: TypeRef[] = [];
+  const addBehaviors = (list: unknown, where: string): void => {
+    if (!Array.isArray(list)) return;
+    list.forEach((b, i) => {
+      if (b && typeof b === "object" && typeof (b as { type?: unknown }).type === "string") {
+        refs.push({ kind: "behavior", type: (b as { type: string }).type, where: `${where}[${i}].type` });
+      }
+    });
+  };
+  // Prototype entity defs are nested arbitrarily deep inside params; find their `behaviors`
+  // by key at any depth. Only the `behaviors` key pushes, so a params walk started BELOW a
+  // top-level declaration can never re-report that declaration.
+  const walkNested = (value: unknown, where: string): void => {
+    if (Array.isArray(value)) {
+      value.forEach((v, i) => walkNested(v, `${where}[${i}]`));
+      return;
+    }
+    if (!value || typeof value !== "object") return;
+    for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+      if (k === "behaviors") addBehaviors(v, `${where}.behaviors`);
+      else walkNested(v, `${where}.${k}`);
+    }
+  };
+
+  for (const scene of scenes) {
+    scene.entities.forEach((e, ei) => {
+      const base = `${scene.id}.entities[${ei}:${e.id}]`;
+      addBehaviors(e.behaviors, `${base}.behaviors`);
+      e.behaviors.forEach((b, bi) => walkNested(b.params, `${base}.behaviors[${bi}].params`));
+    });
+    scene.systems.forEach((s, si) => {
+      refs.push({ kind: "system", type: s.type, where: `${scene.id}.systems[${si}].type` });
+      walkNested(s.params, `${scene.id}.systems[${si}].params`);
+    });
+    overridesOf(scene).forEach((ov, oi) => {
+      const base = `${scene.id}.overrides[${oi}:${ov.id}]`;
+      addBehaviors(ov.behaviors, `${base}.behaviors`);
+      overrideBehaviors(ov).forEach((b, bi) => walkNested(b.params, `${base}.behaviors[${bi}].params`));
+    });
+  }
+  return refs;
+}
+
+/** Levenshtein distance — only used to suggest a near-miss on an unknown type. */
+function editDistance(a: string, b: string): number {
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
+  }
+  return prev[b.length];
+}
+
+/** The closest known name within a small edit budget, for a "did you mean" hint. */
+function nearest(type: string, known: ReadonlySet<string>): string | undefined {
+  let best: string | undefined;
+  let bestD = Math.min(3, Math.max(1, Math.floor(type.length / 3)));
+  for (const k of known) {
+    const d = editDistance(type, k);
+    if (d <= bestD) {
+      bestD = d;
+      best = k;
+    }
+  }
+  return best;
+}
+
+/**
+ * TYPE EXISTENCE — every behavior/system `type` must resolve to a registered runtime type.
+ *
+ * This is the check that makes "exit 0 = publishable" true for a game's WHOLE scene graph. The
+ * smoke boot builds only the ENTRY scene, so without this a typo'd `type` in any other scene
+ * (or in a spawn prototype) passes the gate and then throws `unknown behavior type` the moment
+ * a player reaches it — a published game that cannot run.
+ *
+ * `level` is the caller's confidence: `error` when the known-type set is complete, `warning`
+ * when it demonstrably is not (a game registering types dynamically, where a false positive
+ * would reject a valid game). A rule defending the publish gate must never itself break it.
+ */
+export function checkRegisteredTypes(
+  refs: TypeRef[],
+  known: KnownTypes,
+  level: "error" | "warning",
+  caveat = "",
+): Issue[] {
+  const issues: Issue[] = [];
+  for (const r of refs) {
+    const pool = r.kind === "behavior" ? known.behaviors : known.systems;
+    if (pool.has(r.type)) continue;
+    const hint = nearest(r.type, pool);
+    issues.push({
+      level,
+      code: `unknown-${r.kind}-type`,
+      message:
+        `${r.kind} type "${r.type}" is not registered by the SDK, the pinned @gitcade/library, ` +
+        `or this game's own custom parts — it would throw at runtime when this ${r.kind} is built` +
+        (hint ? `. Did you mean "${hint}"?` : "") +
+        caveat,
+      where: r.where,
+    });
   }
   return issues;
 }

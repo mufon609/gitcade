@@ -188,7 +188,8 @@ gitcade validate path/to/game   # exit 0 = publishable
 
 Validation: manifest + config + scene schemas, the storage rule (ecosystem tier),
 the mechanical no-magic-numbers rule, `partId@version` catalog resolution against
-the pinned `libraryVersion`, and a headless 60-frame smoke boot.
+the pinned `libraryVersion`, behavior/system `type` existence across every scene
+(and every spawn prototype), and a headless 60-frame smoke boot.
 
 ## Node-only validator API
 

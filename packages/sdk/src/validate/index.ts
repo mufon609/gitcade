@@ -1,6 +1,8 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+import { pathToFileURL } from "node:url";
 import { z } from "zod";
 import { GameManifestSchema, type GameManifest } from "../schema/manifest.js";
 import { ConfigSchema, type Config } from "../schema/config.js";
@@ -12,6 +14,7 @@ import {
   seededRng,
   type DeterminismReport,
 } from "../runtime/determinism.js";
+import { createDefaultRegistry } from "../runtime/defaults.js";
 import {
   type Issue,
   checkParams,
@@ -20,6 +23,8 @@ import {
   checkFlowEvents,
   collectPartRefs,
   checkPartRefs,
+  collectTypeRefs,
+  checkRegisteredTypes,
   checkAdvisories,
   type LibraryCatalog,
 } from "./rules.js";
@@ -72,6 +77,9 @@ const DETERMINISM_FRAMES = 120;
  *  5b. cross-scene reference integrity — flow.on targets, `extends`, `levels`,
  *     `levelsComplete`, and `entryPoint` must resolve to a real scene id
  *  6. `partId@version` catalog resolution against the pinned libraryVersion
+ *  6c. behavior/system `type` existence — every authored type (in EVERY scene, and in
+ *     spawn prototypes) must resolve to a type the game's registry will hold. The smoke
+ *     boot covers only the entry scene, so this is what makes the gate whole-graph
  *  7. the smoke boot — build the entry scene and run {@link SMOKE_FRAMES} fixed
  *     frames headless (falls back to the game's own `npm test` when the game
  *     uses custom behaviors the default registry can't supply)
@@ -186,10 +194,20 @@ export async function validateGame(dir: string): Promise<ValidationResult> {
   }
 
   // 6. Part catalog resolution
+  const catalog = manifest?.libraryVersion ? loadLibraryCatalog(absDir) : null;
   if (scenes.length > 0) {
     const refs = collectPartRefs(scenes);
-    const catalog = manifest?.libraryVersion ? loadLibraryCatalog(absDir) : null;
     issues.push(...checkPartRefs(refs, manifest?.libraryVersion, catalog));
+  }
+
+  // 6c. Registered-type existence: every behavior/system `type` must resolve to a type the
+  //     game's runtime registry will actually hold. The smoke boot (step 7) builds only the
+  //     ENTRY scene, so this is the only check that covers the whole scene graph — without it a
+  //     typo'd type in a later scene or a spawn prototype ships green and throws in the player's
+  //     face. Sources of truth, unioned: the SDK built-ins, the pinned library catalog, and the
+  //     game's own `registerBehavior`/`registerSystem` calls.
+  if (scenes.length > 0) {
+    issues.push(...(await checkTypes(absDir, manifest, scenes, catalog)));
   }
 
   // 6b. Non-failing presentation advisories: HUD-under-corner-button and
@@ -585,6 +603,145 @@ function scanEmittedEventNames(dir: string): Set<string> {
   };
   walk(srcDir);
   return names;
+}
+
+/**
+ * Assemble the complete set of behavior/system types this game's registry will hold, then check
+ * every authored `type` against it (see {@link checkRegisteredTypes}).
+ *
+ * The three sources mirror exactly what the game's own boot does: the SDK built-ins, the pinned
+ * `@gitcade/library`'s registry, and the game's `registerBehavior`/`registerSystem` calls.
+ *
+ * The rule reports at ERROR level only when that set is provably complete. Two situations make it
+ * incomplete, and each degrades to a warning rather than risk rejecting a valid game:
+ *  - the game pins a `libraryVersion` whose registry could not be enumerated (not installed, or an
+ *    import failure). The catalog is then used as a coarse fallback: catalog `kind` is a
+ *    MARKETPLACE category, not the runtime registration kind (a `ui`/`fx` part registers a behavior
+ *    or a system too), so every catalogued type joins BOTH pools — enough to catch a name that
+ *    exists nowhere, not enough to prove a name is in the right slot;
+ *  - the game registers a custom type under a COMPUTED name, which no static scan can enumerate.
+ */
+async function checkTypes(
+  dir: string,
+  manifest: GameManifest | null,
+  scenes: Scene[],
+  catalog: LibraryCatalog | null,
+): Promise<Issue[]> {
+  const registry = createDefaultRegistry();
+  const behaviors = new Set<string>(registry.behaviorTypes());
+  const systems = new Set<string>(registry.systemTypes());
+
+  const custom = scanRegisteredCustomTypes(dir);
+  for (const t of custom.behaviors) behaviors.add(t);
+  for (const t of custom.systems) systems.add(t);
+
+  let incomplete = "";
+  if (manifest?.libraryVersion) {
+    const lib = await loadLibraryRegistryTypes(dir);
+    if (lib) {
+      for (const t of lib.behaviors) behaviors.add(t);
+      for (const t of lib.systems) systems.add(t);
+    } else {
+      incomplete =
+        ` (advisory: @gitcade/library@${manifest.libraryVersion}'s registry could not be enumerated here, so this ` +
+        `check fell back to the catalog and cannot confirm the type is in the right slot)`;
+      for (const p of catalog?.parts ?? []) {
+        const t = p.definition?.type ?? p.id;
+        behaviors.add(t);
+        systems.add(t);
+      }
+    }
+  }
+  if (!incomplete && custom.dynamic) {
+    incomplete =
+      " (advisory: this game registers a custom type under a computed name, so the registered set" +
+      " cannot be enumerated statically)";
+  }
+
+  return checkRegisteredTypes(
+    collectTypeRefs(scenes),
+    { behaviors, systems },
+    incomplete ? "warning" : "error",
+    incomplete,
+  );
+}
+
+/**
+ * Enumerate the behavior/system types the INSTALLED `@gitcade/library` registers, by building its
+ * real registry — the same call the game makes at boot, so the answer is exact rather than
+ * inferred. Resolved from the game directory so a game pinning its own copy is read, not the
+ * repo's. Any failure (not installed, version skew, an import that throws) returns null and the
+ * caller degrades to the catalog fallback; a check defending the publish gate must never itself
+ * become a new way to fail.
+ */
+async function loadLibraryRegistryTypes(
+  gameDir: string,
+): Promise<{ behaviors: Set<string>; systems: Set<string> } | null> {
+  try {
+    const req = createRequire(path.join(path.resolve(gameDir), "noop.js"));
+    const mod = (await import(pathToFileURL(req.resolve("@gitcade/library")).href)) as {
+      createLibraryRegistry?: () => { behaviorTypes(): string[]; systemTypes(): string[] };
+    };
+    if (typeof mod.createLibraryRegistry !== "function") return null;
+    const reg = mod.createLibraryRegistry();
+    return { behaviors: new Set(reg.behaviorTypes()), systems: new Set(reg.systemTypes()) };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The custom behavior/system TYPE names a game registers in its own source, plus whether any
+ * registration is DYNAMIC (a non-literal first argument, e.g. a loop over a map). Custom types
+ * are invisible to both the SDK registry and the library catalog — the game supplies them at
+ * boot via `registerBehavior`/`registerSystem` — so the type-existence rule must know them or
+ * it would reject every custom-part game.
+ *
+ * `dynamic` is the honesty valve: when a registration's name is computed we cannot enumerate the
+ * set, so the caller downgrades the rule to a warning instead of guessing.
+ */
+function scanRegisteredCustomTypes(dir: string): { behaviors: Set<string>; systems: Set<string>; dynamic: boolean } {
+  const behaviors = new Set<string>();
+  const systems = new Set<string>();
+  let dynamic = false;
+  // Any `registerBehavior(` / `registerSystem(` call, whether reached through the registry
+  // (`r.registerBehavior(…)`) or destructured; group 3 is the name when it is a literal. A call
+  // whose name is NOT a literal leaves group 3 undefined and trips `dynamic` — the safe direction,
+  // since it downgrades the rule to a warning rather than inventing an error.
+  const re = /\bregister(Behavior|System)\s*\(\s*(?:(["'`])([^"'`]*)\2)?/g;
+  const srcDir = path.join(dir, "src");
+  if (!fs.existsSync(srcDir)) return { behaviors, systems, dynamic };
+  const skip = new Set(["node_modules", "dist", ".git", ".next"]);
+
+  const walk = (current: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      if (ent.name.startsWith(".") && ent.isDirectory()) continue;
+      const full = path.join(current, ent.name);
+      if (ent.isDirectory()) {
+        if (!skip.has(ent.name)) walk(full);
+      } else if (SOURCE_EXTS.has(path.extname(ent.name))) {
+        let text: string;
+        try {
+          text = fs.readFileSync(full, "utf8");
+        } catch {
+          continue;
+        }
+        for (const m of text.matchAll(re)) {
+          if (m[3] === undefined) dynamic = true; // computed name — set is not enumerable
+          else if (m[1] === "Behavior") behaviors.add(m[3]);
+          else systems.add(m[3]);
+        }
+      }
+    }
+  };
+  walk(srcDir);
+  return { behaviors, systems, dynamic };
 }
 
 function loadLibraryCatalog(gameDir: string): LibraryCatalog | null {

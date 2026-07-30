@@ -25,8 +25,8 @@ npm run validate   # also proves the no-magic-numbers rule: zero balance literal
 | Part | Source | Role |
 |---|---|---|
 | `wave-spawner@1.1.1` | library system | the 10 escalating creep waves |
-| `follow-path@1.0.0` | library behavior | creeps walking the fixed waypoint path |
-| `ai-aim-and-fire@1.0.0` | library behavior | turrets acquiring + firing at creeps in range |
+| `follow-path@1.1.0` | library behavior | creeps walking the fixed waypoint path |
+| `ai-aim-and-fire@1.1.0` | library behavior | turrets acquiring + firing at creeps in range |
 | `contact-damage` + `health-and-death` | library behaviors | turret bullets damaging creeps; creep HP + death |
 | `currency@1.0.0` | library system | the gold economy |
 | `transaction@1.0.0` | library system | the buy-a-turret purchase (afford → deduct → place) |

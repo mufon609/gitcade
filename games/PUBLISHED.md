@@ -8,8 +8,11 @@ repo (the platform pipeline is the CI — locked decision). The platform seed sc
 ([`platform/web/scripts/seed.ts`](../platform/web/scripts/seed.ts)) consumes the
 `repoUrl` list below.
 
-Default branch: `main`. Visibility: public. Current release: all seven pin
-`@gitcade/sdk@1.13.0` + `@gitcade/library@1.13.0`.
+Default branch: `main`. Visibility: public. **Published** release: all seven pin
+`@gitcade/sdk@1.13.0` + `@gitcade/library@1.13.0` — this is what is live on npm and in
+the `gitcade-games/*` repos, which is deliberately NOT the working tree (that runs
+ahead between releases; see each game's `game.json`). Update this line when a release
+actually ships, not when the monorepo bumps.
 
 ## Seed games
 

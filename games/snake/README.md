@@ -23,7 +23,7 @@ or an SDK built-in — no engine code:
 
 | Part | Source | Role |
 |---|---|---|
-| `move-grid-step@1.0.0` | library behavior | the head's continuous grid turning (no 180° reversals) |
+| `move-grid-step@1.1.0` | library behavior | the head's continuous grid turning (no 180° reversals) |
 | `collect-on-touch@1.0.1` | library behavior | coins award score + emit `collect` on pickup |
 | `place-on-free-cell` | library system | drops each coin on a verified-free, in-bounds grid cell |
 | `score@2.0.0` | library system | live score + the running `best` (max) |

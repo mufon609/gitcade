@@ -52,17 +52,17 @@ host orchestration as `ScreenEffects`, since a behavior/system can't drive a sec
   event routed via the SDK `@level:<id>` flow token. Reached from the result + choice cards
   (the **≡ Level select** button / **L**).
 
-## Parts used (pinned to `@gitcade/library@1.13.0`)
+## Parts used (library version pinned in `game.json`)
 
 Behaviors: `move-platformer@1.3.0`, `sprite-state-machine@1.0.0`, `face-velocity@1.0.0`,
 `health-and-death@1.1.0`, `dust@1.0.0`, `collect-on-touch@1.0.1`, `tween@1.0.0`,
 `ai-patrol@1.0.0`, `ai-chase@1.0.0`, `ai-aim-and-fire@1.1.0`, `contact-damage@1.0.0`,
 `follow-path@1.1.0`, `portal@2.0.0`, `trigger-zone@1.1.0`, `hud-bar@1.1.0`
 (+ SDK built-ins `velocity`, `sprite-animate`).
-Systems: `camera-follow@2.0.0`, `camera-shake@1.0.0`, `score@2.0.0`, `lives-respawn@1.1.0`,
+Systems: `camera-follow@2.0.0`, `camera-shake@1.0.0`, `score@2.0.0`, `lives-respawn@1.2.0`,
 `format-binding@1.0.0`, `sparkle@1.0.0`, `explosion@1.0.0`, `persistence@1.0.0` (the level-select
-loads the progress index), `level-select@1.0.0` (the menu's projection) (+ SDK built-in `aabb-collision`).
-UI: `tap-emit@1.1.0` (the menu's per-(level, mode) buttons — gated on the won-set via `requireKey`).
+loads the progress index), `level-select@1.1.0` (the menu's projection) (+ SDK built-in `aabb-collision`).
+UI: `tap-emit@1.2.0` (the menu's per-(level, mode) buttons — gated on the won-set via `requireKey`).
 Tile collision (solid / one-way / slope / ladder) is the SDK `collider` + tilemap-property path.
 
 ## Run

@@ -17,7 +17,7 @@
   },
   "dependencies": {
     "@gitcade/sdk": "1.14.0",
-    "@gitcade/library": "1.14.0"
+    "@gitcade/library": "2.0.0"
   },
   "devDependencies": {
     "typescript": "^5.6.0",

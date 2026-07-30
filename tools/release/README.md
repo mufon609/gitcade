@@ -31,11 +31,16 @@ doctor   role-classified pin audit + invariants + read-only creds check; non-zer
 sync     apply the role pin policy (internal→"*", games→exact current, library peer→^range)
          + regenerate CATALOG.json + refresh the lockfile. Idempotent (no-op when already clean).
 gate     `npm ci` (clean no-flags install) + build + test + validate:pong + validate:proofs
-         + `npm pack --dry-run` per publishable package AT ITS OWN VERSION.
-publish  per-package npm publish (reads EACH package's own version; skips one already on npm)
+         + validate:games (the SHIPPED games — the repos phase would otherwise be their first
+         validation, and that runs after npm publish) + `npm pack --dry-run` per publishable
+         package AT ITS OWN VERSION.
+publish  refuse on a DIRTY tree (see "What is NOT automated") → validate the shipped games
+         → per-package npm publish (reads EACH package's own version; skips one already on npm)
          → push monorepo → sync game repos → (re)publish MinIO artifacts.
          SAFE BY DEFAULT: a rehearsal unless you pass `-- --yes` (--dry-run, or a `--yes` npm
          swallows, stay rehearsals), so a mistyped flag can never trigger a real publish.
+         Both preflights run BEFORE the first irreversible step, so a bad release is refused
+         rather than left half-done.
 ```
 
 sdk and library are **not assumed to be in lockstep** — `publish` reads each package's own
@@ -83,7 +88,13 @@ node tools/release/publish-artifacts.mjs --only=idle-clicker --dry-run
 
 The version bump, the per-game repins/migrations, the catalog regen, and the docs
 are authored changes that land in the **monorepo commit** before a release. These scripts only
-*propagate* that committed state outward. They also never touch the frozen
+*propagate* that committed state outward — and that is now **enforced, not assumed**:
+`publish` refuses on a dirty working tree. It has to, because the three outputs read
+different sources — npm packs the WORKING TREE, the game repos receive
+`git archive HEAD` (COMMITTED), and MinIO uploads a working-tree build. Those agree
+only while the tree is clean; publishing dirty would ship npm and MinIO content that
+the game repos and the pushed monorepo do not contain. A `--dry-run` warns instead of
+refusing, so a rehearsal mid-edit still works. They also never touch the frozen
 artifact-server URL/headers or the storage protocol — `publish-artifacts.mjs`
 mirrors the worker's upload (content-type only); cache + per-game CSP headers are
 the artifact server's job on serve.

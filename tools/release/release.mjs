@@ -106,6 +106,11 @@ function gate() {
   run("npm", ["test"]);
   run("npm", ["run", "validate:pong"]);
   run("npm", ["run", "validate:proofs"]);
+  // The SHIPPED games, not just the reference game + proofs. Without this the first
+  // `gitcade validate` of `games/*` is the clean-clone verify inside the repos phase — which
+  // runs AFTER npm publish and the monorepo push, so an invalid game failed the release
+  // half-done and irreversibly. The gate is the place to find that out.
+  run("npm", ["run", "validate:games"]);
   log.banner("npm pack --dry-run (per publishable, at its OWN version)");
   const { sdk, library } = coreVersions();
   for (const [name, ws, v] of [["@gitcade/sdk", "packages/sdk", sdk], ["@gitcade/library", "packages/library", library]]) {
@@ -154,6 +159,46 @@ function publish() {
     log.err(`refusing: ${issues.length} doctor issue(s) — run \`npm run release:sync\` first`);
     process.exit(1);
   }
+
+  // CLEAN TREE — the three outputs of this command read DIFFERENT sources:
+  //   npm      packs the WORKING TREE (`npm publish -w`)
+  //   repos    receive the COMMITTED tree (`git archive HEAD:games/<slug>`)
+  //   MinIO    uploads a WORKING-TREE build (`npm run build` in games/<slug>)
+  // They are the same bytes only while the tree is clean. Publishing dirty ships npm and
+  // MinIO content that the game repos — and the pushed monorepo — do not contain, and the
+  // divergence is invisible afterwards because every artifact looks internally consistent.
+  // A dry-run only warns, so a rehearsal is still possible mid-edit.
+  const treeDirty = run("git", ["status", "--porcelain"], { capture: true }).stdout.trim();
+  if (treeDirty) {
+    const files = treeDirty.split("\n");
+    const shown = files.slice(0, 10).join("\n    ");
+    const more = files.length > 10 ? `\n    …and ${files.length - 10} more` : "";
+    if (dryRun) {
+      log.warn(`working tree is DIRTY (${files.length} path(s)) — a real publish will refuse:\n    ${shown}${more}`);
+    } else {
+      log.err(
+        `refusing: working tree is DIRTY (${files.length} path(s)). npm packs the working tree while the game ` +
+          `repos get \`git archive HEAD\`, so publishing now ships divergent content. Commit or stash, then re-run:\n    ${shown}${more}`,
+      );
+      process.exit(1);
+    }
+  }
+
+  // Validate the SHIPPED games locally BEFORE anything irreversible. The repos phase
+  // re-validates from a clean clone against public npm (the authoritative check), but that
+  // is step 3 — after npm publish and the push. Catching it here costs ~a minute and is the
+  // difference between "release refused" and "release half-done".
+  log.banner("preflight — gitcade validate games/*");
+  if (dryRun) {
+    // Said out loud rather than skipped silently: a rehearsal that quietly omitted the check
+    // would report a clean run for a release that cannot actually ship. `release:gate` runs
+    // the same command, which is where a rehearsal should have found it.
+    log.warn("dry-run: skipping (~1 min) — `npm run release:gate` runs the same check");
+  } else {
+    run("npm", ["run", "validate:games"]);
+    log.ok("all shipped games validate");
+  }
+
   const creds = credChecks();
   for (const c of creds) (c.ok ? log.ok : log.warn)(`${c.name}: ${c.detail}`);
   const missing = creds.filter((c) => !c.ok);

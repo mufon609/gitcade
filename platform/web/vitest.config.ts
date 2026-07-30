@@ -15,5 +15,16 @@ export default defineConfig({
     environment: "node",
     include: ["tests/unit/**/*.test.ts"],
     globals: true,
+    // Coverage here is LOW and the threshold is deliberately honest about it: the unit suite
+    // covers `src/lib/*` logic, while the 14 API route handlers and every React component are
+    // untested. Scoped to `src/lib` so the number measures what the suite actually claims to
+    // cover — the routes/components gap is tracked as work, not hidden behind a wide denominator.
+    coverage: {
+      provider: "v8",
+      reporter: ["text-summary", "json-summary", "html"],
+      include: ["src/lib/**/*.ts"],
+      exclude: ["src/lib/**/*.d.ts"],
+      thresholds: { statements: 42, branches: 67, functions: 56, lines: 42 },
+    },
   },
 });

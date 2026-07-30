@@ -1,0 +1,94 @@
+name: CI
+
+# Everything `npm run release:gate` runs locally, on every push and PR. The gate stays the
+# thing a human runs before publishing; this is the thing that runs whether or not anyone
+# remembers. They deliberately check the same list, so a green CI means a green gate.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  # A newer push to the same ref makes the in-flight run pointless — cancel it.
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: build · typecheck · test · validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    env:
+      # `platform/web` throws at import without these (src/lib/env.ts `required()`), but it
+      # needs no live services here: the unit suite mocks Prisma and every page is
+      # `force-dynamic`, so nothing connects to a database at build time. Verified by
+      # building and testing against an unreachable DSN. These are NOT secrets and must
+      # never look like credentials that could work anywhere.
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/none
+      GITHUB_OAUTH_ID: ci-not-a-real-id
+      GITHUB_OAUTH_SECRET: ci-not-a-real-secret
+      NEXTAUTH_SECRET: ci-not-a-real-secret
+      NEXTAUTH_URL: http://localhost:3000
+      ARTIFACT_BASE_URL: http://localhost:3001
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22 # package.json engines: >=22
+          cache: npm
+
+      # `npm ci` (no flags) is the canonical fresh-clone install and runs the prisma
+      # generate postinstall — the same command the release gate uses.
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      # Coverage runs as its own step so a DROP in coverage fails the build on its own line,
+      # rather than being buried in the test output. Thresholds are ratchets set just under
+      # the current level (see each vitest.config.ts).
+      - name: Coverage thresholds
+        run: npm run test:coverage
+
+      # The publish gate's own checks. `validate:games` matters most: without it the first
+      # validation of a shipped game happens during publish, after npm is already live.
+      - name: Validate reference game
+        run: npm run validate:pong
+
+      - name: Validate proofs
+        run: npm run validate:proofs
+
+      - name: Validate shipped games
+        run: npm run validate:games
+
+      # The release tooling has its own suite (node:test) that `npm test` does not reach,
+      # and doctor asserts the pin/version invariants across every workspace. Doctor treats
+      # missing publish credentials as warnings, so it is safe (and useful) in CI.
+      - name: Release policy tests
+        run: npm run release:test
+
+      - name: Release invariants
+        run: npm run release:doctor
+
+      - name: Upload coverage reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coverage
+          path: |
+            packages/sdk/coverage/
+            packages/library/coverage/
+            platform/web/coverage/
+          if-no-files-found: ignore
+          retention-days: 14

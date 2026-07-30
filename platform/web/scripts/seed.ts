@@ -1,11 +1,11 @@
-// SEED SCRIPT — registers the six seed repos from games/PUBLISHED.md through the
+// SEED SCRIPT — registers the seven seed repos from games/PUBLISHED.md through the
 // REAL publish code path (the SAME `publishGame` service the API route calls). A
 // script can't do browser OAuth, so we share the implementation rather than mock
 // the flow. The games are owned by a designated
 // seed/admin User from env.
 //
 // Usage:
-//   tsx scripts/seed.ts            # enqueue all six (returns once enqueued)
+//   tsx scripts/seed.ts            # enqueue all seven (returns once enqueued)
 //   tsx scripts/seed.ts --wait     # also poll until each build is LIVE/FAILED
 //
 // The build worker MUST be running for builds to progress (see setup/archive/DECISIONS.md).
@@ -94,7 +94,7 @@ async function main() {
   }
 
   console.log(`\nWaiting for builds (worker must be running)…`);
-  const deadlineMs = Date.now() + 20 * 60 * 1000; // 20 min cap for six container builds
+  const deadlineMs = Date.now() + 20 * 60 * 1000; // 20 min cap for seven container builds
   const pending = new Set(slugs);
   while (pending.size > 0 && Date.now() < deadlineMs) {
     await new Promise((r) => setTimeout(r, 5000));

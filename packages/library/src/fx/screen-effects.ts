@@ -16,11 +16,19 @@ export interface ScreenEffectFrame {
 /**
  * `screen-shake` / `screen-flash` / `screen-fade` — screen-level FX, implemented as
  * a small deterministic HOST-SIDE controller rather than a runtime system. Why
- * host-side: the FROZEN SDK renderer draws in absolute world coordinates with no
- * camera transform, so a camera shake or a full-screen overlay belongs to the page
- * that owns the canvas, not to a behavior that would have to corrupt entity
- * positions. The controller is pure and unit-testable (no DOM); {@link attachScreenEffects}
- * is the thin browser glue that applies each frame and is a no-op headless.
+ * host-side: these are page-level effects — a CSS transform on the canvas element and a
+ * full-screen overlay — so they belong to the page that owns the canvas, not to a behavior
+ * that would have to corrupt entity positions to fake them. The controller is pure and
+ * unit-testable (no DOM); {@link attachScreenEffects} is the thin browser glue that applies
+ * each frame and is a no-op headless.
+ *
+ * NOTE there are deliberately TWO shakes. The renderer DOES have a camera transform, and the
+ * `camera-shake` SYSTEM is the in-world one: it draws its offset from `world.rng` inside the
+ * update phase and writes `camera.shakeX/Y`, so it is part of the simulation and replays
+ * byte-identically. This host controller shakes the canvas ELEMENT instead — outside the
+ * world, invisible to the snapshot. Prefer `camera-shake` for gameplay feedback; use this
+ * when the whole frame (HUD included) should move, or for flash/fade, which have no
+ * in-world equivalent.
  *
  * Effects are additive: shake + flash + fade can run at once.
  */

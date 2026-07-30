@@ -72,7 +72,7 @@ export const env = {
   sandboxMemoryLimit: optional("BUILD_MEMORY_LIMIT", "2g"),
   sandboxTimeoutMs: Number(optional("PART_SANDBOX_TIMEOUT_MS", "300000")),
 
-  /// The designated seed/admin user the seed script publishes the six games as.
+  /// The designated seed/admin user the seed script publishes the seven games as.
   seedUserLogin: optional("SEED_USER_LOGIN", "gitcade-admin"),
   seedUserEmail: optional("SEED_USER_EMAIL", "admin@gitcade.local"),
 };

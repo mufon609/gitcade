@@ -43,6 +43,25 @@ const toPosix = (p) => p.split(path.sep).join("/");
 const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
 
 /**
+ * Must this package's `game.json` track the CURRENT core versions?
+ *
+ * A published game must, obviously. A TEMPLATE must too, for a different reason: it is what
+ * an author COPIES to start, so a stale `libraryVersion` hands them a game that fails
+ * `library-version-mismatch` the moment they pin their first part — and it drifts in silence,
+ * because manifests were only ever checked for `games/`. (That is exactly how the scaffold
+ * ended up pinning a library version two releases behind.)
+ *
+ * Proofs and `examples/pong` are deliberately NOT managed: each pins the version it was
+ * authored against (0.7.0, 0.11.0, …) and references parts by `type` rather than
+ * `partId@version`, so the pin resolves nothing and the historical value is the better record.
+ * Do not "fix" them — the difference is intentional.
+ */
+export function managesGameManifest(relDir) {
+  const d = toPosix(relDir);
+  return roleOf(d) === "game" || d.startsWith("templates/");
+}
+
+/**
  * CLOSED role classifier over the known workspace roots. THROWS on any package whose
  * path matches none — it never silently defaults to "internal", so a new or moved
  * package fails loud (caught + reported by `doctor`) until it is classified here.
@@ -149,7 +168,7 @@ export function computeRepins(root = REPO_ROOT) {
   for (const dir of listPackageDirs(root)) {
     const role = roleOf(dir); // throws on unknown (sync surfaces it)
     diff(`${dir}/package.json`, (t) => repinText(t, role, versions));
-    if (role === "game") diff(`${dir}/game.json`, (t) => repinGameManifest(t, versions));
+    if (managesGameManifest(dir)) diff(`${dir}/game.json`, (t) => repinGameManifest(t, versions));
   }
   return out;
 }
@@ -187,6 +206,18 @@ export function auditPackages(root = REPO_ROOT) {
       const dep = pkg.dependencies ?? {};
       if (dep["@gitcade/sdk"] !== versions.sdk) fail(dir, `dependencies.@gitcade/sdk = "${dep["@gitcade/sdk"]}" — game must pin exact "${versions.sdk}"`);
       if (dep["@gitcade/library"] !== versions.library) fail(dir, `dependencies.@gitcade/library = "${dep["@gitcade/library"]}" — game must pin exact "${versions.library}"`);
+    } else if (dir === "packages/library") {
+      const peer = pkg.peerDependencies?.["@gitcade/sdk"];
+      const dev = pkg.devDependencies?.["@gitcade/sdk"];
+      if (peer !== SDK_PEER) fail(dir, `peerDependencies.@gitcade/sdk = "${peer}" — must be "${SDK_PEER}"`);
+      if (dev !== SDK_PEER) fail(dir, `devDependencies.@gitcade/sdk = "${dev}" — must be "${SDK_PEER}"`);
+      if (!caretIncludes(versions.sdk, SDK_PEER)) fail(dir, `SDK_PEER "${SDK_PEER}" excludes current sdk "${versions.sdk}" — widen SDK_PEER in policy.mjs (a human compat decision)`);
+    }
+
+    // Manifest pins, for every package whose game.json must be CURRENT (games + templates —
+    // see managesGameManifest). Checked outside the role branch so a template is audited too:
+    // a scaffold pinning a stale libraryVersion is a trap for the next author, not a detail.
+    if (managesGameManifest(dir)) {
       const gjPath = path.join(root, dir, "game.json");
       if (fs.existsSync(gjPath)) {
         const gj = readJson(gjPath);
@@ -194,12 +225,6 @@ export function auditPackages(root = REPO_ROOT) {
         if (gj.libraryVersion !== versions.library) fail(`${dir}/game.json`, `libraryVersion "${gj.libraryVersion}" !== library "${versions.library}"`);
         if (gj.libraryVersion !== cat) fail(`${dir}/game.json`, `libraryVersion "${gj.libraryVersion}" !== catalog "${cat}" (validator enforces this for part: refs)`);
       }
-    } else if (dir === "packages/library") {
-      const peer = pkg.peerDependencies?.["@gitcade/sdk"];
-      const dev = pkg.devDependencies?.["@gitcade/sdk"];
-      if (peer !== SDK_PEER) fail(dir, `peerDependencies.@gitcade/sdk = "${peer}" — must be "${SDK_PEER}"`);
-      if (dev !== SDK_PEER) fail(dir, `devDependencies.@gitcade/sdk = "${dev}" — must be "${SDK_PEER}"`);
-      if (!caretIncludes(versions.sdk, SDK_PEER)) fail(dir, `SDK_PEER "${SDK_PEER}" excludes current sdk "${versions.sdk}" — widen SDK_PEER in policy.mjs (a human compat decision)`);
     }
   }
   return { versions, catalog: cat, rows, issues };

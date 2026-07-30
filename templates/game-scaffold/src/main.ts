@@ -4,7 +4,8 @@
  * SDK runtime and starts the loop. Your game lives in the JSON + config + any
  * custom behaviors, never here. Do not put game logic in this file.
  */
-import { createGame, createDefaultRegistry, autoStorage } from "@gitcade/sdk";
+import { createGame, autoStorage } from "@gitcade/sdk";
+import { createLibraryRegistry } from "@gitcade/library";
 import manifest from "../game.json";
 import config from "../config.json";
 import { registerCustomBehaviors } from "./custom-behaviors/index.js";
@@ -16,7 +17,11 @@ const sceneModules = import.meta.glob("./scenes/*.json", { eager: true }) as Rec
 >;
 const scenes = Object.values(sceneModules).map((m) => m.default);
 
-const registry = createDefaultRegistry();
+// The LIBRARY registry (SDK built-ins + every @gitcade/library part), because `game.json`
+// declares a `libraryVersion` — so a scene may reference any catalog part from the start.
+// `createDefaultRegistry()` would supply built-ins only, and the first library part you add
+// would fail at runtime with `unknown behavior type` after passing validation.
+const registry = createLibraryRegistry();
 registerCustomBehaviors(registry);
 
 const canvas = document.getElementById("game") as HTMLCanvasElement;

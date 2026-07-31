@@ -143,9 +143,11 @@ function mergeScene(base: Scene, child: Scene): Scene {
     // `extends`/`overrides` are authoring-time constructs resolved away here: blank them so a resolved
     // scene is never re-resolved or re-patched (and a downstream re-parse stays valid). The child's own
     // `overrides` are still applied AFTER this merge — `applyEntityOverrides` reads them from the
-    // original child scene, not from this stripped result.
+    // original child scene, not from this stripped result. `generated` is provenance of a FILE; the
+    // merged result is not that file, so it carries none (and a base's stamp never leaks onto a child).
     extends: undefined,
     overrides: undefined,
+    generated: undefined,
     id: child.id,
     entities: mergeById(base.entities ?? [], child.entities ?? [], (e) => e.id),
     systems: mergeById(base.systems ?? [], child.systems ?? [], (s) => s.id),

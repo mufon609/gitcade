@@ -37,7 +37,10 @@ host orchestration as `ScreenEffects`, since a behavior/system can't drive a sec
   **generated** by their own deterministic source — [`scripts/gen-level.mjs`](./scripts/gen-level.mjs)
   (`npm run gen:level`) for level-1, [`scripts/gen-level-2.mjs`](./scripts/gen-level-2.mjs)
   (`npm run gen:level-2`) for level-2 — exactly as `gen-art.mjs` is for the art. Edit the generator,
-  not the JSON.
+  not the JSON — and the writer enforces it: each generated scene carries a `generated`
+  provenance stamp ([`scripts/lib/scene-io.mjs`](./scripts/lib/scene-io.mjs)), and a re-run
+  REFUSES to overwrite a file whose stamp no longer verifies (a hand tweak, a platform remix)
+  instead of silently destroying the edit. `--force` overwrites anyway, discarding it.
 - Art: the committed, original `public/assets/lumen/*.png` (see [`ART.md`](./ART.md)) — generated
   by `npm run gen:art`, never synced from the library.
 - The **HUD is data**: `screen:true` canvas entities in `play-base` — text widgets `bind` to the

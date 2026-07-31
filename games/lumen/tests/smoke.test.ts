@@ -1423,9 +1423,16 @@ describe("lumen menu — GENERATED from the manifest's level list (never hand-co
   // The committed menu.json is the output of scripts/gen-menu.mjs — the same committed-vs-generator
   // drift guard CATALOG.json uses. A per-level card is ~20 entities + 5 flow edges; before the
   // generator, card-2 was card-1 hand-copied with level-1→level-2 and y+166, policed by eye.
-  it("the committed menu.json is exactly buildMenuScene(manifest.levels)", async () => {
+  it("the committed menu.json is exactly buildMenuScene(manifest.levels), and its stamp verifies", async () => {
     const { buildMenuScene } = await import("../scripts/gen-menu.mjs");
-    expect(menu).toEqual(buildMenuScene((manifest.levels ?? []) as string[]));
+    const { contentHashOf } = await import("../scripts/lib/scene-io.mjs");
+    // The committed file = the builder's output + the writer's `generated` provenance stamp.
+    const { generated, ...content } = menu as Record<string, unknown> & { generated?: { by: string; contentHash: string } };
+    expect(content).toEqual(buildMenuScene((manifest.levels ?? []) as string[]));
+    // The stamp is what lets a re-run detect a hand edit / remix and refuse to clobber it — so a
+    // stale or missing stamp is drift too.
+    expect(generated?.by).toBe("scripts/gen-menu.mjs");
+    expect(generated?.contentHash).toBe(contentHashOf(content));
   });
 
   it("a THIRD level is one manifest entry + a re-run: the menu grows a full card + its edges", async () => {

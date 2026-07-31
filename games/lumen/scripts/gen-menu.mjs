@@ -26,9 +26,10 @@
  * The test suite pins the committed file against this builder (`buildMenuScene`), so the two can
  * never drift — the same committed-vs-generator guard CATALOG.json uses.
  */
-import { readFileSync, writeFileSync } from "node:fs";
+import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { writeSceneGuarded } from "./lib/scene-io.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -174,6 +175,8 @@ export function buildMenuScene(levels) {
 if (process.argv[1] && process.argv[1].endsWith("gen-menu.mjs")) {
   const manifest = JSON.parse(readFileSync(join(here, "..", "game.json"), "utf8"));
   const scene = buildMenuScene(manifest.levels ?? []);
-  writeFileSync(join(here, "..", "src", "scenes", "menu.json"), JSON.stringify(scene, null, 2) + "\n");
+  // Canonical write with the overwrite guard: refuses if menu.json was edited since it was last
+  // generated (a hand tweak, a platform remix) instead of silently destroying the edit. See lib/scene-io.
+  writeSceneGuarded(join(here, "..", "src", "scenes", "menu.json"), scene, { by: "scripts/gen-menu.mjs", force: process.argv.includes("--force") });
   console.log(`wrote src/scenes/menu.json — ${scene.entities.length} entities, ${Object.keys(scene.flow.on).length} flow edges, ${(manifest.levels ?? []).length} levels`);
 }

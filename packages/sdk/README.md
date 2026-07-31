@@ -102,6 +102,16 @@ schema field or additive runtime/validator behavior; a game that sets neither
   `entryPoint` — against the actual scene-id set, so a broken link fails the publish
   gate instead of surfacing at runtime. An `overrides` patch is held to the same bar:
   one whose `id` hits no entity (a dead patch) fails as `override-target-missing`.
+- **Generated-artifact provenance.** A scene that is the committed OUTPUT of a
+  generator script may carry `generated: { by, contentHash }` — `by` names the
+  generator, `contentHash` is the generator's hash of the file's canonical content
+  (this block excluded). It exists because two writers legitimately edit scene JSON
+  — a regenerating script, and the platform's remix flow rewriting the file directly
+  — and without a marker each silently clobbers the other. The SDK reserves only the
+  shape: the runtime and validator ignore it, inheritance never propagates it (a
+  merged scene is not the file the stamp describes), and the hash's serialization is
+  the generator's own contract (see lumen's `scripts/lib/scene-io.mjs`, whose writer
+  refuses to overwrite a file whose hash no longer verifies unless forced).
 
 ## Run recording & replay
 

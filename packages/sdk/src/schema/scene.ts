@@ -194,6 +194,27 @@ export const SceneSchema = z.strictObject({
    * at boot — the runtime/renderer never see it. See {@link EntityOverrideSchema}.
    */
   overrides: z.array(EntityOverrideSchema).optional(),
+  /**
+   * GENERATED-ARTIFACT provenance (additive optional; inert to the runtime and the validator).
+   * Some scenes are the committed OUTPUT of a generator script that ships with the game (lumen's
+   * levels and menu) — but a scene file carries no marker of that, so the two writers that both
+   * legitimately edit scene JSON cannot see each other: the platform's remix flow rewrites the
+   * file directly, and a later `npm run gen:*` in the fork silently clobbers the remix. This field
+   * makes the relationship data. `by` names the generator (repo-relative path); `contentHash` is
+   * the generator's hash of the scene's CANONICAL content with this `generated` block excluded —
+   * so a regenerating tool can detect "this file changed since I last wrote it" (a hand edit, a
+   * remix) and refuse to overwrite instead of destroying the edit. The hash's exact serialization
+   * is the GENERATOR's contract with itself, not the SDK's: the SDK only reserves the field's
+   * shape, and nothing here validates the hash.
+   */
+  generated: z
+    .strictObject({
+      /** Repo-relative path of the generator that wrote this file (e.g. `scripts/gen-level.mjs`). */
+      by: z.string().min(1),
+      /** Generator-computed hash of the canonical scene content, `generated` block excluded. */
+      contentHash: z.string().min(1).optional(),
+    })
+    .optional(),
 });
 
 /** The schema default for `scene.size` — used by inheritance to detect an unset size. */

@@ -1343,5 +1343,9 @@
       "trial-level-2": "@level:level-2"
     },
     "persist": []
+  },
+  "generated": {
+    "by": "scripts/gen-menu.mjs",
+    "contentHash": "aa6200515d2de9ccaa5cb3713725caaf88b21f002f0f30c8d23b7bf78d57235c"
   }
 }

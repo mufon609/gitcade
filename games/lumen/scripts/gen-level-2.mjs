@@ -46,9 +46,9 @@
  *  6. A ladder (tile 4) is climbable while the player's CENTER is over a ladder cell — so a climb-UP
  *     cache rises from a ledge with its bottom cell at the stander's center row (the level-1 pattern).
  */
-import { writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
+import { writeSceneGuarded } from "./lib/scene-io.mjs";
 
 const TS = 32;
 const COLS = 300;
@@ -146,7 +146,7 @@ const mote = (c, r) => ({
   tags: ["mote"],
   layer: 4,
   behaviors: [
-    { type: "collect-on-touch", part: "collect-on-touch@1.0.0", params: { collectorTag: "player", value: "$cfg.moteValue", scoreKey: "motes", kind: "mote", sound: "collect" } },
+    { type: "collect-on-touch", part: "collect-on-touch@1.0.1", params: { collectorTag: "player", value: "$cfg.moteValue", scoreKey: "motes", kind: "mote", sound: "collect" } },
     { type: "sprite-animate", params: { play: "spin" } },
     { type: "tween", part: "tween@1.0.0", params: { property: "scale", from: 1, to: 1.2, duration: "$cfg.moteBobDuration", easing: "in-out-quad", loop: "pingpong" } },
   ],
@@ -400,7 +400,7 @@ entities.push({
   tags: ["ember"],
   layer: 4,
   behaviors: [
-    { type: "collect-on-touch", part: "collect-on-touch@1.0.0", params: { collectorTag: "player", value: "$cfg.emberValue", scoreKey: "motes", kind: "ember", sound: "collect" } },
+    { type: "collect-on-touch", part: "collect-on-touch@1.0.1", params: { collectorTag: "player", value: "$cfg.emberValue", scoreKey: "motes", kind: "ember", sound: "collect" } },
     { type: "tween", part: "tween@1.0.0", params: { property: "scale", from: 1, to: 1.25, duration: "$cfg.emberPulseDuration", easing: "in-out-quad", loop: "pingpong" } },
   ],
 });
@@ -466,7 +466,9 @@ const scene = {
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const outPath = join(__dirname, "..", "src", "scenes", "level-2.json");
-writeFileSync(outPath, JSON.stringify(scene, null, 2) + "\n", "utf8");
+// Canonical write with the overwrite guard: refuses if level-2.json was edited since it was last
+// generated (a hand tweak, a platform remix) instead of silently destroying the edit. See lib/scene-io.
+writeSceneGuarded(outPath, scene, { by: "scripts/gen-level-2.mjs", force: process.argv.includes("--force") });
 
 // --- ASCII preview (stderr) for a quick layout sanity-check -----------------
 const GLYPH = { "-1": "·", 0: "█", 1: "▔", 2: "◣", 3: "◢", 4: "Ⅱ", 5: "░" };

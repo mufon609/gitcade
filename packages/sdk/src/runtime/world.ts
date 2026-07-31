@@ -319,18 +319,17 @@ export class World {
     // Two-arg form: the caller is stating that `def` is a STABLE prototype it does not mutate,
     // which lets the schema parse — ~5x the cost of cloning its result — be done once per
     // prototype instead of once per spawn. The hot path for bullets, particles and waves.
-    let parsed = this.protoCache.get(def as object);
-    if (parsed === undefined) {
-      // Miss: parse as usual and keep it. The fresh result is already unaliased, so it is used
-      // directly — a first spawn costs exactly what it always did, never parse + clone.
-      parsed = EntityDefSchema.parse(def);
-      this.protoCache.set(def as object, parsed);
-    } else {
-      // Hit: hand out a deep copy. `buildEntity` shares `sprite`/`tags` with the def by
-      // reference, and parts DO mutate them at runtime (`hud-bar` writes `sprite.color`), so
-      // every entity must own its objects exactly as a fresh parse would give it.
-      parsed = structuredClone(parsed);
+    let cached = this.protoCache.get(def as object);
+    if (cached === undefined) {
+      cached = EntityDefSchema.parse(def);
+      this.protoCache.set(def as object, cached);
     }
+    // EVERY spawn — miss or hit — gets a deep copy; the memo itself is never built from or handed
+    // to anything. Both halves matter: the overrides below mutate id/position/state, and
+    // `buildEntity` shares `sprite` with its def by reference while parts mutate sprites at
+    // runtime (`hud-bar` writes `sprite.color`). Aliasing the memo either way leaks one spawn's
+    // values — or a live entity's drift — into every later clone of the prototype.
+    const parsed = structuredClone(cached);
     if (overrides.id !== undefined) parsed.id = overrides.id;
     if (overrides.position) parsed.position = { x: overrides.position.x, y: overrides.position.y };
     if (overrides.state) parsed.state = { ...parsed.state, ...overrides.state };

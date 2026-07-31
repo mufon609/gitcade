@@ -21,20 +21,21 @@ export const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url
  * The ONLY non-derivable policy value: @gitcade/library's declared @gitcade/sdk
  * compatibility floor, as a caret range.
  *
- * The floor is `^1.13.0` ([1.13.0, 2.0.0)) because the library VALUE-imports eight names
- * that do not exist before sdk 1.13.0: `defineChannel`/`Channel` (channels.ts, imported by
- * nearly every part), `createReplay`/`ReplayController`/`RunRecording`/`applyRecordingEntry`
- * (the replay helpers), and `PAUSE_CHANGED`/`supportsMusic` (audio-chrome). A looser range
- * admits an sdk that cannot satisfy them, and because they are VALUE imports the failure is
- * an ESM named-export error on `import "@gitcade/library"` itself — the package does not
- * load at all, rather than degrading. (The older `world.math` rationale set this to `^1.12.0`;
- * that seam is still required, but 1.13.0 is now the binding constraint.)
+ * The floor is `^1.14.0` ([1.14.0, 2.0.0)) because the library CALLS the two-argument
+ * `world.spawn(prototype, overrides)` (util.ts `spawnFrom`, fx/particle.ts `spawnBurst`),
+ * which exists only from sdk 1.14.0. This constraint is invisible to a named-export check —
+ * `spawn` exists in every sdk — and the failure mode is the worst kind: an older sdk silently
+ * DISCARDS the second argument, so every spawner's id/position/state overrides are dropped
+ * with no error at all. That silence is exactly why the floor must track call-shape changes,
+ * not just import names. (The prior floors' rationales still apply beneath this one:
+ * 1.13.0's eight value-imported replay/channel/audio names, 1.12.0's `world.math` seam.)
  *
  * Verify with: every name the library imports from @gitcade/sdk must appear in the floor
- * version's published `dist/index.d.ts`. `doctor` verifies the CURRENT sdk still satisfies
- * this; if an SDK MAJOR ever lands, it fails loud so a human re-decides.
+ * version's published `dist/index.d.ts`, AND no call site passes params a floor-version
+ * signature would ignore. `doctor` verifies the CURRENT sdk still satisfies the range; if an
+ * SDK MAJOR ever lands, it fails loud so a human re-decides.
  */
-export const SDK_PEER = "^1.13.0";
+export const SDK_PEER = "^1.14.0";
 
 export const GITCADE_DEPS = ["@gitcade/sdk", "@gitcade/library"];
 const DEP_SECTIONS = ["dependencies", "devDependencies", "peerDependencies"];
@@ -51,10 +52,11 @@ const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
  * because manifests were only ever checked for `games/`. (That is exactly how the scaffold
  * ended up pinning a library version two releases behind.)
  *
- * Proofs and `examples/pong` are deliberately NOT managed: each pins the version it was
- * authored against (0.7.0, 0.11.0, …) and references parts by `type` rather than
- * `partId@version`, so the pin resolves nothing and the historical value is the better record.
- * Do not "fix" them — the difference is intentional.
+ * Proofs and `examples/pong` are deliberately NOT managed. Each proof pins the version it was
+ * authored against (0.7.0, 0.11.0, …) as the better historical record; pong carries whatever
+ * version it was last touched at. All of them reference parts by `type` rather than
+ * `partId@version`, so the pin resolves nothing and drift is harmless. Do not "fix" them —
+ * the difference is intentional.
  */
 export function managesGameManifest(relDir) {
   const d = toPosix(relDir);

@@ -43,8 +43,9 @@
  * (no per-call allocation) — JS is single-threaded, so the scratch is safe to share.
  *
  * Everything here is browser-safe (no Node built-ins) and PURELY ADDITIVE — it introduces a new
- * surface and reshapes nothing. Migrating the runtime's category-(a) sites onto it re-bases the
- * deterministic byte-fingerprint to a cross-engine baseline as of sdk 1.12.0 (see CHANGELOG).
+ * surface and reshapes nothing. Migrating the runtime's category-(a) sites onto it re-based the
+ * deterministic byte-fingerprint to a cross-engine baseline as of sdk 1.12.0 — pre-1.12.0
+ * fingerprints are not comparable across that boundary.
  */
 
 // ---------------------------------------------------------------------------

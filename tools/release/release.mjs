@@ -184,6 +184,19 @@ function publish() {
     }
   }
 
+  // Same divergence class, different axis: npm and MinIO ship the CURRENT CHECKOUT while step 2
+  // pushes `origin main` — a clean tree on the wrong branch still publishes content main doesn't
+  // hold, invisibly. `main` is this repo's single source of truth, so anything else refuses.
+  const branch = run("git", ["rev-parse", "--abbrev-ref", "HEAD"], { capture: true }).stdout.trim();
+  if (branch !== "main") {
+    if (dryRun) {
+      log.warn(`checkout is "${branch}", not main — a real publish will refuse (npm/MinIO would ship this branch while the push ships main)`);
+    } else {
+      log.err(`refusing: checkout is "${branch}", not main. npm packs and MinIO builds this checkout while the repos phase pushes origin main — publishing from another branch ships divergent content. Switch to main, then re-run.`);
+      process.exit(1);
+    }
+  }
+
   // Validate the SHIPPED games locally BEFORE anything irreversible. The repos phase
   // re-validates from a clean clone against public npm (the authoritative check), but that
   // is step 3 — after npm publish and the push. Catching it here costs ~a minute and is the

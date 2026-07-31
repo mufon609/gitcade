@@ -130,6 +130,41 @@ test("a DRIFTED repo: doctor flags it, sync fixes it, and a 2nd sync is a no-op"
   }
 });
 
+test("a library whose sdk peer DRIFTS from SDK_PEER is flagged (peer and dev separately)", () => {
+  // The floor is the one hand-maintained compat decision; nothing derives it, so nothing but this
+  // audit arm notices when the library's declared range stops matching it.
+  const files = CLEAN();
+  files["packages/library/package.json"].peerDependencies["@gitcade/sdk"] = "^1.0.0";
+  files["packages/library/package.json"].devDependencies["@gitcade/sdk"] = "^1.0.0";
+  const root = writeRepo(files);
+  try {
+    const issues = auditPackages(root).issues;
+    assert.ok(issues.some((i) => i.pkg === "packages/library" && /peerDependencies.*must be/.test(i.msg)));
+    assert.ok(issues.some((i) => i.pkg === "packages/library" && /devDependencies.*must be/.test(i.msg)));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test("a TEMPLATE's stale game.json is audited and repinned like a game's (the scaffold trap)", () => {
+  // managesGameManifest covers templates/* precisely because a stale scaffold manifest hands
+  // every new author a game that fails validate on their first part pin.
+  const files = CLEAN();
+  files["package.json"].workspaces.push("templates/*");
+  files["templates/tpl/package.json"] = { name: "tpl", dependencies: { "@gitcade/sdk": "*", "@gitcade/library": "*" } };
+  files["templates/tpl/game.json"] = { sdkVersion: "0.1.0", libraryVersion: "0.1.0" };
+  const root = writeRepo(files);
+  try {
+    assert.ok(auditPackages(root).issues.some((i) => i.pkg === "templates/tpl/game.json"));
+    const repins = computeRepins(root);
+    const tpl = repins.find((r) => r.path === path.join("templates", "tpl", "game.json"));
+    assert.ok(tpl, "computeRepins must include the template manifest");
+    assert.ok(tpl.after.includes(`"sdkVersion": "${SDK_V}"`));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("auditPackages flags an UNCLASSIFIED workspace package rather than defaulting it", () => {
   const files = CLEAN();
   files["package.json"].workspaces.push("weird/*");

@@ -1,8 +1,10 @@
 name: CI
 
-# Everything `npm run release:gate` runs locally, on every push and PR. The gate stays the
+# The release gate's checks, on every push and PR. The gate (`npm run release:gate`) stays the
 # thing a human runs before publishing; this is the thing that runs whether or not anyone
-# remembers. They deliberately check the same list, so a green CI means a green gate.
+# remembers. CI runs a SUPERSET of the gate's checks plus typecheck/coverage/release-policy —
+# with one deliberate difference: the gate installs into a pristine temp clone, CI installs into
+# the runner's checkout. Green CI does not literally replay the gate; it checks the same list.
 on:
   push:
     branches: [main]
@@ -20,18 +22,50 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
 
+    # The two suites that refuse to fake their infrastructure: platform/worker's queue tests run
+    # against a REAL Postgres (per-(game,branch) dedup is a DB-constraint behavior), and
+    # platform/artifact-server's header tests round-trip a REAL S3 bucket. Locally both use the
+    # always-on Docker containers; here they get throwaway service containers instead.
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      minio:
+        # bitnami's image starts the server from env alone — the official minio/minio needs a
+        # `server /data` command, which a GitHub service container cannot pass.
+        image: bitnami/minio:latest
+        env:
+          MINIO_ROOT_USER: ci-minio
+          MINIO_ROOT_PASSWORD: ci-minio-secret
+        ports: ["9000:9000"]
+
     env:
-      # `platform/web` throws at import without these (src/lib/env.ts `required()`), but it
-      # needs no live services here: the unit suite mocks Prisma and every page is
-      # `force-dynamic`, so nothing connects to a database at build time. Verified by
-      # building and testing against an unreachable DSN. These are NOT secrets and must
-      # never look like credentials that could work anywhere.
-      DATABASE_URL: postgresql://ci:ci@127.0.0.1:1/none
+      # platform/web + platform/worker throw at import without these (each src/env.ts
+      # `required()`). Web's unit suite mocks Prisma and every page is `force-dynamic`, so the
+      # web build/test never connect; the worker queue suite DOES connect, to the service
+      # container above. These are throwaway service credentials, not secrets.
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci
       GITHUB_OAUTH_ID: ci-not-a-real-id
       GITHUB_OAUTH_SECRET: ci-not-a-real-secret
       NEXTAUTH_SECRET: ci-not-a-real-secret
       NEXTAUTH_URL: http://localhost:3000
       ARTIFACT_BASE_URL: http://localhost:3001
+      # artifact-server (and the worker's env parse) require the S3 group; the headers suite
+      # creates its own bucket, so the service needs nothing pre-provisioned.
+      S3_ENDPOINT: http://127.0.0.1:9000
+      S3_BUCKET: gitcade-artifacts-ci
+      S3_ACCESS_KEY_ID: ci-minio
+      S3_SECRET_ACCESS_KEY: ci-minio-secret
+      S3_FORCE_PATH_STYLE: "true"
 
     steps:
       - uses: actions/checkout@v4
@@ -46,6 +80,21 @@ jobs:
       - name: Install
         run: npm ci
 
+      # The worker queue suite needs the schema in the service DB. Push platform/web's schema —
+      # it is the SUPERSET (it extends the worker's tables additively; see platform/README) —
+      # and skip the client regeneration: web's postinstall already generated the shared root
+      # @prisma/client, and regenerating from a narrower schema here would clobber it.
+      - name: Push database schema
+        run: npm run prisma:push -w platform/web -- --skip-generate
+
+      # The service container reports started before the server accepts requests; the S3 suite
+      # fails at collection if it races this, so wait on MinIO's own liveness endpoint.
+      - name: Wait for MinIO
+        run: curl --retry 30 --retry-delay 1 --retry-connrefused -sf http://127.0.0.1:9000/minio/health/live
+
+      # Root `build` runs packages/sdk FIRST (see package.json): npm's --workspaces order is
+      # glob-alphabetical, not topological, and packages/library's dts build resolves
+      # @gitcade/sdk through sdk's dist — absent on a clean checkout until sdk builds.
       - name: Build
         run: npm run build
 
@@ -71,6 +120,11 @@ jobs:
 
       - name: Validate shipped games
         run: npm run validate:games
+
+      # The gate's packaging check: a broken `files` list or exports map is a publish-time
+      # failure npm's tests never see. Dry-run packs both publishables at their own versions.
+      - name: Pack publishables (dry-run)
+        run: npm pack --dry-run -w packages/sdk -w packages/library
 
       # The release tooling has its own suite (node:test) that `npm test` does not reach,
       # and doctor asserts the pin/version invariants across every workspace. Doctor treats

@@ -102,6 +102,16 @@ schema field or additive runtime/validator behavior; a game that sets neither
   `entryPoint` — against the actual scene-id set, so a broken link fails the publish
   gate instead of surfacing at runtime. An `overrides` patch is held to the same bar:
   one whose `id` hits no entity (a dead patch) fails as `override-target-missing`.
+- **Hot reload by deterministic re-simulation.** `attachHotReload({ build })` gives a
+  dev session that survives a data edit without restarting. It does not patch the
+  live world — that would be unsound, since the live state is whatever ran before.
+  Instead: the session records its input (`{ seed, record: true }`), a reload builds
+  a completely fresh `Game` from the new data at the same seed, `resimulate()`
+  replays the recorded input into it at full speed with no rendering, and it lands
+  on the same frame. What you get is not the old session patched, it is the session
+  you *would* have had if the new data had been there from the start — proven in the
+  suite against a from-scratch run of the same inputs. The rebuilt game re-records
+  the identical stream, so a session stays reloadable indefinitely.
 - **Part migrations.** A catalog part may carry `migrations: [{ from, to, summary,
   steps }]` — data describing how to carry a consumer across each version bump.
   `gitcade migrate <dir>` resolves the chain from a game's pinned `partId@version`

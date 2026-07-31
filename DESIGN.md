@@ -77,6 +77,11 @@ root of a whole family of things a freeform-code platform cannot reliably offer:
 - **Seeded daily challenges** — everyone gets the same board from the same seed.
 - **Verifiable speedruns** — a submitted input stream either reproduces the
   claimed result or it doesn't; the validator can adjudicate it headless.
+- **Hot reload that keeps your place** — rebuild from the edited data at the same
+  seed and replay the session's recorded input into it. The result is the session you
+  would have had if the new data had been there all along, which an engine whose
+  state is arbitrary live objects cannot honestly produce: it can only patch what is
+  already running and hope the result is reachable.
 - **A headless publish gate** — the validator boots every game with no canvas and
   proves it runs before it ever reaches a player.
 

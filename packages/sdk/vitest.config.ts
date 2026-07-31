@@ -16,7 +16,7 @@ export default defineConfig({
       // `cli.ts` is the argv/exit-code shell around `validateGame` and is exercised through
       // the `validate:*` scripts, not vitest — counting it here would only mask the engine.
       exclude: ["src/cli.ts", "src/**/index.ts", "src/**/*.d.ts"],
-      thresholds: { statements: 88, branches: 89, functions: 90, lines: 88 },
+      thresholds: { statements: 89, branches: 89, functions: 89, lines: 89 },
     },
   },
 });

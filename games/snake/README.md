@@ -90,3 +90,17 @@ Re-run `npm run validate` and the build is publishable.
 Fork the repo on GitCade, edit `config.json` (or swap the coin sprite for any other
 library pickup), and your branch is one-click playable. Code is MIT; the procedural
 art is CC-BY-4.0 (shipped by `@gitcade/library`).
+
+## Dev: hot reload keeps your place
+
+`npm run dev` runs with **hot reload by deterministic re-simulation**. Edit `config.json`
+or any scene JSON and the session does not restart: the game is rebuilt from the new data
+at the same seed, and the input you have already given is replayed into it, landing on the
+same frame. You get the run you *would* have had if the new numbers had been there from the
+start — thirty seconds into a run, retune the snake's speed, and you are thirty seconds in
+again at the new speed.
+
+The console reports each reload (`[hot reload] replayed N frames onto the new data → play`),
+including when an edit changed nothing the simulation can see. Recording and the fixed dev
+seed are `import.meta.env.DEV` only and are stripped from the production build; the shipped
+game runs on its normal unseeded RNG.

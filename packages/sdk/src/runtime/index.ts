@@ -95,7 +95,22 @@ export {
   type RecordedFrame,
   type RunRecording,
   type ReplayController,
+  type ReplayOptions,
 } from "./replay.js";
+
+// HOT RELOAD by deterministic RE-SIMULATION (additive, browser-safe). Rather than patching a live
+// world — unsound, because the live state is whatever arbitrary code left behind — a reload rebuilds
+// the game from the new data at the same seed and replays the session's recorded input into it, so
+// it lands on the same frame. The result is the session you WOULD have had if the new data had been
+// there all along. Only this engine's purity (`run = f(seed, entry state, input)`) makes it sound.
+export {
+  resimulate,
+  attachHotReload,
+  type ResimulateReport,
+  type ResimulateOptions,
+  type HotReloadOptions,
+  type HotReloadHandle,
+} from "./hot-reload.js";
 
 export {
   BUILTIN_BEHAVIOR_TYPES,

@@ -307,13 +307,32 @@ export class RunRecorder {
  * Validates `recording.schemaVersion` and throws on a mismatch — a recording from an incompatible
  * format must fail loudly, never silently mis-replay.
  */
-export function createReplay(game: Game, recording: RunRecording): ReplayController {
+export function createReplay(
+  game: Game,
+  recording: RunRecording,
+  opts: ReplayOptions = {},
+): ReplayController {
   if (recording.schemaVersion !== SCHEMA_VERSION) {
     throw new Error(
       `createReplay: unsupported recording schemaVersion ${recording.schemaVersion} (this SDK reads ${SCHEMA_VERSION})`,
     );
   }
-  return new ReplayDriver(game, recording);
+  return new ReplayDriver(game, recording, opts);
+}
+
+/** Options for {@link createReplay} (additive; the defaults are the original behavior). */
+export interface ReplayOptions {
+  /**
+   * Restore the recording's captured entry (`entryState` + `entryRngCalls`) before tick 0.
+   * Default **true** — a replay reproduces a PAST run, so it must start from the state that run
+   * started from.
+   *
+   * Set false to replay the INPUT STREAM ONLY, over whatever start state the game just booted with.
+   * That is what hot reload needs (see `resimulate`): the data has changed, so the point is to get
+   * the NEW data's starting state and carry across only the keystrokes. Restoring the old entry
+   * there would reinstate exactly the values the edit was meant to change.
+   */
+  restoreEntry?: boolean;
 }
 
 /**
@@ -362,10 +381,13 @@ class ReplayDriver implements ReplayController {
   /** Keys currently held on the input — the delta base for {@link applyHeldKeys}. */
   private applied = new Set<string>();
 
-  constructor(game: Game, recording: RunRecording) {
+  constructor(game: Game, recording: RunRecording, opts: ReplayOptions = {}) {
     this.game = game;
     this.recording = recording;
     this.input = game.world.input;
+    // Hot reload opts out: it wants the freshly-booted data's own start state, not the recorded
+    // run's. Everything else keeps the original behavior.
+    if (opts.restoreEntry === false) return;
     // Restore the captured entry (carried `world.state` slice + seeded-RNG phase) onto this fresh,
     // isolation-booted game BEFORE tick 0, via the shared primitive {@link applyRecordingEntry} — the
     // SAME restore the library's live `restoreRecordingEntry` applies, so a live re-entry and this replay

@@ -46,6 +46,14 @@ export interface CatalogIndex {
   behaviorById: Map<string, CatalogPart & { source: "catalog" | "user"; version: string; sourceCode?: string | null }>;
 }
 
+/** Descending semver order for `x.y.z` strings (non-numeric segments compare as 0). */
+function compareSemverDesc(a: string, b: string): number {
+  const pa = a.split(".").map((n) => parseInt(n, 10) || 0);
+  const pb = b.split(".").map((n) => parseInt(n, 10) || 0);
+  for (let i = 0; i < 3; i++) if ((pb[i] ?? 0) !== (pa[i] ?? 0)) return (pb[i] ?? 0) - (pa[i] ?? 0);
+  return 0;
+}
+
 /** Pull the remix-relevant parts from the Part mirror: entity sprites + movement
  *  behaviors (catalog and user-published).
  *
@@ -54,7 +62,8 @@ export interface CatalogIndex {
  *  user part sharing a frozen `partId` decide — nondeterministically — which implementation a
  *  remix vendored, while `getPartDetail` kept rendering the real catalog part on the marketplace
  *  page. Upload now refuses to claim a catalog id (see `partupload.checkIdClaim`); this is the
- *  read-side half, which also covers any row predating that rule. */
+ *  read-side half, which also covers any row predating that rule. Within one (source, id) the
+ *  NEWEST version wins (see the comparator) — never a stale row's. */
 export async function getRemixCatalog(): Promise<CatalogIndex> {
   const rows = await prisma.part.findMany({
     where: { OR: [{ kind: "entity" }, { kind: "behavior", category: "movement" }] },
@@ -64,7 +73,13 @@ export async function getRemixCatalog(): Promise<CatalogIndex> {
   const ordered = [...rows].sort(
     (a, b) =>
       (a.source === "catalog" ? 0 : 1) - (b.source === "catalog" ? 0 : 1) ||
-      a.partId.localeCompare(b.partId),
+      a.partId.localeCompare(b.partId) ||
+      // NEWEST version first within one (source, partId): ingest upserts per version and never
+      // prunes, so a part that bumped leaves its old rows behind — and whichever row this sort
+      // puts first is what `applyRemix` pins into the committed scene as `partId@version`. On a
+      // heap-order tie the stale row can win, pinning a version the current catalog no longer
+      // carries, which the worker's `gitcade validate` then rejects.
+      compareSemverDesc(a.version, b.version),
   );
 
   const sprites: RemixSpriteOption[] = [];

@@ -84,12 +84,19 @@ export async function ingestCatalog(): Promise<IngestResult> {
   return { libraryVersion: catalog.version, total: catalog.parts.length, upserted };
 }
 
-/** Ensure the catalog mirror is populated (lazy self-heal for a fresh DB). Returns
- *  the catalog-part count. Safe to call on every marketplace request — it no-ops
- *  once rows exist. */
+/** Ensure the catalog mirror matches the CURRENT CATALOG.json (lazy self-heal). Safe to
+ *  call on every marketplace request — one count + one file read when in sync. The
+ *  staleness test is count-at-version, not merely non-empty: a mirror ingested once and
+ *  never again silently drops every part the catalog gained since (18 real parts went
+ *  unmirrored that way — each of those ids resolvable as "not catalog" by anything that
+ *  trusts the mirror). A version bump re-ingests too (rows at the old libraryVersion
+ *  count as zero at the new one). Returns the catalog-part count. */
 export async function ensureCatalogIngested(): Promise<number> {
-  const count = await prisma.part.count({ where: { source: "catalog" } });
-  if (count > 0) return count;
+  const catalog = readCatalog();
+  const count = await prisma.part.count({
+    where: { source: "catalog", libraryVersion: catalog.version },
+  });
+  if (count === catalog.parts.length) return count;
   const res = await ingestCatalog();
-  return res.upserted;
+  return res.total;
 }

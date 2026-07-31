@@ -91,8 +91,25 @@ describe("publishGame", () => {
     expect(enqueueBuild).not.toHaveBeenCalled();
   });
 
+  it("refuses a repo the caller cannot PUSH — visibility is not ownership", async () => {
+    // The vulnerability this pins: any signed-in user could publish any public repo, become the
+    // Game row's owner, lock the real author out via the slug guard, and later re-point the
+    // slug's artifacts at a repo they control. GitHub's own `permissions` for the caller's
+    // token is the ownership evidence; no push (or no token ⇒ no permissions) refuses.
+    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: false });
+    getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
+    const r = await publishGame({ repoUrl: "https://github.com/victim/snake", ownerUserId: "attacker" });
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.stage).toBe("repo-ownership");
+      expect(r.errors[0]).toMatch(/push access/);
+    }
+    expect(enqueueBuild).not.toHaveBeenCalled();
+    expect(games.size).toBe(0); // no Game row was bound to the attacker
+  });
+
   it("rejects a repo whose game.json is missing, with a readable error", async () => {
-    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main" });
+    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: false, error: "game.json not found on branch \"main\"." });
     const r = await publishGame({ repoUrl: "https://github.com/o/snake", ownerUserId: "u1" });
     expect(r.ok).toBe(false);
@@ -103,7 +120,7 @@ describe("publishGame", () => {
   });
 
   it("rejects an invalid manifest with schema errors", async () => {
-    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main" });
+    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: true, content: JSON.stringify({ name: "x", tier: "ecosystem" }) });
     const r = await publishGame({ repoUrl: "https://github.com/o/snake", ownerUserId: "u1" });
     expect(r.ok).toBe(false);
@@ -111,7 +128,7 @@ describe("publishGame", () => {
   });
 
   it("publishes a valid ecosystem game: creates the Game, enqueues, gates full validation", async () => {
-    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main" });
+    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
     const r = await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
     expect(r.ok).toBe(true);
@@ -129,7 +146,7 @@ describe("publishGame", () => {
   });
 
   it("re-publishing the SAME owner's game updates + re-enqueues (idempotent)", async () => {
-    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main" });
+    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
     await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
     const r2 = await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
@@ -139,7 +156,7 @@ describe("publishGame", () => {
   });
 
   it("rejects publishing a slug already owned by a DIFFERENT user", async () => {
-    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main" });
+    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
     await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
     const r2 = await publishGame({ repoUrl: "https://github.com/someone/snake", ownerUserId: "u2" });

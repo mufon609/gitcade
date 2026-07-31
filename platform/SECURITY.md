@@ -129,14 +129,22 @@ So who may write a part row is a security boundary, not bookkeeping.
 - [x] **Frozen catalog ids cannot be claimed by a user part.** A user row sharing a
   `@gitcade/library` id shadowed it in the remix engine while the marketplace page still
   rendered the real part. Blocked on write (`checkIdClaim`) and on read: `getRemixCatalog`
-  (`remix.ts`) orders catalog rows ahead of user rows and takes each id once, so
-  precedence is deterministic instead of heap order — this also covers rows predating
-  the write rule.
-  **PROBE (unit, `tests/unit/partupload.test.ts` 11/11, `tests/unit/ownership.test.ts`
-  5/5):** "refuses to overwrite a part another user owns — before spending a sandbox run",
-  "refuses to claim a frozen @gitcade/library catalog id", "lets the owner republish their
-  own part", "loses the create race as a conflict, not an overwrite", "resolves a colliding
-  id to the catalog row regardless of row order". ✓
+  (`remix.ts`) orders catalog rows ahead of user rows, takes each id once, and within one
+  (source, id) prefers the NEWEST version, so precedence is deterministic instead of heap
+  order — this also covers rows predating the write rule.
+  The write check resolves ids against **`CATALOG.json` itself**, not the DB Part mirror:
+  the mirror lazily self-heals and can lag the catalog (it once ran 18 parts short), and an
+  id resolved against a stale mirror was claimable — attacker code rendering under a
+  trusted catalog name. The mirror's self-heal (`ensureCatalogIngested`) now also re-ingests
+  whenever its count-at-version differs from the catalog, not only when it is empty.
+  **PROBE (unit, `tests/unit/partupload.test.ts`, `tests/unit/ownership.test.ts`,
+  `tests/unit/catalog-ingest.test.ts`):** "refuses to overwrite a part another user owns —
+  before spending a sandbox run", "refuses to claim a frozen @gitcade/library catalog id",
+  "refuses a catalog id even when the DB MIRROR has no row for it", "lets the owner
+  republish their own part", "loses the create race as a conflict, not an overwrite",
+  "resolves a colliding id to the catalog row regardless of row order", "two catalog rows
+  for one id resolve to the NEWEST version", "re-ingests a SHORT mirror". Each guard was
+  mutation-tested: reverting it fails its probe. ✓
 - [x] **A fork cannot seize an existing game row.** `--` is a legal slug character, so the
   derived fork slug can collide with a game somebody already published; the write
   reassigns `ownerId`/`repoUrl`/`manifest`, handing over the row and its
@@ -144,6 +152,17 @@ So who may write a part row is a security boundary, not bookkeeping.
   `publish.ts` always had. Route returns **409**.
   **PROBE (unit, `tests/unit/ownership.test.ts`):** "refuses to take over a colliding game
   another user owns", "still re-forks in place when the colliding row is the caller's own". ✓
+- [x] **Publishing requires PUSH rights on the repo — visibility is not ownership.**
+  `publishGame` verified the repo was public and the slug unclaimed, but never that the
+  caller had any relationship to the repo: any signed-in user could publish any public
+  repo, become the Game row's owner, lock the real author out via the slug guard, make the
+  platform build arbitrary branches of the victim's repo on demand, and later re-point the
+  slug — and its artifact prefix — at a repo they control. The gate is GitHub's own
+  `permissions` for the caller's token (`push`/`maintain`/`admin`); no token or no push
+  refuses at a `repo-ownership` stage. Route returns **403** (and `slug-conflict` now
+  returns **409**, matching `/api/fork`).
+  **PROBE (unit, `tests/unit/publish.test.ts`):** "refuses a repo the caller cannot PUSH —
+  visibility is not ownership" (mutation-tested: disabling the gate fails it). ✓
 - [ ] **User part source still executes in the build container and the player's browser.**
   The sandbox proves a part's own test passes — NOT that the code is benign. Isolation is
   what contains it (§1, §2); provenance and takedown are the answer to malicious content.

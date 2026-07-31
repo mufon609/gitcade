@@ -47,7 +47,7 @@ export interface PublishSuccess {
 export interface PublishFailure {
   ok: false;
   /** Stage that rejected, so the UI can be specific. */
-  stage: "repo-url" | "visibility" | "manifest" | "slug-conflict";
+  stage: "repo-url" | "visibility" | "repo-ownership" | "manifest" | "slug-conflict";
   errors: string[];
 }
 export type PublishResult = PublishSuccess | PublishFailure;
@@ -78,6 +78,21 @@ export async function publishGame(input: PublishInput): Promise<PublishResult> {
       stage: "visibility",
       errors: [
         "This repository is private. GitCade v1 publishes PUBLIC repos only — open-source games are the product.",
+      ],
+    };
+  }
+  // 1b. The caller must be able to PUSH the repo (GitHub's own permissions for their token).
+  //    Publishing binds the repo to the caller's platform account: they become the Game row's
+  //    owner, can point the slug's artifacts at any branch — or later at a DIFFERENT repo —
+  //    and the real author is locked out by the slug guard below. Visibility says the repo is
+  //    public; only push rights say it is THEIRS to publish. (The seed script and fork flow
+  //    pass: the org owner and a fork's creator both push their own repos.)
+  if (!meta.canPush) {
+    return {
+      ok: false,
+      stage: "repo-ownership",
+      errors: [
+        "Your GitHub account has no push access to this repository — you can only publish repos you own or maintain. Fork it first to publish your own copy.",
       ],
     };
   }

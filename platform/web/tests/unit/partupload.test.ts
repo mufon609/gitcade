@@ -160,6 +160,23 @@ describe("partupload — id ownership", () => {
     expect(runSandbox).not.toHaveBeenCalled();
   });
 
+  it("refuses a catalog id even when the DB MIRROR has no row for it", async () => {
+    // The vulnerability this pins: the mirror lazily self-heals only when it is EMPTY, so a
+    // catalog that grew after first ingest left its newest ids unmirrored — 18 of them at the
+    // time — and a claim check against the mirror accepted them, rendering attacker code under
+    // a trusted catalog name. The check must read CATALOG.json itself; nothing is seeded here,
+    // so a mirror-based check would pass this claim.
+    const { publishUserPart } = await import("@/lib/partupload");
+    const runSandbox = okSandbox();
+
+    const result = await publishUserPart({ ...base, id: "tap-emit", runSandbox });
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.stage).toBe("conflict");
+    expect(runSandbox).not.toHaveBeenCalled();
+    expect(h.parts.has(h.key("tap-emit", "1.0.0", "user"))).toBe(false);
+  });
+
   it("lets the owner republish their own part", async () => {
     const { publishUserPart } = await import("@/lib/partupload");
     seed("drift-x", "user", "u1");

@@ -48,10 +48,13 @@ export interface RepoMeta {
   ok: boolean;
   isPrivate?: boolean;
   defaultBranch?: string;
+  /** Whether the AUTHENTICATED caller can push this repo (GitHub's own `permissions` for the
+   *  token's user; absent/false on an unauthenticated read). Ownership evidence for publish. */
+  canPush?: boolean;
   error?: string;
 }
 
-/** Read repo metadata (visibility + default branch). Public-repo enforcement. */
+/** Read repo metadata (visibility + default branch + the caller's push rights). */
 export async function getRepoMeta(ref: RepoRef, token?: string): Promise<RepoMeta> {
   const res = await fetch(`https://api.github.com/repos/${ref.owner}/${ref.repo}`, {
     headers: ghHeaders(token),
@@ -63,8 +66,18 @@ export async function getRepoMeta(ref: RepoRef, token?: string): Promise<RepoMet
   if (!res.ok) {
     return { ok: false, error: `GitHub API error fetching repo (${res.status}).` };
   }
-  const body = (await res.json()) as { private?: boolean; default_branch?: string };
-  return { ok: true, isPrivate: !!body.private, defaultBranch: body.default_branch ?? "main" };
+  const body = (await res.json()) as {
+    private?: boolean;
+    default_branch?: string;
+    permissions?: { admin?: boolean; maintain?: boolean; push?: boolean };
+  };
+  const p = body.permissions;
+  return {
+    ok: true,
+    isPrivate: !!body.private,
+    defaultBranch: body.default_branch ?? "main",
+    canPush: !!(p?.push || p?.maintain || p?.admin),
+  };
 }
 
 /** Fetch a repo file (e.g. game.json) at a branch via the raw endpoint. */

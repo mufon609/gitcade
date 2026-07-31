@@ -13,6 +13,7 @@ import path from "node:path";
 import { prisma } from "./prisma";
 import { env } from "./env";
 import { bucketFor } from "./catalog";
+import { readCatalog } from "./catalog-ingest";
 import {
   dockerRun,
   imageExists,
@@ -92,14 +93,19 @@ async function checkIdClaim(
   version: string,
   ownerId: string,
 ): Promise<PartUploadFailure | null> {
-  const [mine, catalogPart] = await Promise.all([
+  // The catalog check reads CATALOG.json ITSELF, not the DB mirror. The mirror lazily
+  // self-heals only from EMPTY, so a catalog that grew after first ingest leaves its newest
+  // ids unmirrored — and an id resolved against the stale mirror is claimable: the attacker's
+  // code then renders under a trusted catalog name and gets vendored into forks. The file is
+  // the source of truth and is immune to mirror lag.
+  const [mine, catalogClaims] = await Promise.all([
     prisma.part.findUnique({
       where: { partId_version_source: { partId, version, source: "user" } },
       select: { ownerId: true },
     }),
-    prisma.part.findFirst({ where: { partId, source: "catalog" }, select: { partId: true } }),
+    Promise.resolve().then(() => readCatalog().parts.some((p) => p.id === partId)),
   ]);
-  if (catalogPart) {
+  if (catalogClaims) {
     return {
       ok: false,
       stage: "conflict",

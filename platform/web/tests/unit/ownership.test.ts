@@ -164,4 +164,21 @@ describe("getRemixCatalog — catalog beats a shadowing user part", () => {
     expect(index.behaviorById.get("drift-x")!.source).toBe("user");
     expect(index.behaviorById.get("drift-x")!.sourceCode).toBe("export const x = 1;");
   });
+
+  it("two catalog rows for one id resolve to the NEWEST version, not heap order", async () => {
+    // Ingest upserts per (partId, version) and never prunes, so a version bump leaves the old
+    // row behind. Whichever row wins here is pinned into the committed scene as
+    // `partId@version` — a stale winner pins a version the current catalog no longer carries,
+    // which the worker's validate then rejects. Stale row FIRST: the order that used to win.
+    const { getRemixCatalog } = await import("@/lib/remix");
+    h.parts.push(
+      { ...behavior("move-grid-step", "catalog", null), version: "1.0.0" },
+      { ...behavior("move-grid-step", "catalog", null), version: "1.1.0" },
+    );
+
+    const index = await getRemixCatalog();
+
+    expect(index.behaviorById.get("move-grid-step")!.version).toBe("1.1.0");
+    expect(index.movement.filter((m) => m.id === "move-grid-step")).toHaveLength(1);
+  });
 });

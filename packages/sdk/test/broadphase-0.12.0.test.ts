@@ -63,6 +63,42 @@ describe("aabb-collision — uniform-grid broadphase", () => {
     balls.forEach((e, i) => expect(e.collisions.map((c) => c.id)).toEqual(expected[i]));
   });
 
+  it("is byte-identical across NEGATIVE coordinates (the packed cell key's bias)", () => {
+    // The grid key packs (cx, cy) into one number as `cx * 2^22 + (cy + 2^21)`; the bias is what
+    // keeps that injective once a cell row is negative. Entities are spread across all four
+    // quadrants of the origin so both cx and cy go negative, which the other cases never do.
+    const world = makeWorld();
+    const rng = mulberry32(99);
+    const es: Entity[] = [];
+    for (let i = 0; i < 220; i++) {
+      es.push(add(world, `n${i}`, rng() * 1600 - 800, rng() * 1200 - 600, 20 + rng() * 30, 20 + rng() * 30, ["n"]));
+    }
+    expect(es.some((e) => e.x < 0 && e.y < 0)).toBe(true); // genuinely negative on both axes
+    expect(es.length * es.length).toBeGreaterThan(256); // grid engaged
+    const expected = es.map((e) => es.filter((o) => o !== e && entitiesOverlap(e, o)).map((o) => o.id));
+    expect(expected.some((arr) => arr.length > 0)).toBe(true);
+    aabbCollision(world, { pairs: [["n", "n"]] }, 1 / 60);
+    es.forEach((e, i) => expect(e.collisions.map((c) => c.id)).toEqual(expected[i]));
+  });
+
+  it("is byte-identical across REPEATED ticks (reused scratch buffers stay clean)", () => {
+    // The grid, its buckets, the candidate array and the dedupe stamps all persist in the system
+    // instance's scratch now. A stale entry leaking between ticks would show up as a wrong or
+    // reordered collision list on tick 2+, so run several ticks against the same reference.
+    const world = makeWorld();
+    const rng = mulberry32(3);
+    const es: Entity[] = [];
+    for (let i = 0; i < 200; i++) es.push(add(world, `r${i}`, rng() * 1180, rng() * 780, 18 + rng() * 20, 18 + rng() * 20, ["r"]));
+    const expected = es.map((e) => es.filter((o) => o !== e && entitiesOverlap(e, o)).map((o) => o.id));
+    expect(expected.some((arr) => arr.length > 0)).toBe(true);
+    const scratch: Record<string, unknown> = {};
+    for (let tick = 0; tick < 5; tick++) {
+      es.forEach((e) => (e.collisions.length = 0)); // the world clears these each tick
+      aabbCollision(world, { pairs: [["r", "r"]] }, 1 / 60, scratch);
+      es.forEach((e, i) => expect(e.collisions.map((c) => c.id), `tick ${tick}`).toEqual(expected[i]));
+    }
+  });
+
   it("takes the naive path unchanged below the threshold", () => {
     const world = makeWorld();
     const a1 = add(world, "a1", 0, 0, 20, 20, ["a"]);

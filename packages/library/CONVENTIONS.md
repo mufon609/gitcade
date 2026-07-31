@@ -187,3 +187,47 @@ incremental games, the capped offline-accrual formula is the library
 `cappedOfflineGain(rate, lastSeenMs, nowMs, capSeconds)` — `Date.now()` stays in host glue
 (never the deterministic sim), paired with `world.whenRestored` (§5) so the saved
 `lastSeen` is credited exactly once.
+
+## 11. Bump a part, author its migration in the same commit
+
+The catalog carries exactly ONE version per part, so a bump removes the old version and
+every consumer pinned to it fails `validate` until its JSON is edited. That edit is the
+part author's job to describe, not each consumer's job to reverse-engineer — so a bump
+that changes an authored surface ships a `migrations` hop alongside it:
+
+```json
+"migrations": [
+  {
+    "from": "1.0.0",
+    "to": "2.0.0",
+    "summary": "`persist` now defaults to false. A repin alone would silently switch off …",
+    "steps": [{ "op": "default-changed", "param": "persist", "was": true, "now": false }]
+  }
+]
+```
+
+`gitcade migrate <dir>` chains the hops from a consumer's pinned version to the current
+one and replays the steps. Four steps, and the choice between them is a real decision:
+
+- **`default-changed`** — a param's default moved. Behavior-preserving: a consumer that
+  never wrote the param gets the OLD default written in, and one that had already written
+  the new default's value simply loses a now-redundant line. This is the only kind of bump
+  in this library's history that a consumer *had* to react to, and it is invisible without
+  a migration — a hand repin looks correct and silently changes the game.
+- **`rename-param`** — same value, new name. Lossless.
+- **`remove-param`** — the param is gone; behavior CANNOT be preserved, so it always warns.
+  Include a `note` saying what to do instead. If the removed param was the only reader of a
+  `$cfg` key, say so — nothing flags an orphaned config key.
+- **`manual`** — this bump can't be mechanized (it needs entities added, or a sibling part
+  folded in). Blocks auto-apply and prints instructions. Reach for it honestly; a migration
+  that quietly does something plausible is worse than one that stops.
+
+A purely ADDITIVE bump — new optional params, each defaulting to the prior behavior — still
+gets a hop, with **no steps**. That is not an empty gesture: it is the statement "moving
+forward is a repin and nothing else", and it is what lets `migrate` clear a stale-pin
+backlog without a human reading every diff. Bumps that went unrepinned for weeks and were
+fixed in one bulk commit are exactly the work this removes.
+
+One trap: the hop's `from` must be a version that really existed as a published state. A
+part that skipped a version, or was born above `1.0.0`, has no consumers at the version in
+between — don't invent hops for versions nobody could have pinned.

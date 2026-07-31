@@ -116,7 +116,15 @@
             ]
           }
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `priorityKey`/`priorityOrder`; unset keeps nearest-target selection.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "ai-chase",
@@ -433,7 +441,15 @@
           "scoreKey": "score",
           "kind": "coin"
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.0.1",
+          "summary": "Fix: a `consume: false` pickup paid out every overlapping tick instead of once per contact edge. Params are unchanged, and any correct usage behaved identically. Repin only.",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "contact-damage",
@@ -646,7 +662,15 @@
           "arriveRadius": 6,
           "loop": false
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "Params are unchanged; the part additionally writes `__pathProgress` onto the entity it steers. Repin only.",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "health-and-death",
@@ -711,7 +735,15 @@
           "tallyKey": "kills",
           "deathSound": "explode"
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `hpStateKey` for carrying hp across scenes.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "melee-swing",
@@ -940,7 +972,15 @@
           "stepInterval": "$cfg.stepInterval",
           "continuous": true
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `moveAction`; unset keeps the direct-key path.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "move-platformer",
@@ -1071,7 +1111,15 @@
           "coyoteTime": "$cfg.coyoteTime",
           "groundTag": "ground"
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.2.0",
+          "to": "1.3.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `ladderProp`/`climbSpeed`/`up`; `climbSpeed: 0` — the default — means no climbing.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "move-topdown-360",
@@ -1182,7 +1230,21 @@
             "y": 40
           }
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "2.0.0",
+          "summary": "BREAKING: the re-entry COOLDOWN was replaced by an edge trigger, so the `cooldown` param no longer exists. Behavior cannot be preserved exactly — a portal now fires once per entry rather than on a timer — but the edge trigger is what the cooldown was approximating.",
+          "steps": [
+            {
+              "op": "remove-param",
+              "param": "cooldown",
+              "note": "the timer is gone; entry is now edge-triggered. If this pointed at a $cfg key used nowhere else, drop that key from config.json too — the validator will not flag an orphan."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "scale-by-state",
@@ -1493,7 +1555,15 @@
           "enterEvent": "hazard",
           "kill": true
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `setRespawnKey` for checkpoints.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "tween",
@@ -1631,7 +1701,20 @@
           "targetTag": "player",
           "smoothing": "$cfg.cameraSmoothing"
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "2.0.0",
+          "summary": "BREAKING: 1.0.0 was a host-page `asset` PRESET that registered no runtime type; 2.0.0 is a real `system`. This is a different thing under the same name, not an evolution of it, so there is nothing mechanical to carry over.",
+          "steps": [
+            {
+              "op": "manual",
+              "note": "1.0.0 was an asset-kind preset with a `mode` param and no runtime type. Add `camera-follow` to the scene's `systems` with `targetTag`/`smoothing`/`deadzone`, and drop `mode` — it no longer exists."
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "camera-shake",
@@ -2072,7 +2155,15 @@
           "scoreTemplate": "◆ {v}",
           "timeTemplate": "⧗ {v}s"
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `reachedText`; the default empty string keeps the binary cleared/locked display.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "lives-respawn",
@@ -2188,7 +2279,21 @@
             ]
           }
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `respawnStateKey` for checkpoint respawns.)",
+          "steps": []
+        },
+        {
+          "from": "1.1.0",
+          "to": "1.2.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `prototypeEntityId`/`prototypeOverrides`; an inline `prototype` still takes precedence, so existing scenes are untouched.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "persistence",
@@ -2298,7 +2403,15 @@
             "behaviors": []
           }
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `excludeTags`.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "score",
@@ -2343,7 +2456,22 @@
           "highKey": "highScore",
           "storageKey": "highScore"
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "2.0.0",
+          "summary": "`persist` now defaults to false. A repin alone would silently switch off cross-run persistence for any game that relied on the old default, so the old value is written in explicitly.",
+          "steps": [
+            {
+              "op": "default-changed",
+              "param": "persist",
+              "was": true,
+              "now": false
+            }
+          ]
+        }
+      ]
     },
     {
       "id": "simple-inventory",
@@ -2770,7 +2898,21 @@
             ]
           }
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds the level ramp: `levelKey`/`densityPerLevel`/`intervalPerLevel`, all defaulting to no ramp.)",
+          "steps": []
+        },
+        {
+          "from": "1.1.0",
+          "to": "1.1.1",
+          "summary": "Fix: a NEGATIVE `intervalPerLevel` could drive the cadence divisor to zero or negative, stalling the spawner or firing it every tick. The factor is now clamped. Any non-negative ramp — every shipped usage — is byte-identical. Repin only.",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "win-lose-conditions",
@@ -2813,7 +2955,15 @@
             }
           ]
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "The `conditions` grammar WIDENED to accept tag-count, truthy/falsy and all/any forms. Every condition written against the original `{key,cmp,value}` shape is unchanged. Repin only.",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "breakable-block",
@@ -4971,7 +5121,21 @@
         "params": {
           "emitOnTap": "start-pressed"
         }
-      }
+      },
+      "migrations": [
+        {
+          "from": "1.0.0",
+          "to": "1.1.0",
+          "summary": "The `params` block was first DECLARED here; `emitOnTap` already existed in the runtime and is unchanged, and `requireKey` is new and optional. Repin only.",
+          "steps": []
+        },
+        {
+          "from": "1.1.0",
+          "to": "1.2.0",
+          "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `keys`, so one behavior can serve pointer AND keyboard; absent means pointer-only, exactly as before. Folding a sibling `key-emit` into it is an optional cleanup, not part of this migration.)",
+          "steps": []
+        }
+      ]
     },
     {
       "id": "touch-controls",

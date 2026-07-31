@@ -556,16 +556,19 @@ export function checkPartRefs(
     issues.push({
       level: "error",
       code: "library-version-mismatch",
-      message: `installed library catalog is ${catalog.version} but game.json pins ${libraryVersion}`,
+      message: `installed library catalog is ${catalog.version} but game.json pins ${libraryVersion} — \`gitcade migrate <dir>\` shows what moving to ${catalog.version} would change`,
     });
   }
   const index = new Set(catalog.parts.map((p) => `${p.id}@${p.version}`));
   for (const r of refs) {
     if (!index.has(`${r.partId}@${r.version}`)) {
+      // Point at the codemod rather than leaving "repin it by hand" as the implied fix: a bump can
+      // move a param's DEFAULT, and then a hand repin preserves the pin while silently changing
+      // behavior. `migrate` replays the part's own steps so the move is behavior-preserving.
       issues.push({
         level: "error",
         code: "part-not-in-catalog",
-        message: `part "${r.ref}" does not exist in @gitcade/library@${libraryVersion}`,
+        message: `part "${r.ref}" does not exist in @gitcade/library@${libraryVersion} — run \`gitcade migrate <dir>\` to see how to move it forward safely`,
         where: r.where,
       });
     }

@@ -1,7 +1,7 @@
 {
   "name": "@gitcade/sdk",
   "version": "1.14.0",
-  "description": "GitCade SDK — the frozen contract: schema, entity-component runtime, storage bridge, and validator CLI for AI-built, open-source browser games.",
+  "description": "GitCade SDK \u2014 the frozen contract: schema, entity-component runtime, storage bridge, and validator CLI for AI-built, open-source browser games.",
   "license": "MIT",
   "type": "module",
   "engines": {
@@ -33,6 +33,11 @@
       "types": "./dist/validate/index.d.ts",
       "import": "./dist/validate/index.js",
       "require": "./dist/validate/index.cjs"
+    },
+    "./migrate": {
+      "types": "./dist/migrate/index.d.ts",
+      "import": "./dist/migrate/index.js",
+      "require": "./dist/migrate/index.cjs"
     },
     "./package.json": "./package.json"
   },

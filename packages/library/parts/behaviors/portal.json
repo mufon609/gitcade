@@ -3,18 +3,61 @@
   "kind": "behavior",
   "version": "2.0.0",
   "category": "interaction",
-  "tags": ["interaction", "portal", "teleport", "warp"],
+  "tags": [
+    "interaction",
+    "portal",
+    "teleport",
+    "warp"
+  ],
   "license": "MIT",
   "description": "Teleport entities of a tag to a fixed point or a paired exit entity on a fresh contact edge. Timer-free: fires once on arrival, again only after the entrant leaves and returns; an entrant placed onto a portal by its pair is never bounced back.",
-  "dependencies": ["aabb-collision"],
+  "dependencies": [
+    "aabb-collision"
+  ],
   "params": {
-    "tag": { "type": "string", "balance": false, "description": "Tag of entities that can use the portal." },
-    "to": { "type": "object", "balance": false, "description": "{ x, y } destination (structural; used when targetId unset)." },
-    "targetId": { "type": "string", "balance": false, "description": "Id of an entity whose position is the destination." },
-    "sound": { "type": "string", "balance": false, "description": "Sound key on teleport." }
+    "tag": {
+      "type": "string",
+      "balance": false,
+      "description": "Tag of entities that can use the portal."
+    },
+    "to": {
+      "type": "object",
+      "balance": false,
+      "description": "{ x, y } destination (structural; used when targetId unset)."
+    },
+    "targetId": {
+      "type": "string",
+      "balance": false,
+      "description": "Id of an entity whose position is the destination."
+    },
+    "sound": {
+      "type": "string",
+      "balance": false,
+      "description": "Sound key on teleport."
+    }
   },
   "definition": {
     "type": "portal",
-    "params": { "tag": "player", "to": { "x": 40, "y": 40 } }
-  }
+    "params": {
+      "tag": "player",
+      "to": {
+        "x": 40,
+        "y": 40
+      }
+    }
+  },
+  "migrations": [
+    {
+      "from": "1.0.0",
+      "to": "2.0.0",
+      "summary": "BREAKING: the re-entry COOLDOWN was replaced by an edge trigger, so the `cooldown` param no longer exists. Behavior cannot be preserved exactly — a portal now fires once per entry rather than on a timer — but the edge trigger is what the cooldown was approximating.",
+      "steps": [
+        {
+          "op": "remove-param",
+          "param": "cooldown",
+          "note": "the timer is gone; entry is now edge-triggered. If this pointed at a $cfg key used nowhere else, drop that key from config.json too — the validator will not flag an orphan."
+        }
+      ]
+    }
+  ]
 }

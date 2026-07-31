@@ -3,10 +3,19 @@
   "kind": "system",
   "version": "1.1.0",
   "category": "ui",
-  "tags": ["ui", "menu", "level-select", "progress", "campaign"],
+  "tags": [
+    "ui",
+    "menu",
+    "level-select",
+    "progress",
+    "campaign"
+  ],
   "license": "MIT",
   "description": "Projects a campaign progress index (the run-store's won-set + per-level bests, loaded into world.state by `persistence`) into the FLAT per-level keys a data-authored level-select menu binds: `<id>:sel` (a boolean the gated tap-emit reads, so only CLEARED levels are pickable for their practice modes), `<id>:open` (UNLOCKED-but-not-cleared = the first level or one after a cleared level — progression-unlock as DATA, gating a 'play this level fresh' affordance), `<id>:status` (cleared / unlocked / locked label), `<id>:score` and `<id>:time` (best score / best time, shown for cleared levels). The scene-side companion to createRunStore + the SDK `@level:<id>` flow token; pure (no rng/clock), so determinism is untouched.",
-  "dependencies": ["persistence", "tap-emit"],
+  "dependencies": [
+    "persistence",
+    "tap-emit"
+  ],
   "params": {
     "levels": {
       "type": "array",
@@ -57,11 +66,22 @@
   "definition": {
     "type": "level-select",
     "params": {
-      "levels": ["level-1", "level-2"],
+      "levels": [
+        "level-1",
+        "level-2"
+      ],
       "clearedText": "✓ CLEARED",
       "lockedText": "🔒 LOCKED",
       "scoreTemplate": "◆ {v}",
       "timeTemplate": "⧗ {v}s"
     }
-  }
+  },
+  "migrations": [
+    {
+      "from": "1.0.0",
+      "to": "1.1.0",
+      "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `reachedText`; the default empty string keeps the binary cleared/locked display.)",
+      "steps": []
+    }
+  ]
 }

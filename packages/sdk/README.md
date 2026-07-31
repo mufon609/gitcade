@@ -102,6 +102,20 @@ schema field or additive runtime/validator behavior; a game that sets neither
   `entryPoint` — against the actual scene-id set, so a broken link fails the publish
   gate instead of surfacing at runtime. An `overrides` patch is held to the same bar:
   one whose `id` hits no entity (a dead patch) fails as `override-target-missing`.
+- **Part migrations.** A catalog part may carry `migrations: [{ from, to, summary,
+  steps }]` — data describing how to carry a consumer across each version bump.
+  `gitcade migrate <dir>` resolves the chain from a game's pinned `partId@version`
+  to the installed catalog's and replays the steps over the scene JSON, so the move
+  PRESERVES BEHAVIOR rather than just moving a version string: `default-changed`
+  writes the old default in explicitly for a consumer that relied on it (and drops
+  the value that just became redundant), `rename-param` carries a value across,
+  `remove-param` deletes with a warning because it cannot preserve behavior, and
+  `manual` blocks auto-apply and tells a human what to do. It plans by default and
+  writes only with `--write`; edits are spliced into the source bytes so hand
+  formatting survives; a generated scene is never written (its generator is the
+  source). Instances with no `part` pin are migrated too — `type` is what the
+  runtime resolves, and an unpinned instance is exactly the one the validator
+  cannot see.
 - **Generated-artifact provenance.** A scene that is the committed OUTPUT of a
   generator script may carry `generated: { by, contentHash }` — `by` names the
   generator, `contentHash` is the generator's hash of the file's canonical content

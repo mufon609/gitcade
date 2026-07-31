@@ -16,5 +16,13 @@
   "definition": {
     "type": "score",
     "params": { "scoreKey": "score", "highKey": "highScore", "storageKey": "highScore" }
-  }
+  },
+  "migrations": [
+    {
+      "from": "1.0.0",
+      "to": "2.0.0",
+      "summary": "`persist` now defaults to false. A repin alone would silently switch off cross-run persistence for any game that relied on the old default, so the old value is written in explicitly.",
+      "steps": [{ "op": "default-changed", "param": "persist", "was": true, "now": false }]
+    }
+  ]
 }

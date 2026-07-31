@@ -22,7 +22,7 @@ const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
 
 const KIND_ORDER = { behavior: 0, system: 1, entity: 2, asset: 3, ui: 4, fx: 5 };
 // Deterministic field order for each catalog part entry.
-const PART_KEYS = ["id", "kind", "version", "category", "tags", "description", "license", "dependencies", "params", "definition"];
+const PART_KEYS = ["id", "kind", "version", "category", "tags", "description", "license", "dependencies", "params", "definition", "migrations"];
 
 /** Read every *.json part file under a parts/ subdirectory. */
 function readParts(subdir) {

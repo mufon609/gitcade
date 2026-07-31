@@ -3,17 +3,47 @@
   "kind": "system",
   "version": "1.1.0",
   "category": "spawning",
-  "tags": ["spawning", "grid", "placement", "snake", "free-cell"],
+  "tags": [
+    "spawning",
+    "grid",
+    "placement",
+    "snake",
+    "free-cell"
+  ],
   "license": "MIT",
   "description": "On a trigger event, spawn a prototype at a verified-free grid cell (centered, deterministic via world.rng, honoring the scene tilemap when present). The data replacement for hand-rolled free-cell food/pickup placement — no stacking, no out-of-bounds.",
   "dependencies": [],
   "params": {
-    "prototype": { "type": "object", "balance": false, "description": "Entity-definition to spawn (required)." },
-    "trigger": { "type": "string", "balance": false, "description": "Event that triggers a placement." },
-    "tileSize": { "type": "number", "balance": false, "description": "Grid cell size in px (structural)." },
-    "occupiedTag": { "type": "string", "balance": false, "description": "Tag whose live entities mark a cell occupied." },
-    "require": { "type": "string", "balance": false, "description": "Optional tilemap gate: walkable | buildable." },
-    "excludeTags": { "type": "array", "balance": false, "description": "Extra tags whose live entities also block their cell (e.g. a marker at a soon-to-be-occupied cell)." }
+    "prototype": {
+      "type": "object",
+      "balance": false,
+      "description": "Entity-definition to spawn (required)."
+    },
+    "trigger": {
+      "type": "string",
+      "balance": false,
+      "description": "Event that triggers a placement."
+    },
+    "tileSize": {
+      "type": "number",
+      "balance": false,
+      "description": "Grid cell size in px (structural)."
+    },
+    "occupiedTag": {
+      "type": "string",
+      "balance": false,
+      "description": "Tag whose live entities mark a cell occupied."
+    },
+    "require": {
+      "type": "string",
+      "balance": false,
+      "description": "Optional tilemap gate: walkable | buildable."
+    },
+    "excludeTags": {
+      "type": "array",
+      "balance": false,
+      "description": "Extra tags whose live entities also block their cell (e.g. a marker at a soon-to-be-occupied cell)."
+    }
   },
   "definition": {
     "type": "place-on-free-cell",
@@ -23,12 +53,29 @@
       "occupiedTag": "snake-body",
       "prototype": {
         "id": "food",
-        "sprite": { "kind": "shape", "shape": "rect", "color": "#9ece6a" },
-        "size": { "w": 16, "h": 16 },
-        "tags": ["food"],
+        "sprite": {
+          "kind": "shape",
+          "shape": "rect",
+          "color": "#9ece6a"
+        },
+        "size": {
+          "w": 16,
+          "h": 16
+        },
+        "tags": [
+          "food"
+        ],
         "layer": 1,
         "behaviors": []
       }
     }
-  }
+  },
+  "migrations": [
+    {
+      "from": "1.0.0",
+      "to": "1.1.0",
+      "summary": "This bump was ADDITIVE — new optional params only, each defaulting to the prior behavior — so a consumer moves forward by repinning and changes nothing else. (adds `excludeTags`.)",
+      "steps": []
+    }
+  ]
 }

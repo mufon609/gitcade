@@ -241,8 +241,13 @@ the same question: **does this make the bet more true?**
   unbreakable.
 - **Close catalog gaps with parts, not custom code,** so "compose, don't write"
   keeps holding as the genre range grows.
-- **Make versioned parts migratable,** so the marketplace is a living standard,
-  not a frozen snapshot.
+- **Keep versioned parts migratable.** A part now ships its own `migrations` —
+  data describing how to carry a consumer across each bump — and `gitcade migrate`
+  replays them over a game's scene JSON. This is the bet paying for itself: migrating
+  a *code* consumer across a breaking API needs a human, while migrating a *data*
+  consumer is a tree transform against a schema, so the catalog can keep evolving
+  without stranding what already shipped. Keep it true as parts grow: a bump that
+  changes an authored surface authors its migration in the same commit.
 - **Keep evolution additive.** The discipline that protects the invariants is the
   same discipline that lets the system grow without betraying anyone who already
   shipped or forked.

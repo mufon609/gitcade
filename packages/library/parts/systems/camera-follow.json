@@ -3,17 +3,51 @@
   "kind": "system",
   "version": "2.0.0",
   "category": "world",
-  "tags": ["world", "camera", "follow", "scrolling", "platformer"],
+  "tags": [
+    "world",
+    "camera",
+    "follow",
+    "scrolling",
+    "platformer"
+  ],
   "license": "MIT",
   "description": "Moves the render viewport (world.camera) to keep a tagged entity centered, with optional smoothing (ease) and a centered deadzone, clamped to the world bounds. The runtime camera for scrolling levels — pair with a scene.world larger than scene.size.",
   "dependencies": [],
   "params": {
-    "targetTag": { "type": "string", "balance": false, "description": "Tag of the entity to keep centered (first live match)." },
-    "smoothing": { "type": "number", "balance": true, "description": "Ease factor 0..1 per tick toward the target; 1 = hard snap." },
-    "deadzone": { "type": "object", "balance": false, "description": "Centered { w, h } box (px) the target moves freely within before the camera pans." }
+    "targetTag": {
+      "type": "string",
+      "balance": false,
+      "description": "Tag of the entity to keep centered (first live match)."
+    },
+    "smoothing": {
+      "type": "number",
+      "balance": true,
+      "description": "Ease factor 0..1 per tick toward the target; 1 = hard snap."
+    },
+    "deadzone": {
+      "type": "object",
+      "balance": false,
+      "description": "Centered { w, h } box (px) the target moves freely within before the camera pans."
+    }
   },
   "definition": {
     "type": "camera-follow",
-    "params": { "targetTag": "player", "smoothing": "$cfg.cameraSmoothing" }
-  }
+    "params": {
+      "targetTag": "player",
+      "smoothing": "$cfg.cameraSmoothing"
+    }
+  },
+  "migrations": [
+    {
+      "from": "1.0.0",
+      "to": "2.0.0",
+      "summary": "BREAKING: 1.0.0 was a host-page `asset` PRESET that registered no runtime type; 2.0.0 is a real `system`. This is a different thing under the same name, not an evolution of it, so there is nothing mechanical to carry over.",
+      "steps": [
+        {
+          "op": "manual",
+          "note": "1.0.0 was an asset-kind preset with a `mode` param and no runtime type. Add `camera-follow` to the scene's `systems` with `targetTag`/`smoothing`/`deadzone`, and drop `mode` — it no longer exists."
+        }
+      ]
+    }
+  ]
 }

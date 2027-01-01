@@ -13,7 +13,7 @@ const File = z.object({
   height: z.number().int().positive(),
 });
 const Shape = z.union([z.literal("any"), z.object({ width: z.number().int().positive(), height: z.number().int().positive() })]);
-const Described = z.object({ cover: File.optional(), clip: File.optional(), icon: File.optional(), shape: Shape.optional() });
+const Described = z.object({ cover: File.optional(), clip: File.optional(), icon: File.optional(), shape: Shape.optional(), rigid: z.boolean().optional() });
 const Stored = Described.extend({ build: z.string() });
 
 const mediaBase = (slug: string, branch: string): string =>
@@ -37,6 +37,12 @@ export async function newMedia(
 
 /** The shape the game is drawn at, as the worker saw it. */
 export const shapeOf = (game: { media: unknown }): GameShape => Stored.safeParse(game.media).data?.shape ?? null;
+
+/** The size in pixels of a game that draws at that size whatever its window. Null for one that adapts. */
+export function rigidSizeOf(game: { media: unknown }): { width: number; height: number } | null {
+  const stored = Stored.safeParse(game.media).data;
+  return stored?.rigid && typeof stored.shape === "object" ? stored.shape : null;
+}
 
 /** The stored description as the addresses a page can show. */
 export function mediaOf(game: { slug: string; branch: string; media: unknown }): GameMedia {

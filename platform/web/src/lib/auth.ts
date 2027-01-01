@@ -15,6 +15,20 @@ import { env } from "./env";
 
 export const GITHUB_SCOPES = "read:user user:email public_repo";
 
+/** After sign-in, return to this site or to the front end, and nowhere else. */
+function returnTo(url: string, baseUrl: string): string {
+  if (!URL.canParse(url, baseUrl)) return baseUrl;
+  const target = new URL(url, baseUrl);
+  return [new URL(baseUrl).origin, env.frontendOrigin].includes(target.origin) ? target.href : baseUrl;
+}
+
+/** Where a sign-in that failed or was cancelled ends: back where it began, saying so in the address. */
+export function signInFailedUrl(beganAt: string | undefined): string {
+  const url = new URL(returnTo(beganAt ?? env.frontendOrigin, env.nextAuthUrl));
+  url.searchParams.set("signin", "failed");
+  return url.href;
+}
+
 export const authOptions: NextAuthOptions = {
   adapter: PrismaAdapter(prisma),
   secret: env.nextAuthSecret,
@@ -37,12 +51,7 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    // After sign-in, return to this site or to the front end, and nowhere else.
-    redirect({ url, baseUrl }) {
-      if (!URL.canParse(url, baseUrl)) return baseUrl;
-      const target = new URL(url, baseUrl);
-      return [new URL(baseUrl).origin, env.frontendOrigin].includes(target.origin) ? target.href : baseUrl;
-    },
+    redirect: ({ url, baseUrl }) => returnTo(url, baseUrl),
     // Database sessions: expose the user id (and github login) to the app.
     async session({ session, user }) {
       if (session.user) {

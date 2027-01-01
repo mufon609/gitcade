@@ -123,10 +123,11 @@ function player(page, view) {
 }
 
 /**
- * The shape a game is drawn at: fixed, or "any" when it fills whatever window it gets. Told apart by
- * looking at it in a wide window and then in a square one. Null when it draws without a canvas.
+ * How a game draws. `shape` is fixed, or "any" when it fills whatever window it gets, or null when it draws
+ * without a canvas. `rigid` means it stays the same size in pixels, so a smaller window would cut it off.
+ * Told apart by looking at it in a wide window and then in a small square one.
  */
-async function shapeOf(page, view) {
+async function drawingOf(page, view) {
   const drawn = () =>
     page.evaluate(() => {
       const boxes = [...document.querySelectorAll("canvas")].map((c) => c.getBoundingClientRect());
@@ -134,16 +135,18 @@ async function shapeOf(page, view) {
       return big && big.height > 200 ? { width: Math.round(big.width), height: Math.round(big.height) } : null;
     });
   const wide = await drawn();
-  await page.setViewport({ width: view.height, height: view.height });
+  const side = view.height / 2;
+  await page.setViewport({ width: side, height: side });
   await sleep(200);
-  const square = await drawn();
+  const small = await drawn();
   await page.setViewport(view);
   await sleep(200);
-  const fills = (box, w, h) => box && Math.abs(box.width - w) <= 2 && Math.abs(box.height - h) <= 2;
-  return fills(wide, view.width, view.height) && fills(square, view.height, view.height) ? "any" : wide;
+  const is = (box, w, h) => box && Math.abs(box.width - w) <= 2 && Math.abs(box.height - h) <= 2;
+  if (is(wide, view.width, view.height) && is(small, side, side)) return { shape: "any", rigid: false };
+  return { shape: wide, rigid: Boolean(wide && is(small, wide.width, wide.height)) };
 }
 
-/** Open the game to learn its shape and, when asked, play it and film it: one { file, bytes } per clip frame. */
+/** Open the game to learn how it draws and, when asked, play it and film it: one { file, bytes } per clip frame. */
 async function visit(dir, filming) {
   const server = await serve(dist);
   const browser = await puppeteer.launch({
@@ -163,8 +166,8 @@ async function visit(dir, filming) {
       await step(1);
       await sleep(80);
     }
-    const shape = await shapeOf(page, view);
-    if (!filming) return { shape, frames: [] };
+    const { shape, rigid } = await drawingOf(page, view);
+    if (!filming) return { shape, rigid, frames: [] };
     // Film at the game's own shape, so a 4:3 or portrait game has no bars down its sides.
     if (shape && shape !== "any") {
       view = { width: 2 * Math.round(Math.min(1280, (720 * shape.width) / shape.height) / 2), height: 720 };
@@ -199,7 +202,7 @@ async function visit(dir, filming) {
       fs.writeFileSync(file, shot);
       frames.push({ file, bytes: shot.length });
     }
-    return { shape, frames };
+    return { shape, rigid, frames };
   } finally {
     await browser.close().catch(() => {});
     server.close();
@@ -243,8 +246,9 @@ try {
     fs.copyFileSync(file, path.join(out, name));
     media[kind] = { file: name, ...size(file) };
   }
-  const { shape, frames } = await visit(work, !media.cover || !media.clip);
+  const { shape, rigid, frames } = await visit(work, !media.cover || !media.clip);
   if (shape) media.shape = shape;
+  if (rigid) media.rigid = true;
   if (frames.length > 0) {
     const { start, length, still } = highlights(frames);
     const fit = `scale='min(${MAX_WIDTH},iw)':-2`;
@@ -259,7 +263,7 @@ try {
     console.log(`[media] filmed ${frames.length} frames`);
   }
   fs.writeFileSync(path.join(out, "media.json"), JSON.stringify(media));
-  console.log(`[media] shape: ${shape === "any" ? shape : shape ? `${shape.width}x${shape.height}` : "unknown"}`);
+  console.log(`[media] shape: ${shape === "any" ? shape : shape ? `${shape.width}x${shape.height}` : "unknown"}${rigid ? ", whatever the window" : ""}`);
   for (const [kind, m] of Object.entries(media).filter(([, m]) => m.file)) console.log(`[media] ${kind}: ${m.file} ${m.width}x${m.height}, ${Math.round(fs.statSync(path.join(out, m.file)).size / 1024)} KB`);
 } catch (e) {
   console.log(`[media] no picture or clip this time: ${e?.message ?? e}`);

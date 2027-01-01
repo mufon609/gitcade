@@ -8,7 +8,11 @@
 //   tsx scripts/seed.ts            # enqueue all seven (returns once enqueued)
 //   tsx scripts/seed.ts --wait     # also poll until each build is LIVE/FAILED
 //
+// Publishing needs push access to each repo, so this acts as your `gh` login, which must be able to
+// push to the gitcade-games org.
+//
 // The build worker MUST be running for builds to progress (see setup/archive/DECISIONS.md).
+import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,12 +70,13 @@ async function main() {
   if (repoUrls.length === 0) throw new Error("No seed repo URLs found in games/PUBLISHED.md");
 
   const owner = await ensureSeedUser();
+  const token = execFileSync("gh", ["auth", "token"], { encoding: "utf8" }).trim();
   console.log(`Seed owner: ${owner.name} (${owner.id})`);
   console.log(`Publishing ${repoUrls.length} repos through the real publish service:\n`);
 
   const slugs: string[] = [];
   for (const repoUrl of repoUrls) {
-    const result = await publishGame({ repoUrl, ownerUserId: owner.id });
+    const result = await publishGame({ repoUrl, ownerUserId: owner.id, token });
     if (!result.ok) {
       console.log(`  ✕ ${repoUrl}\n      ${result.errors.join("\n      ")}`);
       process.exitCode = 1; // a failed publish must not read as a green seed run

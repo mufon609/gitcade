@@ -8,17 +8,20 @@
  * runs this on `prebuild` from a clean clone after installing the pinned library.
  */
 import { cpSync, existsSync, mkdirSync, rmSync } from "node:fs";
+import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "..");
-const src = resolve(root, "node_modules/@gitcade/library/assets");
+// Resolved the way Node does, so it is found in this repo's own node_modules and, inside the
+// monorepo, in the root one npm hoists it to.
+const src = resolve(dirname(createRequire(import.meta.url).resolve("@gitcade/library/package.json")), "assets");
 const dest = resolve(root, "public/assets");
 
 if (!existsSync(src)) {
-  console.warn(`[sync-assets] @gitcade/library assets not found at ${src} — run npm install first.`);
-  process.exit(0);
+  console.error(`[sync-assets] @gitcade/library assets not found at ${src} — run npm install first.`);
+  process.exit(1); // building on would ship a game with its art missing
 }
 
 rmSync(dest, { recursive: true, force: true });

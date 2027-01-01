@@ -9,20 +9,21 @@ The backend runs at `BACKEND_URL` (in development `http://localhost:3010`). The 
 `http://localhost:3100` and must pass `/api/*` and `/player.js` through to it, so that the browser sees one
 site. Sign-in and saves depend on that. Use relative addresses in the code.
 
-Every response is JSON with `ok`. When `ok` is `false`, `error` is a sentence written for the visitor.
-`POST /api/publish` is the one exception: it returns a list, `errors`.
+Every response is JSON with `ok`, except the sign-in routes. When `ok` is `false`, `error` is a sentence
+written for the visitor: show it. A 429 also carries `retryAfterSec`.
 
 ## Reading
 
 | Route | Returns | Notes |
 |---|---|---|
-| `GET /api/games` | `GameList` | Playable games. Query: `sort` = `new` (default), `played`, `remixed`; `kind` = `all` (default), `originals`, `remixes`; `q` searches names and descriptions; `tag`; `limit` 1 to 60, default 24; `offset` |
-| `GET /api/tags` | `TagList` | Commonest first |
+| `GET /api/games` | `GameList` | Playable games. Query: `sort` = `new` (default), `played`, `remixed`; `kind` = `all` (default), `originals`, `remixes`; `q` (up to 80 characters) searches names, addresses, descriptions and whole tags; `tag` is exact; `limit` 1 to 60, default 24; `offset` |
+| `GET /api/tags` | `TagList` | Commonest first. Pass the same `kind` as the list beside it |
 | `GET /api/games/:slug` | `{ game: GameDetail }` | 404 when there is none. Includes games still building or failed |
-| `GET /api/games/:slug/family` | `{ family: Family }` | Asks GitHub what changed, so it can take seconds. Load it on its own, after the page |
-| `GET /api/compare` | `Comparison` | Query: `a`, `aBranch`, `b`, `bBranch`. Without `b`, compares with the game `a` was remixed from; 404 if it is an original. In `changes`, `before` is `b` and `after` is `a` |
+| `GET /api/games/:slug/branches` | `{ branches: Branch[] }` | Cheap: poll it while one is `BUILDING`. `?repo=1` adds branches never built, and asks GitHub |
+| `GET /api/games/:slug/family` | `{ family: Family }` | Asks GitHub what changed, so it can take seconds. Load it on its own, after the page. `changes: null` means *unknown*, never "the same" |
+| `GET /api/compare` | `Comparison` | Query: `a`, `aBranch`, `b`, `bBranch`. Without `b`, compares with the game `a` was remixed from. 404 says which game is missing, or that `a` is an original. `changes` reads from `b` to `a`, so for a remix it is what the remix changed. `null` means it cannot be told, `[]` means no balance number differs. It compares the latest code, which may be newer than the playable build |
 | `GET /api/me` | `Me` | `user` is `null` when signed out |
-| `GET /api/games/:slug/build-status` | `BuildStatus` | Poll every 3 seconds while `BUILDING`. Usually done in one to three minutes |
+| `GET /api/games/:slug/build-status` | `BuildStatus` | The published branch. Poll every 3 seconds while `BUILDING`, one request at a time, and stop when the visitor leaves. Usually one to three minutes. It finishes without anyone watching, so a page opened later can pick it up. `logs` is for the owner only |
 
 `media.cover` and `media.clip` come from real play, in each game's own shape: landscape, square or portrait.
 The address changes with every build, so cache freely. Clips are silent MP4s made to loop. A new game has
@@ -44,7 +45,10 @@ there is nothing to wire up. Methods and events are in `player.d.ts`.
   game is visible, so put your own controls outside it.
 - **Keys:** the game has the keyboard while it is focused, including Space and the arrows. Page shortcuts do
   not reach you then.
-- **Switching game or branch:** change the attributes.
+- **Switching game or branch:** change the attributes. Anything that changes them restarts the game, so do not
+  tie them to a field someone is typing in.
+- **Saves** live in this browser, per game and branch. The same version twice on one page shares them. Where the
+  visitor blocks storage, games still play, nothing is kept, and `saved` never fires.
 
 ## Signing in
 
@@ -62,12 +66,17 @@ Routes below answer 401 when signed out, and 429 when used too fast.
 
 | Route | Send | On success | Can fail with |
 |---|---|---|---|
-| `POST /api/publish` | `{ repoUrl }` | `{ slug }`, then poll its build status | 403 not their repo, 409 name taken, 422 `errors` about the repo or its `game.json` |
-| `POST /api/fork` | `{ slug }` | `{ slug }` of the new game, then poll | 403 GitHub access missing, 409, 503 GitHub is slow: try again |
-| `GET /api/games/:slug/branches?repo=1` | | `{ branches }`, including ones never built | |
-| `POST /api/games/:slug/branches/build` | `{ branch }` | Builds that branch | 403 not the owner |
+| `POST /api/publish` | `{ repoUrl, branch? }` | `{ slug }`, then poll its build status | 403 they cannot push to it, 409 address taken, 422 something about the repo or its `game.json`: also `errors`, one per problem |
+| `POST /api/fork` | `{ slug }` | `{ slug }` of the new game, then poll | 403 GitHub access missing: sign in again, 409 address taken, 422, 503 GitHub is slow: the same request again picks up where it stopped |
+| `POST /api/games/:slug/branches/build` | `{ branch }` | Builds that branch: watch it in `branches` | 403 not the owner |
 
-Forking copies the game's GitHub repo into the visitor's own account. Say so before they do it.
+**Publishing** takes a GitHub address or `owner/name`; `/tree/…` at the end is ignored, so offer `branch` instead,
+which defaults to the repo's own. The repo must be public, with a `game.json` at its root. Publishing a game
+again updates it.
+
+**Forking** copies the game's GitHub repo into the visitor's own account, then commits a new name and their
+credit to the published branch of their copy. Say so before they do it. Forking twice returns the same copy and
+changes nothing in it. Waiting for an answer can take half a minute.
 
 ## Not ready yet
 

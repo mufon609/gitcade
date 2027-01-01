@@ -42,7 +42,7 @@ export async function POST(req: NextRequest) {
     // 403: the caller has no push rights on the repo (not theirs to publish). 409: the slug is
     // another user's (matches /api/fork's status for the same stage). 422: the input itself.
     const status = result.stage === "repo-ownership" ? 403 : result.stage === "slug-conflict" ? 409 : 422;
-    return NextResponse.json({ ok: false, stage: result.stage, errors: result.errors }, { status });
+    return NextResponse.json({ ok: false, stage: result.stage, error: result.errors.join(" "), errors: result.errors }, { status });
   }
 
   return NextResponse.json({

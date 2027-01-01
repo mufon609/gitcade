@@ -61,14 +61,28 @@ export interface GameQuery {
   offset: number;
 }
 
+const playable = (kind: GameKind): Prisma.GameWhereInput => ({
+  status: "LIVE",
+  ...(kind !== "all" && { parentGameId: kind === "remixes" ? { not: null } : null }),
+});
+
+/**
+ * Record builds that finished while nobody was watching. A game's state is settled when someone asks for
+ * it, so without this a game whose author closed the page would never appear in a list.
+ */
+async function settleBuilds(): Promise<void> {
+  const waiting = await prisma.game.findMany({ where: { status: "BUILDING" }, select: { id: true }, orderBy: { updatedAt: "asc" }, take: 10 });
+  await Promise.all(waiting.map(({ id }) => refreshGameStatus(id)));
+}
+
 /** Playable games only. */
 export async function listGames(q: GameQuery): Promise<GameList> {
+  await settleBuilds();
   const contains = { contains: q.search, mode: "insensitive" as const };
   const where: Prisma.GameWhereInput = {
-    status: "LIVE",
-    ...(q.kind !== "all" && { parentGameId: q.kind === "remixes" ? { not: null } : null }),
+    ...playable(q.kind),
     ...(q.tag && { tags: { has: q.tag } }),
-    ...(q.search && { OR: [{ name: contains }, { description: contains }] }),
+    ...(q.search && { OR: [{ name: contains }, { slug: contains }, { description: contains }, { tags: { has: q.search.toLowerCase() } }] }),
   };
   const [rows, total] = await Promise.all([
     prisma.game.findMany({ where, orderBy: ORDER[q.sort], take: q.limit, skip: q.offset, select: CARD }),
@@ -78,6 +92,7 @@ export async function listGames(q: GameQuery): Promise<GameList> {
 }
 
 export async function gamesOwnedBy(userId: string): Promise<(GameCard & { state: BuildState })[]> {
+  await settleBuilds();
   const rows = await prisma.game.findMany({ where: { ownerId: userId }, orderBy: { createdAt: "desc" }, select: CARD });
   return rows.map((row) => ({ ...toCard(row), state: row.status }));
 }
@@ -105,8 +120,8 @@ export async function gameDetail(slug: string, viewerId: string | undefined): Pr
 }
 
 /** Tags on playable games, commonest first. */
-export async function listTags(): Promise<{ tag: string; count: number }[]> {
-  const rows = await prisma.game.findMany({ where: { status: "LIVE" }, select: { tags: true } });
+export async function listTags(kind: GameKind): Promise<{ tag: string; count: number }[]> {
+  const rows = await prisma.game.findMany({ where: playable(kind), select: { tags: true } });
   const counts = new Map<string, number>();
   for (const tag of rows.flatMap((r) => r.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
   return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));

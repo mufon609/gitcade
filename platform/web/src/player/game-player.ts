@@ -5,9 +5,18 @@
 // fills whatever box it is given. Built to /player.js by scripts/build-player.mjs; the public surface is
 // described in contracts/player.d.ts.
 import type { GamePlayerAttributes, GamePlayerElement, GamePlayerEvents } from "../../../../contracts/player";
-import { ParentBridge, frameSavesName, localStorageBridgeStore } from "@/lib/bridge";
+import { ParentBridge, frameSavesName, localStorageBridgeStore, memoryBridgeStore } from "@/lib/bridge";
 
 const HEARTBEAT_MS = 10_000;
+
+/** This browser's storage, or null where the visitor has blocked it: then games play without keeping saves. */
+function browserStorage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 const STYLE = `
   :host { display: block; position: relative; overflow: hidden; background: #000; }
@@ -113,29 +122,26 @@ class GamePlayer extends HTMLElement implements GamePlayerElement {
     frame.setAttribute("sandbox", "allow-scripts");
     frame.allow = "autoplay; gamepad";
     frame.title = this.getAttribute("aria-label") ?? "Game";
-    try {
-      frame.name = frameSavesName(window.localStorage, slug, branch);
-    } catch {
-      /* this browser blocks storage: play without earlier saves */
-    }
+    const storage = browserStorage();
+    if (storage) frame.name = frameSavesName(storage, slug, branch);
     const focus = (): void => frame.focus({ preventScroll: true });
     frame.addEventListener("load", () => (focus(), this.tell("ready")), { once: true, signal });
     frame.addEventListener("mouseenter", focus, { signal });
     this.frame = frame;
     this.root.insertBefore(frame, this.close);
-    this.connectSaves(frame, slug, branch, signal);
+    this.connectSaves(frame, storage, slug, branch, signal);
     this.countPlay(slug, branch, signal);
     frame.src = url;
   }
 
-  private connectSaves(frame: HTMLIFrameElement, slug: string, branch: string, signal: AbortSignal): void {
+  private connectSaves(frame: HTMLIFrameElement, storage: Storage | null, slug: string, branch: string, signal: AbortSignal): void {
     const bridge = new ParentBridge({
       gameSlug: slug,
       branch,
       expectedSource: frame.contentWindow,
-      store: localStorageBridgeStore(window.localStorage),
+      store: storage ? localStorageBridgeStore(storage) : memoryBridgeStore(),
       reply: (message) => frame.contentWindow?.postMessage(message, "*"),
-      onEvent: ({ type }) => type === "set" && this.tell("saved"),
+      onEvent: ({ type }) => storage && type === "set" && this.tell("saved"),
     });
     window.addEventListener("message", (e) => void bridge.handle(e.data, e.source), { signal });
   }

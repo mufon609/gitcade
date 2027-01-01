@@ -15,6 +15,6 @@ export async function GET(req: NextRequest) {
     b ? { slug: b, branch: q.get("bBranch") ?? undefined } : undefined,
     (viewer && (await getUserGitHubToken(viewer))) || undefined,
   );
-  if (!result) return NextResponse.json({ ok: false, error: "There is nothing to compare this with." }, { status: 404 });
+  if (typeof result === "string") return NextResponse.json({ ok: false, error: result }, { status: 404 });
   return NextResponse.json({ ok: true, ...result });
 }

@@ -69,6 +69,8 @@ export function precheckPartUpload(input: PartUploadInput): string[] {
     errors.push("A license (MIT for code, CC-BY-4.0 for assets) MUST be selected.");
   if (!input.source?.trim()) errors.push("The implementation source is empty.");
   if (!input.test?.trim()) errors.push("A unit test is required — it is the validation gate.");
+  // Shown as a link on the part's page.
+  if (input.sourceRepoUrl && !/^https?:\/\//i.test(input.sourceRepoUrl)) errors.push("The source repository must be an http(s) address.");
   return errors;
 }
 

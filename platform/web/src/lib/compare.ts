@@ -27,12 +27,14 @@ async function configOf(s: { repoUrl: string; branch: string }, token?: string):
   return JSON.parse(file.content);
 }
 
-/** Compare `a` with `b`, or with the game `a` was forked from when `b` is not given. */
-export async function compare(a: Wanted, b: Wanted | undefined, token?: string): Promise<Comparison | null> {
+/** Compare `a` with `b`, or with the game `a` was forked from when `b` is not given. A string says why it cannot. */
+export async function compare(a: Wanted, b: Wanted | undefined, token?: string): Promise<Comparison | string> {
+  const left = await side(a);
+  if (!left) return `There is no game called "${a.slug}".`;
   const other = b ?? (await prisma.game.findUnique({ where: { slug: a.slug }, select: { parent: { select: { slug: true } } } }))?.parent;
-  if (!other) return null;
-  const [left, right] = await Promise.all([side(a), side(other)]);
-  if (!left || !right) return null;
+  if (!other) return `${left.name} is an original, so choose another game to compare it with.`;
+  const right = await side(other);
+  if (!right) return `There is no game called "${other.slug}".`;
   const changes = await Promise.all([configOf(right, token), configOf(left, token)])
     .then(([before, after]) => meaningfulChanges(diffConfigs(before, after)).map(toConfigChange))
     .catch(() => null);

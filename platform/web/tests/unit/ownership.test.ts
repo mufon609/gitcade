@@ -88,7 +88,7 @@ beforeEach(() => {
 });
 
 const seedGame = (slug: string, ownerId: string) =>
-  h.games.set(slug, { id: `id-${slug}`, slug, ownerId, name: slug, repoUrl: `https://github.com/x/${slug}.git` });
+  h.games.set(slug, { id: `id-${slug}`, slug, ownerId, name: slug, branch: "main", repoUrl: `https://github.com/x/${slug}.git` });
 
 describe("forkGame — slug ownership", () => {
   it("refuses to take over a colliding game another user owns", async () => {
@@ -100,6 +100,7 @@ describe("forkGame — slug ownership", () => {
 
     expect(res.ok).toBe(false);
     if (!res.ok) expect(res.stage).toBe("slug-conflict");
+    expect(h.forkRepo).not.toHaveBeenCalled(); // and Bob's GitHub account is left alone
     // Carol keeps her row, and no build is enqueued against her artifact prefix.
     expect(h.games.get("snake--bob")!.ownerId).toBe("carol");
     expect(h.enqueueBuild).not.toHaveBeenCalled();
@@ -115,6 +116,29 @@ describe("forkGame — slug ownership", () => {
     expect(res.ok).toBe(true);
     expect(h.games.get("snake--bob")!.ownerId).toBe("bob-user");
     expect(h.enqueueBuild).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a fork that is already set up as its owner made it", async () => {
+    const { forkGame } = await import("@/lib/fork");
+    seedGame("snake", "alice");
+    seedGame("snake--bob", "bob-user");
+    const mine = { ...MANIFEST, slug: "snake--bob", name: "Neon Coil", authors: ["Bob"] };
+    h.getFileWithSha.mockResolvedValue({ ok: true, content: JSON.stringify(mine, null, 2) + "\n", sha: "abc" });
+
+    const res = await forkGame({ parentSlug: "snake", userId: "bob-user", token: "t", username: "bob" });
+
+    expect(res.ok).toBe(true);
+    expect(h.putFile).not.toHaveBeenCalled();
+    expect(h.games.get("snake--bob")).toMatchObject({ name: "Neon Coil" });
+  });
+
+  it("remixes the published branch, not whatever the repo defaults to", async () => {
+    const { forkGame } = await import("@/lib/fork");
+    seedGame("snake", "alice");
+    h.games.get("snake")!.branch = "release";
+    await forkGame({ parentSlug: "snake", userId: "bob-user", token: "t", username: "bob" });
+    expect(h.putFile.mock.calls[0]).toContain("release");
+    expect(h.enqueueBuild).toHaveBeenCalledWith(expect.objectContaining({ branch: "release" }));
   });
 
   it("creates the fork row when the slug is free", async () => {

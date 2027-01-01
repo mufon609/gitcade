@@ -24,8 +24,6 @@ import {
 import { ensureBucket, uploadDir } from "./s3.js";
 import { addSavesShim } from "./saves-shim.js";
 
-const WORKER_ID = `${os.hostname()}:${process.pid}`;
-
 export interface ProcessResult {
   buildId: string;
   status: "SUCCESS" | "FAILED";
@@ -115,7 +113,7 @@ export async function processJob(job: JobInput, opts: { echo?: boolean } = {}): 
   try {
     log.banner(`BUILD ${job.gameSlug} @ ${job.branch}  (job ${job.id})`);
     log.note(`repo: ${job.repoUrl}`);
-    log.note(`worker: ${WORKER_ID}  builder image: ${env.builderImage}`);
+    log.note(`builder image: ${env.builderImage}`);
 
     if (!imageExists(env.builderImage)) {
       // Builder image is part of the build pipeline → core. Fail loudly + readably.

@@ -16,6 +16,7 @@ and runs everything behind it. The user decides. These rules hold in every sessi
 |---|---|
 | `frontend/` | Do anything. It is yours. |
 | `handoff/report.md` | Write it once, when you finish |
+| `handoff/screens/` | Save screenshots a prompt asks for |
 | Everything else here, including this file | Read only |
 
 Files are missing from this folder on purpose. Do not restore them, look for them in git history, or read

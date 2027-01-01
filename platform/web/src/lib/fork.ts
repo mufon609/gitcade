@@ -31,6 +31,7 @@ import {
 } from "./github";
 import { parseManifest, manifestSnapshot, type Tier } from "./manifest";
 import { forkAuthors } from "./credits";
+import { statusWhileBuilding } from "./playable";
 
 /** Fork slug per the Locked Decision: `{original-slug}--{username}` (lowercased;
  *  GitHub logins are case-insensitive and the SDK slug schema is lowercase-only,
@@ -185,7 +186,7 @@ export async function forkGame(input: ForkInput): Promise<ForkResult> {
     branch,
     ownerId: input.userId,
     tier,
-    status: "BUILDING" as const,
+    status: await statusWhileBuilding(newSlug, branch),
     manifest: snapshot as unknown as Prisma.InputJsonValue,
     parentGameId: parent.id,
   };

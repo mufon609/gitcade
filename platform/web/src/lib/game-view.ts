@@ -1,6 +1,6 @@
 // Games as the front end sees them: the shapes in contracts/api.d.ts, built from database rows.
 import type { Prisma } from "@prisma/client";
-import type { BuildState, GameCard, GameDetail, GameKind, GameList, GameSort } from "../../../../contracts/api";
+import type { BuildState, GameCard, GameDetail, GameKind, GameList, GameSort, GameUpdate, OwnGame } from "../../../../contracts/api";
 import { prisma } from "./prisma";
 import { creditsOf } from "./credits";
 import { mediaOf } from "./media";
@@ -16,7 +16,6 @@ const CARD = {
   media: true,
   repoUrl: true,
   branch: true,
-  tier: true,
   status: true,
   ownerId: true,
   createdAt: true,
@@ -91,30 +90,38 @@ export async function listGames(q: GameQuery): Promise<GameList> {
   return { games: rows.map(toCard), total };
 }
 
-export async function gamesOwnedBy(userId: string): Promise<(GameCard & { state: BuildState })[]> {
-  await settleBuilds();
-  const rows = await prisma.game.findMany({ where: { ownerId: userId }, orderBy: { createdAt: "desc" }, select: CARD });
-  return rows.map((row) => ({ ...toCard(row), state: row.status }));
+/** What became of the latest build, when players are still being served an earlier one. */
+const updateOf = (playing: BuildState, latest: BuildState): GameUpdate => (playing === "LIVE" && latest !== "LIVE" ? latest : null);
+
+export async function gamesOwnedBy(userId: string): Promise<OwnGame[]> {
+  const owned = await prisma.game.findMany({ where: { ownerId: userId }, orderBy: { createdAt: "desc" }, select: { id: true } });
+  return Promise.all(
+    owned.map(async ({ id }) => {
+      const { state: latest } = await refreshGameStatus(id);
+      const row = await prisma.game.findUniqueOrThrow({ where: { id }, select: CARD });
+      return { ...toCard(row), state: row.status, update: updateOf(row.status, latest) };
+    }),
+  );
 }
 
 export async function gameDetail(slug: string, viewerId: string | undefined): Promise<GameDetail | null> {
   const found = await prisma.game.findUnique({ where: { slug }, select: { id: true } });
   if (!found) return null;
   // Settles the state and records new pictures first, so what we read next is current.
-  const { state } = await refreshGameStatus(found.id);
+  const { state: latest } = await refreshGameStatus(found.id);
   const row = await prisma.game.findUniqueOrThrow({ where: { slug }, select: CARD });
   const manifest = manifestOf(row);
   const branches = await listGameBranches(row);
   return {
     ...toCard(row),
-    state,
+    state: row.status,
+    update: viewerId === row.ownerId ? updateOf(row.status, latest) : null,
     version: manifest.version ?? "",
     license: manifest.license ?? { code: "", assets: "" },
     repoUrl: row.repoUrl.replace(/\.git$/, ""),
     branch: row.branch,
     branches: branches.map(({ name, state: branchState, playable, primary }) => ({ name, state: branchState, playable, primary })),
     controls: manifest.controls ?? [],
-    canEditParts: row.tier === "ecosystem",
     viewer: { signedIn: viewerId !== undefined, isOwner: viewerId === row.ownerId },
   };
 }

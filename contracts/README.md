@@ -5,7 +5,7 @@ The whole interface. If it is not here, it does not exist: ask for it. Types are
 
 ## Setup
 
-The backend runs at `BACKEND_URL` (in development `http://localhost:3010`). The front end runs at
+The backend runs at `BACKEND_URL`. The front end runs at
 `http://localhost:3100` and must pass `/api/*` and `/player.js` through to it, so that the browser sees one
 site. Sign-in and saves depend on that. Use relative addresses in the code.
 
@@ -23,7 +23,7 @@ written for the visitor: show it. A 429 also carries `retryAfterSec`.
 | `GET /api/games/:slug/family` | `{ family: Family }` | Asks GitHub what changed, so it can take seconds. Load it on its own, after the page. `changes: null` means *unknown*, never "the same" |
 | `GET /api/compare` | `Comparison` | Query: `a`, `aBranch`, `b`, `bBranch`. Without `b`, compares with the game `a` was remixed from. 404 says which game is missing, or that `a` is an original. `changes` reads from `b` to `a`, so for a remix it is what the remix changed. `null` means it cannot be told, `[]` means no balance number differs. It compares the latest code, which may be newer than the playable build |
 | `GET /api/me` | `Me` | `user` is `null` when signed out |
-| `GET /api/games/:slug/build-status` | `BuildStatus` | The published branch. Poll every 3 seconds while `BUILDING`, one request at a time, and stop when the visitor leaves. Usually one to three minutes. It finishes without anyone watching, so a page opened later can pick it up. `logs` is for the owner only |
+| `GET /api/games/:slug/build-status` | `BuildStatus` | The latest build of the published branch. Poll every 3 seconds while `BUILDING`, one request at a time, and stop when the visitor leaves. Usually one to three minutes. It finishes without anyone watching, so a page opened later can pick it up. `logs` is for the owner only |
 
 `media.cover` and `media.clip` come from real play, in each game's own shape: landscape, square or portrait.
 The address changes with every build, so cache freely. Clips are silent MP4s made to loop. A new game has
@@ -71,8 +71,10 @@ Routes below answer 401 when signed out, and 429 when used too fast.
 | `POST /api/games/:slug/branches/build` | `{ branch }` | Builds that branch: watch it in `branches` | 403 not the owner |
 
 **Publishing** takes a GitHub address or `owner/name`; `/tree/…` at the end is ignored, so offer `branch` instead,
-which defaults to the repo's own. The repo must be public, with a `game.json` at its root. Publishing a game
-again updates it.
+which defaults to the repo's own. The repo must be public, with a `game.json` at its root.
+
+**Updating:** after the owner pushes changes to GitHub, publish again with the same `repoUrl` and `branch`. Players
+keep the last version that worked until the new one has built.
 
 **Forking** copies the game's GitHub repo into the visitor's own account, then commits a new name and their
 credit to the published branch of their copy. Say so before they do it. Forking twice returns the same copy and

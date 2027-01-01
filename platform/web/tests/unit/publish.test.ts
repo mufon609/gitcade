@@ -15,6 +15,8 @@ const h = vi.hoisted(() => {
     enqueueBuild: vi.fn(async () => ({ id: "job-1", deduped: false })),
     getRepoMeta: vi.fn(),
     getRepoFile: vi.fn(),
+    /** How every finished build of the game went, oldest first. Null is one still running. */
+    builds: [] as ("SUCCESS" | "FAILED" | null)[],
   };
 });
 const { games, enqueueBuild, getRepoMeta, getRepoFile } = h;
@@ -48,10 +50,17 @@ vi.mock("@/lib/prisma", () => ({
         return row;
       }),
     },
+    build: { count: vi.fn(async () => h.builds.filter((b) => b === "SUCCESS").length) },
+    buildJob: {
+      findUnique: vi.fn(async () => {
+        const status = h.builds.at(-1);
+        return status ? { status: "DONE", build: { id: "b", status, logs: "", stage: "x" } } : { status: "RUNNING", build: null };
+      }),
+    },
   },
 }));
 
-import { publishGame } from "@/lib/publish";
+import { publishGame, refreshGameStatus } from "@/lib/publish";
 
 const MANIFEST = JSON.stringify({
   name: "Snake",
@@ -153,6 +162,28 @@ describe("publishGame", () => {
     expect(r2.ok).toBe(true);
     if (r2.ok) expect(r2.reused).toBe(true);
     expect(games.size).toBe(1);
+  });
+
+  it("keeps the version that last worked playable while an update builds, and after it fails", async () => {
+    getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
+    getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 }))); // no pictures
+    const publish = () => publishGame({ repoUrl: "https://github.com/gitcade-games/coilmunch", ownerUserId: "u1" });
+    const settle = async () => ({ latest: (await refreshGameStatus("game-1")).state, players: games.get("snake")!.status });
+    h.seq.n = 0;
+    h.builds = [null];
+    await publish();
+    expect(await settle()).toEqual({ latest: "BUILDING", players: "BUILDING" });
+    h.builds = ["FAILED"]; // never worked: nothing to play
+    expect(await settle()).toEqual({ latest: "FAILED", players: "FAILED" });
+    h.builds = ["FAILED", "SUCCESS"];
+    expect(await settle()).toEqual({ latest: "LIVE", players: "LIVE" });
+    h.builds.push(null);
+    await publish();
+    expect(await settle()).toEqual({ latest: "BUILDING", players: "LIVE" });
+    h.builds = ["FAILED", "SUCCESS", "FAILED"];
+    expect(await settle()).toEqual({ latest: "FAILED", players: "LIVE" });
+    vi.unstubAllGlobals();
   });
 
   it("rejects publishing a slug already owned by a DIFFERENT user", async () => {

@@ -9,6 +9,7 @@ import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { enqueueBuild } from "./queue";
 import { newMedia } from "./media";
+import { hasPlayableBuild, statusWhileBuilding } from "./playable";
 import {
   parseRepoUrl,
   cloneUrl,
@@ -137,7 +138,7 @@ export async function publishGame(input: PublishInput): Promise<PublishResult> {
     branch,
     ownerId: input.ownerUserId,
     tier: tier,
-    status: "BUILDING" as const,
+    status: await statusWhileBuilding(slug, branch),
     // snapshot is JSON-serializable by construction (manifestSnapshot); cast to
     // Prisma's Json input type.
     manifest: snapshot as unknown as Prisma.InputJsonValue,
@@ -178,9 +179,9 @@ export interface GameBuildStatus {
 }
 
 /**
- * Reconcile a Game's status from its latest Build row and persist the transition.
- * THE VALIDATOR IS THE GATE: the Game flips to LIVE only on Build SUCCESS, and to
- * FAILED (with the worker's verbatim logs) on Build FAILED. No manual override.
+ * Report how a Game's latest build went, and persist what follows from it. THE VALIDATOR IS THE GATE:
+ * a Game becomes LIVE only on a Build SUCCESS. A later FAILED build is reported with the worker's
+ * verbatim logs, and leaves the version that last succeeded playable. No manual override.
  */
 export async function refreshGameStatus(gameId: string): Promise<GameBuildStatus> {
   const game = await prisma.game.findUnique({ where: { id: gameId } });
@@ -204,8 +205,10 @@ export async function refreshGameStatus(gameId: string): Promise<GameBuildStatus
 
   const next = build.status === "SUCCESS" ? "LIVE" : "FAILED";
   const media = next === "LIVE" ? await newMedia(game, build) : undefined;
-  if (game.status !== next || media) {
-    await prisma.game.update({ where: { id: gameId }, data: { status: next, ...(media && { media }) } });
+  // What we return is how the latest build went. What we store is whether the game can be played.
+  const status = next === "FAILED" && (await hasPlayableBuild(game.slug, game.branch)) ? "LIVE" : next;
+  if (game.status !== status || media) {
+    await prisma.game.update({ where: { id: gameId }, data: { status, ...(media && { media }) } });
   }
   return {
     state: next,

@@ -290,7 +290,7 @@ export async function commitRemix(
     commit: commit.commit ?? null,
     gameSlug: game.slug,
   });
-  await prisma.game.update({ where: { id: game.id }, data: { lastJobId: jobId, status: "BUILDING" } });
+  await prisma.game.update({ where: { id: game.id }, data: { lastJobId: jobId } });
 
   return {
     ok: true,

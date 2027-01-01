@@ -120,6 +120,7 @@ const commands = {
     fs.mkdirSync(path.dirname(PROMPT), { recursive: true });
     fs.rmSync(PROMPT, { force: true });
     fs.rmSync(REPORT, { force: true });
+    fs.rmSync(path.join(folder, "handoff", "screens"), { recursive: true, force: true });
     fs.writeFileSync(PROMPT, prompt, { mode: 0o444 });
     console.log(`Current task: ${taskOf(prompt)}`);
   },

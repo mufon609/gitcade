@@ -67,11 +67,17 @@ export interface TagList {
   tags: { tag: string; count: number }[];
 }
 
+/** LIVE: it can be played. BUILDING: its first build is running. FAILED: it has never built. */
 export type BuildState = "LIVE" | "BUILDING" | "FAILED";
+
+/** For a LIVE game: a newer version is building, or failed to. Players keep the last one that worked. */
+export type GameUpdate = "BUILDING" | "FAILED" | null;
 
 export interface Branch {
   name: string;
+  /** How its latest build went. */
   state: BuildState | "UNBUILT";
+  /** True once it has built, even while a newer build runs or after one failed. */
   playable: boolean;
   /** The branch the game is published from. */
   primary: boolean;
@@ -79,14 +85,14 @@ export interface Branch {
 
 export interface GameDetail extends GameCard {
   state: BuildState;
+  /** Only told to the owner. */
+  update: GameUpdate;
   version: string;
   license: { code: string; assets: string };
   repoUrl: string;
   branch: string;
   branches: Branch[];
   controls: { input: string; action: string }[];
-  /** True when the no-code remix editor works for it (games on our own engine). */
-  canEditParts: boolean;
   viewer: { signedIn: boolean; isOwner: boolean };
 }
 
@@ -134,12 +140,17 @@ export interface Me {
     login: string;
     avatarUrl: string | null;
     /** Newest first, including games still building or failed. */
-    games: (GameCard & { state: BuildState })[];
+    games: OwnGame[];
   };
+}
+export interface OwnGame extends GameCard {
+  state: BuildState;
+  update: GameUpdate;
 }
 
 /** GET /api/games/:slug/build-status */
 export interface BuildStatus {
+  /** How the latest build is going, whatever players are being served meanwhile. */
   state: BuildState;
   /** Where a running or failed build is, in the worker's words. */
   stage: string | null;

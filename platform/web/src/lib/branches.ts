@@ -4,6 +4,7 @@
 // with a link to their logs. We also surface repo branches that have never been
 // built so the owner can kick off a build (enqueue, never build).
 import { prisma } from "./prisma";
+import { hasPlayableBuild } from "./playable";
 import { parseRepoUrl, listBranches } from "./github";
 
 export type BranchBuildState = "LIVE" | "BUILDING" | "FAILED" | "UNBUILT";
@@ -13,7 +14,7 @@ export interface BranchEntry {
   state: BranchBuildState;
   /** Commit last built for this branch (if any). */
   commit?: string | null;
-  /** True when an artifact exists and is servable (state === LIVE). */
+  /** True once it has built, even while a newer build runs or after one failed. */
   playable: boolean;
   /** Whether this is the game's primary tracked branch. */
   primary: boolean;
@@ -64,7 +65,8 @@ export async function listGameBranches(
   const entries: BranchEntry[] = [];
   for (const name of names) {
     const { state, commit } = await branchState(game.slug, name);
-    entries.push({ name, state, commit, playable: state === "LIVE", primary: name === game.branch });
+    const playable = state === "LIVE" || (state !== "UNBUILT" && (await hasPlayableBuild(game.slug, name)));
+    entries.push({ name, state, commit, playable, primary: name === game.branch });
   }
   // Primary first, then playable, then alphabetical.
   entries.sort(

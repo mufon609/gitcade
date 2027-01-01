@@ -59,6 +59,7 @@ vi.mock("@/lib/prisma", () => ({
       }),
     },
     part: { findMany: vi.fn(async () => h.parts) },
+    build: { count: vi.fn(async () => 0) },
   },
 }));
 

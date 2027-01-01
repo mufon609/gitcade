@@ -3,7 +3,7 @@
   import Copy from '@lucide/svelte/icons/copy';
   import Modal from '#lib/Modal.svelte';
 
-  let { name }: { name: string } = $props();
+  let { name, subject = 'game' }: { name: string; subject?: 'game' | 'comparison' } = $props();
   let modal: Modal;
   let field: HTMLInputElement;
   let url = $state('');
@@ -29,17 +29,17 @@
       note = 'Link copied';
     } catch {
       field.select();
-      note = 'Copy the selected link to share this game.';
+      note = 'Copy the selected link to share this ' + subject + '.';
     }
   }
 </script>
 
-<button class="icon" aria-label="Share game" title="Share game" onclick={share}>
+<button class="icon" aria-label={'Share ' + subject} title={'Share ' + subject} onclick={share}>
   <Share2 size={19} />
 </button>
-<Modal bind:this={modal} title="Share game">
+<Modal bind:this={modal} title={'Share ' + subject}>
   <p>{name}</p>
-  <input bind:this={field} aria-label="Game link" readonly value={url} onfocus={() => field.select()} />
+  <input bind:this={field} aria-label={'Link to ' + subject} readonly value={url} onfocus={() => field.select()} />
   <button class="button primary" onclick={copy}><Copy size={17} />Copy link</button>
   <p role="status">{note}</p>
 </Modal>

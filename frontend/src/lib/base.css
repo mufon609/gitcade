@@ -86,3 +86,14 @@ main { overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
 }
+.workspace { padding-block: clamp(28px, 4vw, 64px) 64px; }
+.lede { color: #bebdcc; margin-top: 10px; font-size: clamp(14px, 1.3vw, 17px); text-wrap: pretty; }
+.field {
+  display: flex; align-items: center; gap: 11px; min-height: 48px;
+  padding-inline: 14px; background: #101017; border: 1px solid #484556;
+  border-radius: 11px; color: var(--muted);
+}
+.field:focus-within { border-color: var(--green); box-shadow: 0 0 0 2px #baff5424; }
+.field input { width: 100%; min-width: 0; height: 46px; color: var(--ink); font-size: 14px; font-weight: 450; outline: none; }
+.field input::placeholder { color: #9c9aae; }
+@media (max-width: 760px) { .field input { font-size: 16px; } }

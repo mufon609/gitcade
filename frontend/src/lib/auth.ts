@@ -1,5 +1,7 @@
 import { request } from './api';
 
+export const pendingRemix = 'pending-remix';
+
 export async function authenticate(action: 'signin' | 'signout', callbackUrl = location.href) {
   const { csrfToken } = await request<{ csrfToken: string }>('/api/auth/csrf');
   const form = document.createElement('form');

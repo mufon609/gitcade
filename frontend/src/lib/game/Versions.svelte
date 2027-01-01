@@ -7,7 +7,7 @@
   let { game, branch, choose }: {
     game: GameDetail;
     branch: string;
-    choose: (name: string) => void;
+    choose: (name: string, replace?: boolean) => void;
   } = $props();
   let branches = $derived(game.branches);
   let versions = $derived(branches.filter(item => item.playable));
@@ -29,7 +29,7 @@
   });
 
   $effect(() => {
-    if (branch !== game.branch && !versions.some(item => item.name === branch)) choose(game.branch);
+    if (branch !== game.branch && !versions.some(item => item.name === branch)) choose(game.branch, true);
   });
 </script>
 

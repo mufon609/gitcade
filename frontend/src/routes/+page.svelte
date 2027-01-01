@@ -12,9 +12,10 @@
   import X from '@lucide/svelte/icons/x';
   import type { GameKind, GameSort } from '$contracts/api';
   import { catalogPath, kinds, pageSize, sorts } from '#lib/catalog.ts';
-  import { count, gamePath, product } from '#lib/site.ts';
+  import { count, gamePath } from '#lib/site.ts';
   import { watchPreferences } from '#lib/home/preview.ts';
   import Hero from '#lib/home/Hero.svelte';
+  import Metadata from '#lib/Metadata.svelte';
   import Card from '#lib/home/Card.svelte';
   import type { PageProps } from './$types';
 
@@ -39,10 +40,8 @@
   }
 </script>
 
-<svelte:head>
-  <title>{choices.q || 'Play and remix games'} · {product}</title>
-  <meta name="description" content="Play free open-source browser games made with AI. Remix a game and make your own version." />
-</svelte:head>
+<Metadata title={choices.q || 'Play and remix games'}
+  description="Play free open-source browser games made with AI. Remix a game and make your own version." />
 
 <div class="wrap catalog">
   {#if choices.q}

@@ -1,4 +1,10 @@
 <script lang="ts">
+  import { page } from '$app/state';
+  import { goto } from '$app/navigation';
+  import { resolve } from '$app/paths';
+  import GitCompare from '@lucide/svelte/icons/git-compare';
+  import { gamePath, gameRatio } from '#lib/site.ts';
+  import { comparePath } from '#lib/compare/choices.ts';
   import type { GameDetail } from '$contracts/api';
   import Versions from './Versions.svelte';
   import About from './About.svelte';
@@ -11,30 +17,38 @@
 
   let { game }: { game: GameDetail } = $props();
   let live = $derived(game.state === 'LIVE');
-  let selected = $state('');
-  let branch = $derived(selected || game.branch);
+  let branch = $derived(page.url.searchParams.get('branch') || game.branch);
   let canRemix = $derived(live && !game.viewer.isOwner);
-  let dimensions = $derived(game.shape && game.shape !== 'any' ? game.shape : game.media.cover);
-  let ratio = $derived(dimensions ? dimensions.width / dimensions.height : 4 / 3);
+  let comparison = $derived(comparePath({ slug: game.slug, branch }, game.remixOf ?? undefined));
+
+  function choose(name: string, replace = false) {
+    goto(resolve(gamePath(game.slug, name === game.branch ? undefined : name)), { reset: false, replace });
+  }
 </script>
 
-<div class={['game', { fixed: live && game.shape !== 'any' }]} style:--ratio={ratio}>
+<div class={['game', { fixed: live && game.shape !== 'any' }]} style:--ratio={gameRatio(game)}>
   <div class="play-area">
     {#if live}
       <Stage {game} {branch} />
-      <Versions {game} {branch} choose={name => selected = name} />
+      <Versions {game} {branch} {choose} />
     {:else}
       <Build {game} />
     {/if}
   </div>
   <div class="notes">
-    <div class={{ summary: !canRemix }}>
-      <div><Credits {game} /></div>
-      <div class="actions">
-        {#if canRemix}<Remix {game} />{/if}
-        <Share name={game.name} />
-      </div>
+    <Credits {game} />
+    <div class="actions">
+      {#if canRemix}<Remix {game} />{/if}
+      {#if !canRemix}
+        <a class="button" href={resolve(comparison)}><GitCompare size={18} />Compare versions</a>
+      {/if}
+      <Share name={game.name} />
     </div>
+    {#if canRemix}
+      <a class="compare" href={resolve(comparison)}>
+        <GitCompare size={17} />{game.remixOf ? 'Compare with original' : 'Compare versions'}
+      </a>
+    {/if}
     {#if live && game.viewer.isOwner}<Build {game} />{/if}
     <About {game} />
   </div>
@@ -58,9 +72,9 @@
   }
   .fixed { max-width: calc(max(250px, var(--available) * var(--ratio)) + var(--gap) + var(--sidebar)); }
   .notes { grid-row: 1 / 3; grid-column: 2; }
-  .notes > .summary { margin-bottom: 20px; }
-  .summary { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
-  .summary .actions { margin: 0; }
+  .compare { display: inline-flex; gap: 8px; align-items: center; margin: 0 0 18px; font-size: 14px; font-weight: 580; }
+  .compare :global(svg), .compare:hover { color: var(--green); }
+  .actions a { flex: 1; }
   .actions { display: flex; gap: 11px; margin: 22px 0; min-height: 48px; }
   @media (min-width: 1600px) {
     .notes { padding-top: 8px; }

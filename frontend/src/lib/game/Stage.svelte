@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount, tick } from 'svelte';
-  import { innerHeight, innerWidth } from 'svelte/reactivity/window';
   import { page } from '$app/state';
   import { goto } from '$app/navigation';
+  import Keyboard from '@lucide/svelte/icons/keyboard';
   import Play from '@lucide/svelte/icons/play';
   import RotateCcw from '@lucide/svelte/icons/rotate-ccw';
   import Square from '@lucide/svelte/icons/square';
@@ -16,14 +16,8 @@
   import { isolateView, loadPlayer } from './player';
   import Controls from './Controls.svelte';
 
-  let { game, branch }: { game: GameDetail; branch: string } = $props();
+  let { game, branch, side }: { game: GameDetail; branch: string; side?: string } = $props();
   let view: HTMLElement;
-  let frameWidth = $state(0);
-  // Fixed Phaser canvases can be drawn at native dimensions even in smaller windows.
-  let native = $derived(game.engine === 'phaser' && game.shape && game.shape !== 'any' ? game.shape : null);
-  let nativeZoom = $derived(native && innerWidth.current && innerHeight.current
-    ? Math.min(innerWidth.current / native.width, innerHeight.current / native.height)
-    : undefined);
   let playButton = $state<HTMLButtonElement>();
   let player = $state<GamePlayerElement>();
   let status = $state<'cover' | 'loading' | 'running' | 'failed'>('cover');
@@ -36,7 +30,7 @@
   let sizeLabel = $derived(expanded ? 'Return to page' : 'Larger view');
 
   onMount(() => {
-    if (page.state.play === game.slug) {
+    if (!side && page.state.play === game.slug) {
       goto('', { shallow: true, replace: true, state: {} });
       start();
     }
@@ -56,16 +50,16 @@
   }
 
   function stop() {
-    status = 'cover';
     full = false;
+    status = 'cover';
     fullscreenError = false;
     tick().then(() => playButton?.focus());
   }
 
   function fail(reason: string) {
     if (!active) return;
-    status = 'failed';
     full = false;
+    status = 'failed';
     failure = reason;
     tick().then(() => playButton?.focus());
   }
@@ -87,18 +81,15 @@
 </script>
 
 <svelte:window onkeydown={escape} />
-<section class={['station', { expanded, active, full, unknown: !game.shape, flexible: game.shape === 'any' }]} bind:this={view} aria-label="Game player">
-  <div class="frame" bind:clientWidth={frameWidth}
-    style:--native-scale={native && frameWidth ? native.width / frameWidth : undefined}>
-    {#if status !== 'running'}
+<section class={['station', { expanded, active, full, paired: !!side, unknown: !game.shape, flexible: game.shape === 'any' }]} bind:this={view} aria-label={side ? side + ' player, ' + game.name : 'Game player'}>
+  <div class="frame">
+    {#if status === 'cover' || (status === 'loading' && game.media.cover)}
       <div class="poster">
-        <Cover {game} eager />
+        <Cover {game} eager poster />
       </div>
     {/if}
     {#if loaded && active}
       <game-player bind:this={player} slug={game.slug} {branch}
-        style:--native-zoom={nativeZoom}
-        style:--canvas-center={native ? native.height / 2 + 'px' : undefined}
         onfullscreen={event => full = event.detail.on}
         onready={() => status = 'running'} onfailed={event => fail(event.detail.message)}></game-player>
     {/if}
@@ -121,6 +112,13 @@
   </div>
   <div class="toolbar">
     <Controls {active} controls={game.controls} />
+    {#if side && status === 'running'}
+      <div class="keys" role="status">
+        <Keyboard size={17} />
+        <span class="focused"><span class="sr">{side} has the </span>Keyboard</span>
+        <span class="idle">Focus to play</span>
+      </div>
+    {/if}
     <div class="spacer"></div>
     {#if status === 'running'}
       <button class="button plain" title="Restart" aria-label="Restart" onclick={() => player?.restart()}>
@@ -158,6 +156,18 @@
     min-width: 0;
     container-type: inline-size;
   }
+  .paired:not(.expanded) {
+    display: grid; grid-template-rows: var(--height) var(--bar); align-items: center;
+    background: #090911;
+  }
+  .paired .toolbar { background: var(--plate); }
+  .paired .toolbar button { padding-inline: 7px; }
+  .paired.active .toolbar button span, .paired .divider { display: none; }
+  .paired:has(game-player:focus-within) { box-shadow: 0 0 0 2px var(--tone); }
+  .keys { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .keys .focused, .paired:has(game-player:focus-within) .idle { display: none; }
+  .paired:has(game-player:focus-within) .focused { display: inline; }
+  .paired:has(game-player:focus-within) .keys { color: var(--tone); }
   .frame {
     position: relative;
     background: #080810;
@@ -171,26 +181,21 @@
   .poster { object-fit: contain; }
   game-player { display: block; }
 
-  /* Give small game menus enough layout space, keeping their on-screen bounds unchanged. */
-  @container (height < 280px) {
-    .station:not(.full) game-player { --scale: 1.6; }
-  }
-  @container (width < 260px) or (height < 188px) {
-    .station:not(.full) game-player { --scale: 2; }
+  /* Small boxes can clip HTML start menus even when the game canvas fits. */
+  @container (height < 300px) {
+    game-player { --scale: 1.8; }
   }
   @container (width < 490px) {
-    .unknown:not(.full) game-player { --scale: 1.8; }
+    .unknown game-player { --scale: 1.8; }
+  }
+  @container (height < 210px) or (width < 280px) {
+    game-player { --scale: 2.2; }
   }
   .station:not(.full) game-player:not(:fullscreen) {
-    width: calc(100% * var(--native-scale, var(--scale, 1)));
-    height: calc(100% * var(--native-scale, var(--scale, 1)));
+    width: calc(100% * var(--scale, 1));
+    height: calc(100% * var(--scale, 1));
     transform-origin: top left;
-    transform: scale(calc(1 / var(--native-scale, var(--scale, 1))));
-  }
-  /* The fullscreen box is viewport-sized by the browser. Scale its content instead. */
-  game-player:fullscreen {
-    zoom: var(--native-zoom, 1);
-    translate: 0 calc(50% - var(--canvas-center, 50%));
+    transform: scale(calc(1 / var(--scale, 1)));
   }
   .overlay {
     background: linear-gradient(#09081925,#09081955);
@@ -231,6 +236,10 @@
     .button.start { font-size: 16px; min-height: 48px; padding: 0 21px; border-radius: 12px; }
     .active .toolbar span, .divider { display: none; }
   }
+  @container (max-width: 350px) {
+    .keys { font-size: 11px; }
+    .keys :global(svg), .idle { display: none; }
+  }
   @container (max-width: 286px) {
     .toolbar span { display: none; }
     .button.start { font-size: 14px; min-height: 42px; padding: 0 12px; }
@@ -240,6 +249,7 @@
     .expanded .toolbar { height: 100%; width: var(--bar); flex-direction: column; padding: 6px 0; }
     .toolbar span, .divider { display: none; }
     .toolbar button { padding-inline: 0; }
+    .expanded .keys { display: none; }
     .expanded .frame { max-width: calc(100% - var(--bar)); }
   }
 </style>

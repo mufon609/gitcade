@@ -6,13 +6,14 @@ export const handle: Handle = async ({ event, resolve }) => {
   const { request, url } = event;
   if (!url.pathname.startsWith('/api/') && url.pathname !== '/player.js') {
     // The local game host permits localhost as a frame ancestor and OAuth callback.
-    if (url.host === '127.0.0.1:3100' && request.headers.get('sec-fetch-dest') === 'document') {
+    const local = !env.ORIGIN || env.ORIGIN === 'http://localhost:3100';
+    if (local && request.headers.get('host') === '127.0.0.1:3100' && request.headers.get('sec-fetch-dest') === 'document') {
       return Response.redirect('http://localhost:3100' + url.pathname + url.search, 307);
     }
     return resolve(event);
   }
 
-  const origin = new URL(env.BACKEND_URL || 'http://localhost:3012').origin;
+  const origin = new URL(env.BACKEND_URL || 'http://localhost:3032').origin;
   const headers = new Headers(request.headers);
   for (const name of ['host', 'connection', 'transfer-encoding', 'content-length']) {
     headers.delete(name);

@@ -33,7 +33,7 @@
 
 <article>
   <div class={['preview', { portrait }]} {@attach reveal}>
-    {#if initial || near}<Cover {game} />{/if}
+    {#if initial || near || !game.media.cover}<Cover {game} />{/if}
     {#if animate && (initial || near) && clip}
       {#key clip}
         <video {@attach preview(clip)} preload="none" muted loop playsinline aria-hidden="true"
@@ -50,8 +50,7 @@
     <Play size={18} fill="currentColor" />
   </button>
   <div class="info">
-    <span>{authorNames(game.authors)}</span>
-    <span>{count(game.plays, 'play')}</span>
+    {authorNames(game.authors)} <span>{count(game.plays, 'play')}</span>
   </div>
   {#if game.remixOf}
     <div class="parent">From <a href={resolve(gamePath(game.remixOf.slug))}>{game.remixOf.name}</a></div>
@@ -99,9 +98,13 @@
   article:has(h2 a:hover) h2 { color: var(--green); }
   button:hover, button:focus-visible { background: var(--green); color: #101019; transform: scale(1.08); }
   .info, .parent { font-size: 13px; color: var(--muted); margin-top: 5px; }
-  .info { display: flex; align-items: baseline; gap: 8px; }
-  .info span + span { display: flex; align-items: center; white-space: nowrap; gap: 8px; }
-  .info span + span::before { content: ''; width: 3px; height: 3px; border-radius: 50%; background: #767687; }
+  /* A wrapped count puts the separator outside the visible line. */
+  .info { display: flex; flex-wrap: wrap; column-gap: 16px; overflow: hidden; }
+  .info span { white-space: nowrap; position: relative; }
+  .info span::before {
+    content: ''; position: absolute; left: -10px; top: calc(50% - 1px);
+    width: 3px; height: 3px; background: currentColor; border-radius: 50%;
+  }
   .parent { margin-top: 2px; }
   .parent a { position: relative; color: #d4cfe4; }
   .parent a:hover { text-decoration: underline; }
@@ -109,7 +112,6 @@
     .preview { border-radius: 11px; }
     button { right: 6px; width: 36px; height: 36px; top: calc(62.5cqw - 42px); }
     .badge { font-size: 10px; padding: 4px 6px; top: 6px; left: 6px; }
-    .info { flex-wrap: wrap; gap: 4px; }
     .info, .parent { font-size: 12px; }
     h2 { margin-top: 9px; font-size: 15px; }
   }

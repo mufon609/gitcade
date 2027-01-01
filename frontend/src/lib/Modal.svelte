@@ -2,7 +2,7 @@
   import type { Snippet } from 'svelte';
   import X from '@lucide/svelte/icons/x';
 
-  let { title, children }: { title: string; children: Snippet } = $props();
+  let { title, children, onclose }: { title: string; children: Snippet; onclose?: () => void } = $props();
   let dialog: HTMLDialogElement;
 
   export function open() {
@@ -14,7 +14,7 @@
   }
 </script>
 
-<dialog bind:this={dialog} aria-label={title} closedby="any">
+<dialog bind:this={dialog} {onclose} aria-label={title} closedby="any">
   <div class="heading">
     <h2>{title}</h2>
     <button class="icon plain" aria-label="Close" onclick={close}><X size={20} /></button>

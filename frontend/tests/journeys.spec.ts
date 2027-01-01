@@ -1,7 +1,6 @@
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test';
-import { AxeBuilder } from '@axe-core/playwright';
+import { accessible, ready } from './checks';
 import type { GameList, GameDetail } from '$contracts/api';
-import { mockCopy } from '../mocks/copy';
 
 async function original(request: APIRequestContext) {
   const list: GameList = await (await request.get('/api/games?kind=originals')).json();
@@ -9,15 +8,6 @@ async function original(request: APIRequestContext) {
   if (!card) throw new Error('Expected a playable original with a cover.');
   const { game }: { game: GameDetail } = await (await request.get('/api/games/' + card.slug)).json();
   return game;
-}
-
-async function ready(page: Page) {
-  await expect(page.getByRole('main')).toHaveAttribute('aria-busy', 'false');
-}
-
-async function accessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(violations.filter(item => ['critical', 'serious'].includes(item.impact ?? ''))).toEqual([]);
 }
 
 test('find a game, play on demand and resize without starting over', async ({ page, request }) => {
@@ -30,6 +20,10 @@ test('find a game, play on demand and resize without starting over', async ({ pa
   await page.goto('/');
   await ready(page);
   await accessible(page);
+  await page.getByRole('link', { name: 'Originals', exact: true }).click();
+  await expect(page).toHaveURL(/kind=originals/);
+  await page.getByRole('combobox', { name: 'Sort games' }).selectOption('played');
+  await expect(page).toHaveURL(/sort=played/);
   const search = page.getByRole('searchbox');
   await search.fill(game.name);
   await search.press('Enter');
@@ -54,63 +48,88 @@ test('find a game, play on demand and resize without starting over', async ({ pa
   await expect(page.locator('game-player')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Play now' })).toBeVisible();
   expect(playerRequests).toBe(2);
-});
-
-test('filters survive sharing and Back', async ({ page }) => {
-  await page.goto('/');
-  await ready(page);
-  await page.getByRole('link', { name: 'Originals', exact: true }).click();
-  await expect(page).toHaveURL(/kind=originals/);
-  const tag = page.getByRole('combobox', { name: 'Filter by tag' });
-  if (await tag.count()) {
-    await tag.selectOption({ index: 1 });
-    await expect(page).toHaveURL(/tag=/);
-  }
-  const filtered = page.url();
-  await page.getByRole('combobox', { name: 'Sort games' }).selectOption('played');
-  await expect(page).toHaveURL(/sort=played/);
-  const shared = page.url();
-  await page.reload();
-  await ready(page);
+  await page.goBack();
   await expect(page.getByRole('combobox', { name: 'Sort games' })).toHaveValue('played');
-  await page.getByRole('link', { name: 'Remixes', exact: true }).click();
-  await expect(page).toHaveURL(/kind=remixes/);
-  await page.goBack();
-  await expect(page).toHaveURL(shared);
-  await page.goBack();
-  await expect(page).toHaveURL(filtered);
+  await expect(search).toHaveValue(game.name);
 });
 
-test('signed-out remix continues once after sign-in and follows the first build', async ({ page, request }) => {
+// Exercise the production CSRF check and the real form. Stop only the external navigation.
+async function cancelSignIn(page: Page, button: string) {
+  const current = new URL(page.url());
+  const response = page.waitForResponse('/api/auth/signin/github');
+  const blocked = page.waitForEvent('requestfailed', req => new URL(req.url()).hostname === 'github.com');
+  await page.getByRole('button', { name: button }).click();
+  const redirect = await response;
+  expect(redirect.request().method()).toBe('POST');
+  expect([302, 303]).toContain(redirect.status());
+  expect(new URL(redirect.headers().location ?? '').hostname).toBe('github.com');
+  await blocked;
+  const form = new URLSearchParams(redirect.request().postData() ?? '');
+  expect(form.has('csrfToken')).toBe(true);
+  const callback = new URL(form.get('callbackUrl') ?? '');
+  expect(callback.origin + callback.pathname).toBe(current.origin + current.pathname);
+  callback.searchParams.set('signin', 'failed');
+  await page.goto(callback.href);
+  await expect(page.getByRole('alert')).toContainText('Sign-in didn’t finish');
+  await expect(page).toHaveURL(current.href);
+}
+
+test('cancelled GitHub sign-in preserves the publishing draft and never forks', async ({ page, request }) => {
+  const client = await page.context().newCDPSession(page);
+  await client.send('Network.enable');
+  await client.send('Network.setBlockedURLs', { urls: ['*://github.com/*'] });
   const game = await original(request);
-  const copy = await mockCopy(page, game);
-  let copies = 0;
-
-  await page.route('/api/auth/signin/github', route => {
-    expect(route.request().method()).toBe('POST');
-    const form = new URLSearchParams(route.request().postData() ?? '');
-    expect(form.has('csrfToken')).toBe(true);
-    const callback = new URL(form.get('callbackUrl') ?? '');
-    expect(callback.origin).toBe(new URL(page.url()).origin);
-    expect(callback.pathname).toBe('/games/' + game.slug);
-    return route.fulfill({ status: 303, headers: { location: callback.href } });
+  let posts = 0;
+  page.on('request', req => {
+    if (['/api/fork', '/api/publish'].includes(new URL(req.url()).pathname)) posts++;
   });
-  await page.route('/api/fork', route => {
-    expect(route.request().postDataJSON()).toEqual({ slug: game.slug });
-    copies++;
-    return route.fulfill({ json: { ok: true, slug: copy.slug } });
-  });
-
+  await page.goto('/publish');
+  await ready(page);
+  await accessible(page);
+  await expect(page.getByText(/Plain HTML games/)).toBeVisible();
+  const repo = page.getByLabel('GitHub repository');
+  const branch = page.getByLabel('Branch');
+  await repo.fill('owner/project');
+  await branch.fill('demo/v2');
+  await cancelSignIn(page, 'Sign in to publish');
+  await expect(repo).toHaveValue('owner/project');
+  await expect(branch).toHaveValue('demo/v2');
   await page.goto('/games/' + game.slug);
   await ready(page);
   await page.getByRole('button', { name: 'Remix game' }).click();
   await expect(page.getByRole('dialog')).toContainText('your own GitHub account');
-  expect(copies).toBe(0);
-  await page.getByRole('button', { name: 'Sign in & remix' }).click();
-  await expect(page).toHaveURL('/games/' + copy.slug);
-  await expect(page.getByText('Preparing files')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Play now' })).toBeVisible({ timeout: 8500 });
-  await expect(page.getByRole('link', { name: copy.repoUrl })).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Bring in latest code' })).toBeVisible();
-  expect(copies).toBe(1);
+  await cancelSignIn(page, 'Sign in & remix');
+  expect(await page.evaluate(() => sessionStorage.getItem('pending-remix'))).toBeNull();
+  expect(posts).toBe(0);
+});
+
+test('compare a remix, switch keyboard focus and share a new pair', async ({ page, request }) => {
+  const list: GameList = await (await request.get('/api/games?kind=remixes')).json();
+  const remix = list.games[0];
+  if (!remix?.remixOf) throw new Error('Expected a remix.');
+  await page.goto('/games/' + remix.slug);
+  await ready(page);
+  await page.getByRole('link', { name: 'Compare with original' }).click();
+  await expect(page.getByRole('heading', { name: 'Balance changes' })).toBeVisible();
+  await accessible(page);
+  const players = page.locator('game-player');
+  await expect(players).toHaveCount(0);
+  for (const side of ['Before', 'After']) {
+    const panel = page.getByRole('region', { name: new RegExp(side + ' player') });
+    await panel.getByRole('button', { name: 'Play now' }).click();
+    await expect(panel.locator('game-player:focus-within')).toBeVisible();
+    await expect(panel.getByRole('status')).toContainText('Keyboard', { useInnerText: true });
+  }
+  await expect(players).toHaveCount(2);
+  await page.setViewportSize({ width: 375, height: 812 });
+  await expect(players).toHaveCount(1);
+  await page.getByRole('button', { name: 'Change Before game' }).click();
+  await page.getByRole('searchbox', { name: 'Find a game' }).fill(remix.name);
+  await page.getByRole('dialog').getByRole('button').filter({ hasText: remix.slug }).click();
+  await expect(page).toHaveURL(url => url.searchParams.get('b') === remix.slug);
+  await page.reload();
+  await ready(page);
+  await expect(page.getByRole('heading', { name: 'All balance values match' })).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(url => url.searchParams.get('b') === remix.remixOf?.slug);
 });

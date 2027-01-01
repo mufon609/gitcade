@@ -5,8 +5,8 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
-    "start": "HOST=127.0.0.1 PORT=3100 node build",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && eslint . --max-warnings 0 && playwright test"
+    "start": "ORIGIN=${ORIGIN:-http://localhost:3100} HOST=127.0.0.1 PORT=3100 node build",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && eslint . --max-warnings 0 && npm run build && playwright test && BACKEND_URL=http://localhost:3043 playwright test"
   },
   "dependencies": {
     "@fontsource-variable/sora": "^5.2.0",

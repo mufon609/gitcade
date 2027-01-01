@@ -1,0 +1,22 @@
+{
+  "extends": "$app/tsconfig",
+  "include": [
+    "src",
+    "tests",
+    "mocks",
+    "*.ts",
+    "*.js"
+  ],
+  "compilerOptions": {
+    "strict": true,
+    "skipLibCheck": false,
+    "noUncheckedIndexedAccess": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "paths": {
+      "$contracts/*": [
+        "../contracts/*"
+      ]
+    }
+  }
+}

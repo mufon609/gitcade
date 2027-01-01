@@ -23,7 +23,8 @@ const CONTENT_TYPES = {
   ".woff2": "font/woff2",
 };
 
-export function serve(dir) {
+/** Serves `dir` under `base`, as the site does: a game lives in a folder there, never at the top. */
+export function serve(dir, base = "") {
   return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       let urlPath = decodeURIComponent((req.url || "/").split("?")[0]);
@@ -33,6 +34,11 @@ export function serve(dir) {
         res.writeHead(204).end();
         return;
       }
+      if (!urlPath.startsWith(`${base}/`)) {
+        res.writeHead(404).end();
+        return;
+      }
+      urlPath = urlPath.slice(base.length);
       if (urlPath === "/" || urlPath.endsWith("/")) urlPath += "index.html";
       // Prevent path traversal; resolve within dist.
       const filePath = path.join(dir, path.normalize(urlPath).replace(/^(\.\.[/\\])+/, ""));

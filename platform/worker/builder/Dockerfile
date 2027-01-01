@@ -40,7 +40,7 @@ RUN npm install -g puppeteer-core@23.11.1
 # Stage scripts + the OPEN-tier headless checker are baked in so the worker only
 # has to `docker run <image> stage1.sh ...` — nothing is bind-mounted from the
 # (host-invisible) worker filesystem.
-COPY stage1.sh stage2.sh serve-dist.mjs headless-check.mjs capture-media.mjs /usr/local/bin/
+COPY stage1.sh stage2.sh serve-dist.mjs headless-check.mjs capture-media.mjs plain-game.mjs /usr/local/bin/
 RUN chmod +x /usr/local/bin/stage1.sh /usr/local/bin/stage2.sh
 
 # The build workspace is a NAMED Docker volume mounted here (shared between the

@@ -103,9 +103,12 @@ The repo needs, and a publisher should know this before they start:
 
   `slug` becomes the game's address: lowercase letters, numbers and dashes, and not taken. `authors` and
   `controls` may be left out. Any other field is refused.
-- **`package.json`** with a `build` script that puts the finished game, with its `index.html`, in `dist/`.
+- **The game itself**, in one of two ways. Plain HTML: an `index.html` at the root, with the files it uses, and
+  nothing else to set up. Or, if it has to be built: a `package.json` whose `build` script puts the finished game
+  in `dist/`.
 - **Everything the game uses inside it.** A game here cannot load scripts, fonts, pictures or data from other
-  sites, and its first screen must load without errors.
+  sites, and its first screen must load without errors. Its files are `./game.js`, never `/game.js`. When a build
+  fails on either, its output says which file and what to write instead.
 - Optional: its own `media/cover.png` (or `webp`, `jpg`) and `media/clip.mp4`, used instead of what we film.
 
 **Build stages:** `stage` is the worker's own word, so show what it means: `queued` waiting its turn;

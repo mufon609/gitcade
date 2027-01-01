@@ -16,12 +16,15 @@ cd /workspace/repo
 echo "==> [stage1] resolved commit: $(git rev-parse HEAD)"
 git rev-parse HEAD > /workspace/commit.txt
 
-echo "==> [stage1] npm install (pinned @gitcade/sdk + @gitcade/library from public npm)"
 # Deterministic if a lockfile exists; tolerant otherwise. Network is available
 # in this stage ONLY.
-if [ -f package-lock.json ]; then
+if [ ! -f package.json ]; then
+  echo "==> [stage1] no package.json, so nothing to install"
+elif [ -f package-lock.json ]; then
+  echo "==> [stage1] npm ci (the packages in package-lock.json, from public npm)"
   npm ci --no-audit --no-fund
 else
+  echo "==> [stage1] npm install (from public npm)"
   npm install --no-audit --no-fund
 fi
 

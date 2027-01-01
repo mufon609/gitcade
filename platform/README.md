@@ -16,8 +16,9 @@ Deployment topology (app vs. worker vs. storage) is documented in
 ## Publishing a game made with something else
 
 The `open` tier takes any game that builds to static files: Phaser, Three.js, plain JavaScript, or
-whatever an AI wrote. It needs a public repo with a `build` script that produces `dist/`, and a
-`game.json` at the root:
+whatever an AI wrote. It needs a public repo with a `game.json` at the root. If its `package.json` has a
+`build` script, that must produce `dist/`; without one, the repo's own files are the game, starting at
+`index.html`:
 
 ```json
 {
@@ -40,6 +41,7 @@ whatever an AI wrote. It needs a public repo with a `build` script that produces
 - **Saves:** `localStorage` works. The build adds a small script that keeps saves with the platform,
   separately for each game and branch. `indexedDB` and cookies do not.
 - **Network:** a game can load its own files and run WebAssembly, and can reach no other host.
+- **Addresses:** a game lives in a folder, so its files are `./game.js`, never `/game.js`.
 - **License:** state one that lets people remix the game, and keep the matching `LICENSE` file in the
   repo. A missing `license` is read as MIT today, so leaving it out gives your game away.
 - **Credit:** list everyone in `authors`, the original's makers included when the game is a remix of

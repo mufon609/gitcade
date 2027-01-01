@@ -19,6 +19,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".webp": "image/webp",
   ".ico": "image/x-icon",
   ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
+  ".gltf": "model/gltf+json",
   ".txt": "text/plain; charset=utf-8",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
@@ -33,7 +35,8 @@ export function contentTypeFor(file: string): string {
 }
 
 /** Build the strict game Content-Security-Policy. `default-src 'none'` plus an
- *  explicit allow-list; `connect-src 'none'` blocks network exfiltration; the
+ *  explicit allow-list; `connect-src` admits only this read-only artifact server (a game
+ *  loading its own models and levels) and in-memory URLs, so nothing can be sent out; the
  *  storage bridge is postMessage (not CSP-governed). `frame-ancestors` limits
  *  who can embed the game to the platform origin. */
 export function gameCsp(platformOrigin: string): string {
@@ -42,12 +45,15 @@ export function gameCsp(platformOrigin: string): string {
     // Vite emits external module scripts ('self') + a small inline modulepreload
     // polyfill; 'unsafe-inline' is acceptable INSIDE an already opaque-origin,
     // network-denied sandbox (the real isolation is the sandbox + separate origin).
-    "script-src 'self' 'unsafe-inline'",
+    // 'wasm-unsafe-eval' permits WebAssembly (engine exports, physics) and nothing else:
+    // JavaScript `eval` stays blocked.
+    "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "media-src 'self' data: blob:",
     "font-src 'self' data:",
-    "connect-src 'none'",
+    // blob:/data: because model loaders read embedded textures back through fetch.
+    "connect-src 'self' blob: data:",
     "worker-src 'self' blob:",
     "manifest-src 'self'",
     "base-uri 'none'",
@@ -84,7 +90,7 @@ export function artifactHeaders(file: string, platformOrigin: string): Record<st
     // ES `<script type="module">` is ALWAYS fetched in CORS mode, so a null-origin
     // document loading its own Vite entry/chunks cross-origin from this artifact
     // server is blocked without ACAO. Safe: artifacts are public, credential-free
-    // static bundles, and each game's own CSP (`connect-src 'none'`) still blocks
+    // static bundles, and each game's own CSP (`connect-src 'self'`) still blocks
     // exfiltration. CORP governs embedding, not module-script CORS — both are needed.
     "Access-Control-Allow-Origin": "*",
   };

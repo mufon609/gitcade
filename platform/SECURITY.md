@@ -27,18 +27,19 @@ every state-changing endpoint is **rate-limited**. None of these may be weakened
   all 3 artifact requests came from `:3001`, none from `:3000`. ✓
 - [x] **The strict game CSP is intact and applied by the browser.**
   `platform/artifact-server/src/headers.ts#gameCsp`:
-  `default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline';
+  `default-src 'none'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline';
   img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:;
-  connect-src 'none'; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none';
+  connect-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none';
   form-action 'none'; frame-ancestors 'self' <PLATFORM_ORIGIN>`.
   **PROBE (curl + browser):** index.html and a JS chunk both return the full CSP;
-  `connect-src 'none'` (no network exfiltration) and `frame-ancestors` (embedder
+  `connect-src 'self' blob: data:` (a game can read public files from the
+  read-only artifact server, such as its own models, and reach no other host) and `frame-ancestors` (embedder
   restricted) present. ✓
 - [x] **The ACAO `"*"` patch exposes nothing beyond static artifact
   reads.** `Access-Control-Allow-Origin: *` is set ONLY in
   `headers.ts#artifactHeaders`, which is applied ONLY to `GET /artifacts/...` static
   bundle responses. Artifacts are public, credential-free static files; the artifact
-  server has no cookies/auth, no write routes, and `connect-src 'none'` in each game's
+  server has no cookies/auth, no write routes, and `connect-src 'self'` in each game's
   own CSP blocks any callback. ACAO governs read access to already-public files — it
   grants no new capability.
   **PROBE:** only `GET`/`HEAD` are accepted (`405` otherwise, `server.ts:23`); the

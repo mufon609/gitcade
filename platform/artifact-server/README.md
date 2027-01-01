@@ -13,7 +13,7 @@ GET /healthz                            → ok
 Every response sets:
 - **Correct `Content-Type`** by extension (NOT trusting whatever was stored).
 - **The strict game CSP**: `default-src 'none'` + an explicit allow-list,
-  `connect-src 'none'` (no network exfiltration), `frame-ancestors 'self'
+  `connect-src 'self' blob: data:` (own files only, no other host), `frame-ancestors 'self'
   <platform>` (only the platform may embed it). The storage bridge is postMessage
   (not CSP-governed).
 - **Immutable caching** for hashed assets (`max-age=31536000, immutable`);

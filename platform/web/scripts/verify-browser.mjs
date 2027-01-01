@@ -116,7 +116,7 @@ async function main() {
   const browser = await puppeteer.launch({
     executablePath: CHROME,
     headless: "new",
-    args: ["--no-sandbox", "--disable-gpu", "--use-gl=swiftshader", "--disable-dev-shm-usage"],
+    args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
   });
   try {
     // 1 + 2: forks play; idle-clicker fork proves a real bridge round-trip.

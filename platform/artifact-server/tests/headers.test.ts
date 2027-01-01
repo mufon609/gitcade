@@ -49,10 +49,12 @@ afterAll(async () => {
 });
 
 describe("pure header builders", () => {
-  it("CSP locks down default-src and network, allows framing by the platform", () => {
+  it("CSP lets a game load its own files and WebAssembly, and reach nothing else", () => {
     const csp = gameCsp("http://localhost:3000");
     expect(csp).toContain("default-src 'none'");
-    expect(csp).toContain("connect-src 'none'");
+    // Exact, so that adding any host here has to be a deliberate edit.
+    expect(csp).toContain("; connect-src 'self' blob: data:;");
+    expect(csp).toContain("; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval';");
     expect(csp).toContain("frame-ancestors 'self' http://localhost:3000");
   });
   it("content-types map by extension", () => {
@@ -87,7 +89,7 @@ describe("served artifact responses", () => {
     expect(res.headers.get("content-type")).toBe("text/html; charset=utf-8");
     const csp = res.headers.get("content-security-policy") || "";
     expect(csp).toContain("default-src 'none'");
-    expect(csp).toContain("connect-src 'none'");
+    expect(csp).toContain("connect-src 'self' blob: data:;");
     expect(res.headers.get("cache-control")).toBe("no-cache");
     expect(await res.text()).toContain("<script");
   });

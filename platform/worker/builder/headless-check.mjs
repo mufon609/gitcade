@@ -42,6 +42,8 @@ const CONTENT_TYPES = {
   ".ico": "image/x-icon",
   ".webp": "image/webp",
   ".wasm": "application/wasm",
+  ".glb": "model/gltf-binary",
+  ".gltf": "model/gltf+json",
   ".woff": "font/woff",
   ".woff2": "font/woff2",
 };
@@ -88,8 +90,9 @@ try {
   browser = await puppeteer.launch({
     executablePath: CHROMIUM,
     headless: true,
-    // No GPU on this box (ENVIRONMENT.md) + root-in-container needs --no-sandbox.
-    args: ["--no-sandbox", "--disable-gpu", "--use-gl=swiftshader", "--disable-dev-shm-usage"],
+    // No GPU here: render WebGL in software, or every 3D game fails this check. Root in a
+    // container needs --no-sandbox.
+    args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
   });
   const page = await browser.newPage();
   page.on("console", (msg) => {

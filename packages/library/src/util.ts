@@ -58,7 +58,7 @@ export function normalize(v: Vec2): Vec2 {
  * Drive an entity toward a desired velocity, snapping instantly when no
  * acceleration is given, or easing toward it at `accel` px/sec² when one is.
  * Movement parts SET velocity and rely on the SDK `velocity` behavior (ordered
- * AFTER them) to integrate position — the same composition Pong uses.
+ * AFTER them) to integrate position — the same composition Paddlok uses.
  */
 export function applyVelocity(entity: Entity, desiredVx: number, desiredVy: number, accel: number, dt: number): void {
   if (accel <= 0) {

@@ -110,7 +110,7 @@ a bug-fix.
 stage via scene **`extends`** (the common shell — entities, systems, HUD, flow —
 authored ONCE; each level is a thin override of its own layout + a `$cfg`
 difficulty slice). Do NOT express levels as duplicated full scenes (the old
-Breakout L1/L2/L3), and do NOT push per-level *layout* into `config.json` —
+Brickpeck L1/L2/L3), and do NOT push per-level *layout* into `config.json` —
 `config.json` stays **balance-only** (the numbers the validator forces off
 `$cfg`). To tweak a SINGLE field of an inherited entity (a level's paddle width, a
 repainted HUD label, a behavior pointed at a different `$cfg` slice), use a
@@ -130,13 +130,13 @@ When in doubt about whether something is a contract: treat it as one.
 - **Test everything:** `npm test` (every workspace's Vitest suite). Run the
   suite for the package you touched, not just the root, and paste real output —
   don't claim green you didn't see.
-- **Validate a game:** `gitcade validate <dir>` (or `npm run validate:pong`,
+- **Validate a game:** `gitcade validate <dir>` (or `npm run validate:paddlok`,
   `npm run validate:proofs`). Exit 0 = publishable. This is the same gate the
   platform enforces; if a game change passes locally it'll pass on publish.
 - **Playtest a game:** `gitcade playtest <dir>` plays it headless with bots over many
   seeds and fails on what `validate` cannot see (dead controls, games that never end or
   win themselves, NaNs, runs that don't replay). Every failure prints the command that
-  replays it. A game's own bots live in its `playtest.ts` (see `examples/pong`).
+  replays it. A game's own bots live in its `playtest.ts` (see `examples/paddlok`).
 - **Run the platform:** see README.md → Quick start. Web on :3000, artifact
   server on :3001, worker consuming the Postgres queue. `platform/web` has demo
   scripts (`npm run fork-demo`, `remix-demo`, `part-upload-demo`) that exercise

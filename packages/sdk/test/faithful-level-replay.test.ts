@@ -313,7 +313,7 @@ describe("faithful replay across an rng-CONSUMING prior level (entryRngCalls, pr
 
   it("advanceRngTo NO-OPS for a campaign-path replay (already in phase → no double-advance)", () => {
     // A replay that reaches level-2 by RE-PLAYING level-1 already has the rng in phase; the fast-forward
-    // must be a no-op, not a second advance. This is what keeps a via-level-1 Echo path valid (lumen's).
+    // must be a no-op, not a second advance. This is what keeps a via-level-1 Echo path valid (duskwisp's).
     const { rec, origSnaps } = recordL2AfterBurningL1();
     const replayGame = createGame(rawBurn, { canvas: null, registry: registryBurn(), seed: rec.seed });
     replayGame.stepFrames(LEVEL1_TICKS);

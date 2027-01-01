@@ -87,7 +87,7 @@ describe("storage bridge round-trip (game ↔ parent)", () => {
     const store = memoryBridgeStore();
     const a = wireGame({ slug: "snake", branch: "main", store });
     const b = wireGame({ slug: "snake", branch: "feature", store });
-    const c = wireGame({ slug: "breakout", branch: "main", store });
+    const c = wireGame({ slug: "brickpeck", branch: "main", store });
 
     await a.storage.set("save", "A");
     await b.storage.set("save", "B");
@@ -102,7 +102,7 @@ describe("storage bridge round-trip (game ↔ parent)", () => {
   it("supports remove and clear scoped to the game", async () => {
     const store = memoryBridgeStore();
     const a = wireGame({ slug: "snake", branch: "main", store });
-    const other = wireGame({ slug: "breakout", branch: "main", store });
+    const other = wireGame({ slug: "brickpeck", branch: "main", store });
     await a.storage.set("x", 1);
     await a.storage.set("y", 2);
     await other.storage.set("z", 3);

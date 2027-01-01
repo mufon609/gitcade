@@ -18,12 +18,12 @@ every state-changing endpoint is **rate-limited**. None of these may be weakened
 - [x] **Games run in `sandbox="allow-scripts"` ONLY (opaque origin, no
   `allow-same-origin`).** `platform/web/src/components/PlayPane.tsx:136`. Both the
   single-game player and `/compare` use this one component.
-  **PROBE (Chrome-for-Testing):** `/games/snake` iframe attribute is exactly
+  **PROBE (Chrome-for-Testing):** `/games/coilmunch` iframe attribute is exactly
   `sandbox="allow-scripts"`; `allow-same-origin` absent. ✓
 - [x] **Artifacts are served ONLY from the artifact origin (`:3001`), never the
   platform origin (`:3000`).** `indexUrl` is built from `ARTIFACT_BASE_URL`
   (`src/lib/artifact-url.ts`).
-  **PROBE (browser):** iframe `src = http://localhost:3001/artifacts/snake/main/index.html`;
+  **PROBE (browser):** iframe `src = http://localhost:3001/artifacts/coilmunch/main/index.html`;
   all 3 artifact requests came from `:3001`, none from `:3000`. ✓
 - [x] **The strict game CSP is intact and applied by the browser.**
   `platform/artifact-server/src/headers.ts#gameCsp`:
@@ -87,7 +87,7 @@ every state-changing endpoint is **rate-limited**. None of these may be weakened
   The check runs **before** the auth/401 check so anonymous floods are throttled too.
   Instrumented routes (7): publish, fork, remix-commit, remix-start, part-upload,
   branch-build, play-heartbeat.
-  **PROBE (live HTTP):** `POST /api/games/snake/fork` ×13 → req 1–10 = `401`
+  **PROBE (live HTTP):** `POST /api/games/coilmunch/fork` ×13 → req 1–10 = `401`
   (limit allowed, auth gates), req 11–13 = **`429`** with `Retry-After: 58`,
   `X-RateLimit-Limit: 10`, `X-RateLimit-Remaining: 0`. A `publish` request stayed `401`
   (separate counter) — buckets are independent. ✓
@@ -229,7 +229,7 @@ cd platform/web && npm run build && npm run start               # :3000
 # 3. build-sandbox isolation (needs gitcade-builder:local)
 docker run --rm --network none gitcade-builder:local sh -c 'node -e "fetch(\"https://registry.npmjs.org/\").then(()=>process.exit(0)).catch(()=>process.exit(1))"'   # exit 1 = isolated
 # 4. rate limit
-for i in $(seq 1 13); do curl -s -o /dev/null -w "%{http_code}\n" -X POST -d '{}' localhost:3000/api/games/snake/fork; done   # 401x10 then 429
+for i in $(seq 1 13); do curl -s -o /dev/null -w "%{http_code}\n" -X POST -d '{}' localhost:3000/api/games/coilmunch/fork; done   # 401x10 then 429
 # 5. CSP/sandbox in a real browser
 node /tmp/csp-sandbox-probe.mjs snake     # (probe script; see setup/archive/DECISIONS.md)
 # 6. dependency audit

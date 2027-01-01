@@ -114,11 +114,11 @@ jobs:
       # The publish gate's own checks. `validate:games` matters most: without it the first
       # validation of a shipped game happens during publish, after npm is already live.
       - name: Validate reference game
-        run: npm run validate:pong
+        run: npm run validate:paddlok
 
       # Plays the reference game: fails if it becomes unwinnable, unplayable or non-reproducible.
       - name: Playtest reference game
-        run: npx gitcade playtest examples/pong
+        run: npx gitcade playtest examples/paddlok
 
       - name: Validate proofs
         run: npm run validate:proofs

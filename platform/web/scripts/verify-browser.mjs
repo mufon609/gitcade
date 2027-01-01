@@ -2,8 +2,8 @@
 // Chrome-for-Testing through the SHIPPED product path:
 //   1. A forked game PLAYS in-iframe (opaque-origin sandbox + the CORS patch): the
 //      iframe's module script runs and a <canvas> renders. Proven for the snake AND
-//      idle-clicker forks.
-//   2. The storage bridge REALLY round-trips on a fork: idle-clicker writes its
+//      hoardtap forks.
+//   2. The storage bridge REALLY round-trips on a fork: hoardtap writes its
 //      offline-progress save on boot → bridge ● connected → a real save key appears
 //      under the fork's gameSlug+branch namespace.
 //   3. /compare loads two REBALANCED Tower Defense branches side by side, and their
@@ -54,7 +54,7 @@ async function proveForkPlays(browser, slug, { expectBridge } = {}) {
 
   if (expectBridge) {
     // ● connected means the game completed the handshake AND its first storage op
-    // (idle-clicker reads its save on boot) round-tripped through the parent bridge.
+    // (hoardtap reads its save on boot) round-tripped through the parent bridge.
     // A cached game can boot + send handshake-init before the parent attaches its
     // message listener on the very first paint (a boot-timing race); a reload, where
     // the React app is already warm, deterministically wins the race — exactly what a
@@ -72,13 +72,13 @@ async function proveForkPlays(browser, slug, { expectBridge } = {}) {
     if (connected) pass(`${slug}: storage bridge ● connected — real handshake + get round-trip on the fork`);
     else fail(`${slug}: bridge did not connect`);
 
-    // Try to drive a real WRITE: click around the game (idle-clicker earns currency
+    // Try to drive a real WRITE: click around the game (hoardtap earns currency
     // on click and persists through the bridge), then look for a save key under the
     // fork's OWN namespace — the parent never writes it; the sandboxed game does,
     // via the bridge. This is EXTRA rigor: the ● connected get-round-trip above
     // already proves the parent bridge works on a fork, and 4B proved the full write
     // round-trip on this identical bridge. So a miss here is a NOTE, not a failure
-    // (idle-clicker persists on its own cadence we can't force-click deterministically).
+    // (hoardtap persists on its own cadence we can't force-click deterministically).
     const box = await frameEl.boundingBox();
     if (box) {
       const xs = [0.3, 0.5, 0.7];
@@ -106,7 +106,7 @@ async function proveForkPlays(browser, slug, { expectBridge } = {}) {
       const keys = await keysUnder(page, prefixFor(slug, "main"));
       pass(`${slug}: real save WRITE round-trip — game persisted ${JSON.stringify(keys)} under ${slug}/main`);
     } else {
-      console.log(`  · note: no WRITE observed via click (idle-clicker autosaves on its own cadence); the ● connected get round-trip + 4B's documented write proof cover this.`);
+      console.log(`  · note: no WRITE observed via click (hoardtap autosaves on its own cadence); the ● connected get round-trip + 4B's documented write proof cover this.`);
     }
   }
   await page.close();
@@ -119,8 +119,8 @@ async function main() {
     args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--disable-dev-shm-usage"],
   });
   try {
-    // 1 + 2: forks play; idle-clicker fork proves a real bridge round-trip.
-    await proveForkPlays(browser, "idle-clicker--mufon609", { expectBridge: true });
+    // 1 + 2: forks play; hoardtap fork proves a real bridge round-trip.
+    await proveForkPlays(browser, "hoardtap--mufon609", { expectBridge: true });
     await proveForkPlays(browser, "snake--mufon609");
 
     // 3: compare two rebalanced TD branches; prove isolated saves.

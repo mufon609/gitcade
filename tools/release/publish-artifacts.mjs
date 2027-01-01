@@ -6,7 +6,7 @@
 // upload only needs the right ContentType (exactly what the build worker does).
 //
 // Usage:
-//   node tools/release/publish-artifacts.mjs [--only=snake] [--branch=main]
+//   node tools/release/publish-artifacts.mjs [--only=coilmunch] [--branch=main]
 //                                            [--no-build] [--dry-run]
 //
 // Reads S3_* from the repo-root .env (MinIO locally; honors S3_FORCE_PATH_STYLE).

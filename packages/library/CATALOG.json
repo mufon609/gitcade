@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "library": "@gitcade/library",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "generatedFrom": "parts/",
   "parts": [
     {
@@ -2975,7 +2975,7 @@
         "breakable",
         "destructible"
       ],
-      "description": "A destructible block: health-and-death gives it HP and a 'block-broken' death event (bricks for breakout, crates for arenas). Damage it via a projectile's contact-damage.",
+      "description": "A destructible block: health-and-death gives it HP and a 'block-broken' death event (bricks for a brick breaker, crates for arenas). Damage it via a projectile's contact-damage.",
       "license": "CC-BY-4.0",
       "dependencies": [
         "health-and-death"
@@ -3376,7 +3376,7 @@
         "swarm",
         "small"
       ],
-      "description": "A small, fast, low-HP swarm bug: ai-chase + contact-damage + health-and-death. Cheap to spawn in large counts via wave-spawner for survival-arena pressure.",
+      "description": "A small, fast, low-HP swarm bug: ai-chase + contact-damage + health-and-death. Cheap to spawn in large counts via wave-spawner for swarm pressure.",
       "license": "CC-BY-4.0",
       "dependencies": [
         "ai-chase",
@@ -4227,7 +4227,7 @@
         "camera",
         "fixed"
       ],
-      "description": "Camera preset: a static viewport equal to the scene size (single-screen games — arena, breakout, puzzle). A host hint; the frozen SDK renderer draws in absolute world coords, so no runtime type is registered.",
+      "description": "Camera preset: a static viewport equal to the scene size (single-screen games — arena, brick breaker, puzzle). A host hint; the frozen SDK renderer draws in absolute world coords, so no runtime type is registered.",
       "license": "MIT",
       "dependencies": [],
       "definition": {

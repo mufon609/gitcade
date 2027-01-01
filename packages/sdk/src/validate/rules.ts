@@ -522,7 +522,7 @@ export interface LibraryCatalog {
  * Verify every `partId@version` reference resolves within the catalog of the
  * pinned `libraryVersion`. When no catalog is available, callers pass
  * `catalog = null` and any part references therefore fail loudly (you cannot pin
- * a part with no library), while part-free games (Pong) pass vacuously.
+ * a part with no library), while part-free games (Paddlok) pass vacuously.
  */
 export function checkPartRefs(
   refs: PartRef[],
@@ -961,7 +961,7 @@ function checkBehaviorOrder(behaviors: BehaviorLike[], where: string): Issue[] {
   //     (target vx/vy/velocity, default "velocity") ordered AFTER the `velocity`
   //     integrator — the integrator consumes the velocity first and the next tick's
   //     mover overwrites the scaled value, so the ramp is a visual-only no-op (the
-  //     exact survival-arena bug: enemies "got faster" in the HUD but never moved
+  //     exact swarmlast bug: enemies "got faster" in the HUD but never moved
   //     faster). Move it BEFORE `velocity`.
   const firstVelocityIdx = types.indexOf("velocity");
   if (firstVelocityIdx >= 0) {

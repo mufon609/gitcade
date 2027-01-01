@@ -5,7 +5,7 @@ import { spawnFrom, type Vec2 } from "../util.js";
 /**
  * `entity-grid` — stamp clones of one `prototype` across a STATIC layout at scene start: the
  * scene-load sibling of `wave-spawner`'s prototype idiom, for layouts that are data-shaped but were
- * being hand-unrolled (breakout's brick field was 96 stamped entity blocks across three levels —
+ * being hand-unrolled (brickpeck's brick field was 96 stamped entity blocks across three levels —
  * one shared behavior block copied 96 times, a 96-site edit per rebalance). A level's layout
  * collapses to a prototype + a grid (or an explicit positions list).
  *

@@ -1,0 +1,13 @@
+{
+  "name": "Paddlok",
+  "slug": "paddlok",
+  "description": "Two paddles, one ball: beat the CPU to 7. Built entirely from GitCade SDK primitives and JSON.",
+  "version": "0.1.0",
+  "engine": "gitcade-sdk",
+  "sdkVersion": "1.14.0",
+  "entryPoint": "src/scenes/main.json",
+  "license": { "code": "MIT", "assets": "CC-BY-4.0" },
+  "authors": [{ "name": "GitCade" }],
+  "tier": "ecosystem",
+  "libraryVersion": "1.14.0"
+}

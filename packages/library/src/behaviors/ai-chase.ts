@@ -9,7 +9,7 @@ import { toward, length, normalize, applyVelocity, lockAxis } from "../util.js";
  * `velocity` behavior AFTER this one so the chosen velocity is integrated.
  *
  * This is one of the four REUSE-PROOF parts: it powers the snake-tail threat,
- * tower-defense creeps advancing on the core, survival-arena mobs, and
+ * tower-defense creeps advancing on the core, swarmlast mobs, and
  * space-invaders descent (via `lockAxis: "y"`). No genre needed a bespoke chaser.
  *
  * Params:

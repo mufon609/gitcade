@@ -41,7 +41,7 @@ async function ensureUser(login: string, token: string): Promise<string> {
 }
 
 async function main(): Promise<void> {
-  const parentSlug = process.argv[2] || "snake";
+  const parentSlug = process.argv[2] || "coilmunch";
   const token = ghToken();
   const login = ghLogin();
   const userId = await ensureUser(login, token);

@@ -4,7 +4,7 @@ import { num, str } from "../params.js";
 /**
  * Simple AI: move toward the nearest entity tagged `targetTag` along one axis at
  * a fixed speed, holding still within a deadzone. Powers the computer paddle in
- * single-player Pong; generalizes to any "track the player/ball" pursuit.
+ * single-player Paddlok; generalizes to any "track the player/ball" pursuit.
  *
  * Params:
  *  - `targetTag`: tag of the entity to track (e.g. `"ball"`)

@@ -103,7 +103,7 @@ describe("reflect-on-hit behavior", () => {
     expect(ball.vx).toBe(0); // X untouched on a top hit
   });
 
-  it('axis:"x"/"y" remain a FIXED axis (byte-identical — Pong relies on this)', () => {
+  it('axis:"x"/"y" remain a FIXED axis (byte-identical — Paddlok relies on this)', () => {
     const world = makeWorld();
     // Same geometry as the auto side-hit, but force axis:"y" → it must STILL flip
     // Y (the legacy fixed behavior), proving "x"/"y" are unaffected by the auto path.
@@ -131,7 +131,7 @@ describe("reflect-on-hit behavior", () => {
     expect(Math.abs(ball.vx)).toBeLessThanOrEqual(100); // reflected axis still capped too
   });
 
-  it("leaves english within maxSpeed untouched (no-op clamp — Pong feel preserved)", () => {
+  it("leaves english within maxSpeed untouched (no-op clamp — Paddlok feel preserved)", () => {
     const world = makeWorld();
     const ball = new Entity({ id: "ball", x: 30, y: 35, w: 10, h: 10, layer: 0, tags: ["ball"], sprite: { kind: "none" } });
     const paddle = new Entity({ id: "pad", x: 36, y: 0, w: 10, h: 40, layer: 0, tags: ["paddle"], sprite: { kind: "none" } });

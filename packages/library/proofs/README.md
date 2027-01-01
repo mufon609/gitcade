@@ -28,8 +28,8 @@ genre seemed to want something new, an existing part was *generalized* instead:
 |---|---|---|
 | `snake-threat/` | snake-tail threat | a growing swarm chases and contact-damages the idle player to death |
 | `creep-wave/` | tower defense | creeps chase the core; static towers (just `contact-damage`) cut them down |
-| `arena-mobs/` | survival arena | scaling waves swarm a thorns player; adds the storage-backed `score` system |
-| `invaders-descent/` | space invaders | Y-locked invaders descend their column; the ship's `shoot` bullets kill them |
+| `arena-mobs/` | swarmlast | scaling waves swarm a thorns player; adds the storage-backed `score` system |
+| `invaders-descent/` | descending invaders | Y-locked invaders descend their column; the ship's `shoot` bullets kill them |
 
 ## The other proofs
 

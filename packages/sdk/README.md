@@ -134,7 +134,7 @@ schema field or additive runtime/validator behavior; a game that sets neither
   — and without a marker each silently clobbers the other. The SDK reserves only the
   shape: the runtime and validator ignore it, inheritance never propagates it (a
   merged scene is not the file the stamp describes), and the hash's serialization is
-  the generator's own contract (see lumen's `scripts/lib/scene-io.mjs`, whose writer
+  the generator's own contract (see duskwisp's `scripts/lib/scene-io.mjs`, whose writer
   refuses to overwrite a file whose hash no longer verifies unless forced).
 
 ## Run recording & replay

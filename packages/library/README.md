@@ -181,7 +181,7 @@ straight to live.
   default definitions in `parts/*.json` follow this rule (the catalog test
   enforces it).
 - **Movement parts SET velocity**; order an SDK `velocity` behavior AFTER them so
-  it integrates position (the same composition Pong uses). `move-grid-step` and
+  it integrates position (the same composition Paddlok uses). `move-grid-step` and
   the platformer floor-clamp write position directly.
 - **Stateful systems namespace their scratch** under a `stateKey` param on
   `world.state`, so multiple instances coexist.

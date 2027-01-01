@@ -6,7 +6,7 @@ workspace link). They are **not** seed content — the seven launch games live i
 
 | Example | Path | Proves |
 |---|---|---|
-| Pong | `examples/pong/` | A complete game built **only** from SDK primitives + JSON — zero custom code. Proof that the runtime model is strong enough. |
+| Paddlok | `examples/paddlok/` | A complete game built **only** from SDK primitives + JSON — zero custom code. Proof that the runtime model is strong enough. |
 
 `examples/*` is part of the root npm workspaces so these resolve `@gitcade/sdk`
 during development.

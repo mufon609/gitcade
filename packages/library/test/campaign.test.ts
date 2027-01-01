@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createCampaign } from "../src/campaign.js";
 
 /**
- * {@link createCampaign}, the PURE level-navigation policy graduated from lumen's host loop into
+ * {@link createCampaign}, the PURE level-navigation policy graduated from duskwisp's host loop into
  * the library so any campaign game reuses it. No SDK / DOM / Game — just the ordered id list + string
  * keys, so a host's first / next / isFinal / label decisions are unit-testable without a runtime.
  */

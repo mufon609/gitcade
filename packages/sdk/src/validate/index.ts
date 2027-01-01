@@ -288,7 +288,7 @@ async function runSmoke(
   scenes: Scene[],
 ): Promise<SmokeOutcome> {
   // Fast path: boot with the default registry (works for any game using only
-  // built-in/SDK behaviors — e.g. pure-JSON games like Pong). Seed the boot so the
+  // built-in/SDK behaviors — e.g. pure-JSON games like Paddlok). Seed the boot so the
   // smoke run is itself reproducible (it only asserts no-throw, so this changes no outcome).
   try {
     const game = createGame(

@@ -1,13 +1,13 @@
 # games/
 
-The seven seed games — **Snake, Helicopter, Breakout, Tower Defense, Idle Clicker,
-Survival Arena, Lumen** — that prove the standard composes.
+The seven seed games — **Coilmunch, Hoverdip, Brickpeck, Creepgate, Hoardtap,
+Swarmlast, Duskwisp** — that prove the standard composes.
 
 Each game is `@gitcade/library` parts (referenced as `partId@version`) plus its own
 `config.json` and JSON scene definitions, with a thin host `main.ts`. Four of the seven
 also ship **custom parts** — game-specific behaviors/systems registered locally, which is
-the sanctioned path when the catalog has no equivalent: helicopter (1), snake (2),
-tower-defense (3), idle-clicker (4). Breakout, survival-arena and lumen have none — lumen
+the sanctioned path when the catalog has no equivalent: hoverdip (1), coilmunch (2),
+creepgate (3), hoardtap (4). Brickpeck, swarmlast and duskwisp have none — duskwisp
 being a full scrolling platformer with zero custom parts is the strongest evidence the
 standard composes. Which of those custom parts are really *engine gaps* rather than
 game-unique mechanics is tracked in [ENGINE-ROADMAP.md](./ENGINE-ROADMAP.md).

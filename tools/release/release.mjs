@@ -104,7 +104,7 @@ function gate() {
   run("npm", ["ci"]); // canonical fresh-clone clean install (no flags; runs the prisma postinstall)
   run("npm", ["run", "build"]);
   run("npm", ["test"]);
-  run("npm", ["run", "validate:pong"]);
+  run("npm", ["run", "validate:paddlok"]);
   run("npm", ["run", "validate:proofs"]);
   // The SHIPPED games, not just the reference game + proofs. Without this the first
   // `gitcade validate` of `games/*` is the clean-clone verify inside the repos phase — which

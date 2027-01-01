@@ -9,7 +9,7 @@ import { validateGame } from "../src/validate/index.js";
 
 /**
  * UNKNOWN SETTINGS — a misspelled param throws nothing: the part falls back to its default and the
- * game ships quietly broken (`"sped"` left Pong's player unable to move and still validated).
+ * game ships quietly broken (`"sped"` left Paddlok's player unable to move and still validated).
  */
 
 const box = { sprite: { kind: "shape", shape: "rect", color: "#fff" }, size: { w: 4, h: 4 }, position: { x: 0, y: 0 } };

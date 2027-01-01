@@ -58,8 +58,8 @@ const CATALOG: MigrationCatalog = {
 };
 
 describe("gitcade migrate — the real score@2.0.0 migration, reproduced", () => {
-  it("PINNED consumer: repins and drops the now-redundant explicit value (breakout's exact diff)", () => {
-    // Verbatim from `git show d97c903~1:games/breakout/src/scenes/play-base.json`.
+  it("PINNED consumer: repins and drops the now-redundant explicit value (brickpeck's exact diff)", () => {
+    // Verbatim from `git show d97c903~1:games/brickpeck/src/scenes/play-base.json`.
     game("1.13.0", {
       id: "play",
       systems: [{ type: "score", part: "score@1.0.0", params: { scoreKey: "score", highKey: "best", persist: false } }],
@@ -345,7 +345,7 @@ describe("migration steps — the pure transform", () => {
  * not edit, byte for byte, and its spans must land exactly on the values they describe. Run against
  * every REAL authored scene in the monorepo rather than fixtures — those are the files the tool will
  * be pointed at, and they carry the whole range of hand-formatting (inlined leaf objects, nested
- * spawner prototypes, lumen's row-per-line tilemaps). Skipped outside the monorepo.
+ * spawner prototypes, duskwisp's row-per-line tilemaps). Skipped outside the monorepo.
  */
 describe("the span parser round-trips real authored scenes", () => {
   const repo = path.resolve(__dirname, "..", "..", "..");

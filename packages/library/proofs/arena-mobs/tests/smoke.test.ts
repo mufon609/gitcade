@@ -6,7 +6,7 @@ import config from "../config.json";
 import main from "../src/scenes/main.json";
 
 /**
- * Reuse proof #3 — survival-arena mobs. The four reuse parts again: scaling waves
+ * Reuse proof #3 — swarmlast mobs. The four reuse parts again: scaling waves
  * (waveSizeGrowth) of mobs ai-chase the player and trade contact-damage; mobs die
  * via health-and-death. Layers on the storage-backed `score` system to prove
  * high-score persistence flows through the SDK storage bridge (never raw browser

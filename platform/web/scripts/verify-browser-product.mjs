@@ -2,8 +2,8 @@
 // Chrome-for-Testing through the SHIPPED product path:
 //   1. /parts marketplace renders parts grouped into buckets.
 //   2. a part page shows a "used in N games" count (the back-link from "made from").
-//   3. /games/snake renders the "Made from" panel with linked catalog part chips.
-//   4. the REMIXED fork /games/snake--mufon609 PLAYS in-iframe (the swapped sprite +
+//   3. /games/coilmunch renders the "Made from" panel with linked catalog part chips.
+//   4. the REMIXED fork /games/coilmunch--mufon609 PLAYS in-iframe (the swapped sprite +
 //      movement build, opaque-origin sandbox + CORS patch): the iframe module runs
 //      and a <canvas> renders.
 import puppeteer from "puppeteer-core";
@@ -42,7 +42,7 @@ async function main() {
     else fail(`part page used-in count is ${n} (expected ≥1)`);
 
     // 3. Made-from panel on a seed game.
-    await page.goto(`${BASE}/games/snake`, { waitUntil: "networkidle2", timeout: 30000 });
+    await page.goto(`${BASE}/games/coilmunch`, { waitUntil: "networkidle2", timeout: 30000 });
     await sleep(1500);
     const madeFrom = await page.evaluate(() => {
       const h = [...document.querySelectorAll("h3")].find((e) => /made from/i.test(e.textContent ?? ""));
@@ -55,7 +55,7 @@ async function main() {
     else fail(`made-from panel missing/thin: ${JSON.stringify(madeFrom)}`);
 
     // 4. The remixed fork plays in-iframe.
-    await page.goto(`${BASE}/games/snake--mufon609`, { waitUntil: "networkidle2", timeout: 30000 });
+    await page.goto(`${BASE}/games/coilmunch--mufon609`, { waitUntil: "networkidle2", timeout: 30000 });
     await sleep(1500);
     const iframe = await page.$('iframe[sandbox="allow-scripts"]');
     if (!iframe) {

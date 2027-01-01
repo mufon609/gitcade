@@ -21,7 +21,7 @@
     "test:coverage": "npm run test:coverage --workspaces --if-present",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "npm run lint --workspaces --if-present",
-    "validate:pong": "gitcade validate examples/pong",
+    "validate:paddlok": "gitcade validate examples/paddlok",
     "validate:proofs": "for d in packages/library/proofs/*/; do gitcade validate \"$d\" || exit 1; done",
     "validate:games": "for d in games/*/; do gitcade validate \"$d\" || exit 1; done",
     "release:doctor": "node tools/release/release.mjs doctor",

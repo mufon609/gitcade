@@ -5,7 +5,7 @@
   "category": "entities",
   "tags": ["enemy", "ai", "swarm", "small"],
   "license": "CC-BY-4.0",
-  "description": "A small, fast, low-HP swarm bug: ai-chase + contact-damage + health-and-death. Cheap to spawn in large counts via wave-spawner for survival-arena pressure.",
+  "description": "A small, fast, low-HP swarm bug: ai-chase + contact-damage + health-and-death. Cheap to spawn in large counts via wave-spawner for swarm pressure.",
   "dependencies": ["ai-chase", "velocity", "contact-damage", "health-and-death"],
   "definition": {
     "type": "enemy-swarm",

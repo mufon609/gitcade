@@ -42,7 +42,7 @@ describe("planVendoredWiring", () => {
     expect(again).toEqual({ ok: true, files: [] });
   });
 
-  it("ecosystem: blocks when the smoke test does not load custom behaviors (breakout-class)", () => {
+  it("ecosystem: blocks when the smoke test does not load custom behaviors (brickpeck-class)", () => {
     const smokeNoCustom = `import { createLibraryRegistry } from "@gitcade/library";\nconst registry = createLibraryRegistry();`;
     const r = planVendoredWiring({ tier: "ecosystem", hasVendored: true, customBehaviorsIndex: STUB_INDEX, smokeTest: smokeNoCustom });
     expect(r.ok).toBe(false);

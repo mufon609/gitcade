@@ -14,13 +14,13 @@ import {
   type RawGameSources,
 } from "@gitcade/sdk";
 import { createLibraryRegistry } from "../src/registry.js";
-import { registerCustomBehaviors as registerBreakout } from "../../../games/breakout/src/custom-behaviors/index.js";
-import { registerCustomBehaviors as registerHelicopter } from "../../../games/helicopter/src/custom-behaviors/index.js";
-import { registerCustomBehaviors as registerIdleClicker } from "../../../games/idle-clicker/src/custom-behaviors/index.js";
-import { registerCustomBehaviors as registerLumen } from "../../../games/lumen/src/custom-behaviors/index.js";
-import { registerCustomBehaviors as registerSnake } from "../../../games/snake/src/custom-behaviors/index.js";
-import { registerCustomBehaviors as registerSurvivalArena } from "../../../games/survival-arena/src/custom-behaviors/index.js";
-import { registerCustomBehaviors as registerTowerDefense } from "../../../games/tower-defense/src/custom-behaviors/index.js";
+import { registerCustomBehaviors as registerBrickpeck } from "../../../games/brickpeck/src/custom-behaviors/index.js";
+import { registerCustomBehaviors as registerHoverdip } from "../../../games/hoverdip/src/custom-behaviors/index.js";
+import { registerCustomBehaviors as registerHoardtap } from "../../../games/hoardtap/src/custom-behaviors/index.js";
+import { registerCustomBehaviors as registerDuskwisp } from "../../../games/duskwisp/src/custom-behaviors/index.js";
+import { registerCustomBehaviors as registerCoilmunch } from "../../../games/coilmunch/src/custom-behaviors/index.js";
+import { registerCustomBehaviors as registerSwarmlast } from "../../../games/swarmlast/src/custom-behaviors/index.js";
+import { registerCustomBehaviors as registerCreepgate } from "../../../games/creepgate/src/custom-behaviors/index.js";
 
 /**
  * The DETERMINISM CONFORMANCE suite: the single, authoritative place that proves every
@@ -82,27 +82,27 @@ const proofCases: Case[] = fs
 
 // --- Seed games: library + each game's custom parts, booted as that game's own smoke test boots it. -
 // How a seed game enters gameplay is part of the contract, so the conformance boot mirrors it: the
-// title games tap their play scene off the "start-pressed" flow edge, while Lumen has no title — it
+// title games tap their play scene off the "start-pressed" flow edge, while Duskwisp has no title — it
 // boots its first level directly (an `entrySceneId`). One descriptor per game captures that, so
 // covering a NEW game stays a one-line append (its register hook + any non-default entry/start).
 interface SeedGame {
   register: (registry: Registry) => void;
-  /** Boot this scene id directly (Lumen's levels); omit to use the manifest entryPoint title scene. */
+  /** Boot this scene id directly (Duskwisp's levels); omit to use the manifest entryPoint title scene. */
   entrySceneId?: string;
   /** Emit the title's "start-pressed" edge to enter play (default); false for a game that boots into play. */
   start?: boolean;
 }
 const SEED_GAMES: Record<string, SeedGame> = {
-  breakout: { register: registerBreakout },
-  helicopter: { register: registerHelicopter },
-  "idle-clicker": { register: registerIdleClicker },
-  // Lumen ships NO custom parts (pure SDK + library composition) and has no title — it boots level-1
+  brickpeck: { register: registerBrickpeck },
+  hoverdip: { register: registerHoverdip },
+  hoardtap: { register: registerHoardtap },
+  // Duskwisp ships NO custom parts (pure SDK + library composition) and has no title — it boots level-1
   // directly, exactly as its smoke test does. Its cross-engine determinism therefore rides entirely on
   // the library parts already anchored here; this case pins the COMPOSITION, not new transcendental code.
-  lumen: { register: registerLumen, entrySceneId: "level-1", start: false },
-  snake: { register: registerSnake },
-  "survival-arena": { register: registerSurvivalArena },
-  "tower-defense": { register: registerTowerDefense },
+  duskwisp: { register: registerDuskwisp, entrySceneId: "level-1", start: false },
+  coilmunch: { register: registerCoilmunch },
+  swarmlast: { register: registerSwarmlast },
+  creepgate: { register: registerCreepgate },
 };
 
 const gameCases: Case[] = Object.keys(SEED_GAMES).map((name) => {
@@ -116,7 +116,7 @@ const gameCases: Case[] = Object.keys(SEED_GAMES).map((name) => {
       spec.register(registry);
       const game = createGame(src, { canvas: null, registry, rng, entrySceneId: spec.entrySceneId });
       // Nudge into gameplay exactly as each game's smoke boot does: a title game leaves its title off
-      // the "start-pressed" edge; a title-less game (Lumen) is already in play. Both settle two ticks,
+      // the "start-pressed" edge; a title-less game (Duskwisp) is already in play. Both settle two ticks,
       // so what the conformance compares is live gameplay either way.
       if (spec.start !== false) game.world.events.emit("start-pressed");
       game.stepFrames(2);

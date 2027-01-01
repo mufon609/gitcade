@@ -103,7 +103,8 @@ describe("gitcade CLI", () => {
     const after = fs.readFileSync(path.join(tmp, "src", "scenes", "play.json"), "utf8");
     expect(after).toMatch(/"score@2\.0\.0"/);
     expect(after).not.toMatch(/persist/); // false was the new default → redundant
-    expect(fs.readFileSync(path.join(tmp, "game.json"), "utf8")).toMatch(/"libraryVersion": "2\.0\.0"/);
+    const { version } = JSON.parse(fs.readFileSync(path.resolve(__dirname, "../../library/package.json"), "utf8"));
+    expect(JSON.parse(fs.readFileSync(path.join(tmp, "game.json"), "utf8")).libraryVersion).toBe(version);
   });
 
   it.skipIf(!catalogPresent)("migrate reports a nothing-to-do game as clean", async () => {

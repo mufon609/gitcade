@@ -34,8 +34,8 @@ GitCade is one npm-workspaces monorepo (Node 22) split into three layers:
                                   (behaviors, systems, entities, world, audio,
                                   UI, FX) + a machine-readable CATALOG.json
 
- games/      seven seed games (Snake, Helicopter, Breakout, Tower Defense,
-             Idle Clicker, Survival Arena, Lumen) — each composed only from
+ games/      seven seed games (Coilmunch, Hoverdip, Brickpeck, Creepgate,
+             Hoardtap, Swarmlast, Duskwisp) — each composed only from
              catalog parts + a per-game config.json, published to standalone
              GitHub repos
 
@@ -48,7 +48,7 @@ GitCade is one npm-workspaces monorepo (Node 22) split into three layers:
    web/              the Next.js App Router site: publish, play, fork, remix,
                      marketplace
 
- examples/   pong — the proof that a real game is buildable as pure JSON
+ examples/   paddlok — the proof that a real game is buildable as pure JSON
  templates/  game-scaffold — the compliant starting point for a new game
  infra/      deployment topology (app vs. worker vs. storage trust zones)
  setup/      one-time machine setup, the human checklist, .env.example, and
@@ -120,7 +120,7 @@ cp setup/.env.example .env   # then edit .env
 
 # 3. Build the packages and validate the proof game
 npm run build
-npm run validate:pong        # gitcade validate examples/pong
+npm run validate:paddlok        # gitcade validate examples/paddlok
 npm test                     # runs every workspace's test suite
 
 # 4. Bring up the platform (each in its own terminal, all from platform/*)

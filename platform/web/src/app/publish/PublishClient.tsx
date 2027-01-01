@@ -109,7 +109,7 @@ export function PublishClient() {
         <input
           id="repoUrl"
           className="gc-input"
-          placeholder="https://github.com/gitcade-games/snake"
+          placeholder="https://github.com/gitcade-games/coilmunch"
           value={repoUrl}
           onChange={(e) => setRepoUrl(e.target.value)}
           disabled={busy}

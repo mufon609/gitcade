@@ -196,7 +196,7 @@ export const SceneSchema = z.strictObject({
   overrides: z.array(EntityOverrideSchema).optional(),
   /**
    * GENERATED-ARTIFACT provenance (additive optional; inert to the runtime and the validator).
-   * Some scenes are the committed OUTPUT of a generator script that ships with the game (lumen's
+   * Some scenes are the committed OUTPUT of a generator script that ships with the game (duskwisp's
    * levels and menu) — but a scene file carries no marker of that, so the two writers that both
    * legitimately edit scene JSON cannot see each other: the platform's remix flow rewrites the
    * file directly, and a later `npm run gen:*` in the fork silently clobbers the remix. This field

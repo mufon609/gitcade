@@ -9,7 +9,7 @@ interface Zone {
 
 /**
  * Scores when the entity fully exits the world through a configured edge, then
- * resets it and re-serves. The Pong scoring primitive; generalizes to any
+ * resets it and re-serves. The Paddlok scoring primitive; generalizes to any
  * "leaves the field → award a point and respawn" rule. Increments
  * `world.state[scoreKey]` and emits a `"score"` event (consumed by HUD bindings
  * and the `win-condition` system).

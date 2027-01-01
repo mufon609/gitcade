@@ -6,7 +6,7 @@ import { overlapAxis } from "../collision.js";
  * Reflects this entity's velocity on collision with entities carrying `tag`,
  * pushing it clear of the obstacle to prevent re-hits, and optionally speeding
  * it up (capped). Optional `english` adds spin based on where it struck the
- * obstacle (classic Pong paddle feel). Requires the `aabb-collision` system to
+ * obstacle (the classic paddle-and-ball feel). Requires the `aabb-collision` system to
  * have populated `entity.collisions` for the relevant tag pair this tick.
  *
  * Params:
@@ -32,7 +32,7 @@ export const reflectOnHit: BehaviorFn = (entity, world, params) => {
 
   // "auto": pick the flip axis from the actual overlap so a side hit
   // reflects on x and a top/bottom hit on y (no tunneling). "x"/"y" stay a fixed
-  // axis — byte-identical to the original (Pong relies on axis:"x").
+  // axis — byte-identical to the original (Paddlok relies on axis:"x").
   const axis = axisParam === "auto" ? overlapAxis(entity, other) : axisParam === "y" ? "y" : "x";
 
   if (axis === "x") {

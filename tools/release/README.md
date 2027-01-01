@@ -30,7 +30,7 @@ release whose versions/pins are already committed.
 doctor   role-classified pin audit + invariants + read-only creds check; non-zero on problems
 sync     apply the role pin policy (internal→"*", games→exact current, library peer→^range)
          + regenerate CATALOG.json + refresh the lockfile. Idempotent (no-op when already clean).
-gate     `npm ci` (clean no-flags install) + build + test + validate:pong + validate:proofs
+gate     `npm ci` (clean no-flags install) + build + test + validate:paddlok + validate:proofs
          + validate:games (the SHIPPED games — the repos phase would otherwise be their first
          validation, and that runs after npm publish) + `npm pack --dry-run` per publishable
          package AT ITS OWN VERSION.
@@ -57,8 +57,8 @@ npm run release:publish                 # SAFE BY DEFAULT — a rehearsal (dry-r
 npm run release:publish -- --yes        # the REAL publish
 
 # Lower-level, direct (both honor --dry-run):
-node tools/release/sync-game-repos.mjs --only=tower-defense --no-push
-node tools/release/publish-artifacts.mjs --only=idle-clicker --dry-run
+node tools/release/sync-game-repos.mjs --only=creepgate --no-push
+node tools/release/publish-artifacts.mjs --only=hoardtap --dry-run
 ```
 
 ### Flags

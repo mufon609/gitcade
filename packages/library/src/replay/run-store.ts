@@ -4,7 +4,7 @@ import type { RunRecording, StorageAdapter } from "@gitcade/sdk";
  * The per-level RUN-STORE — the durable data layer the Echo, level-select, and race modes read.
  * Host-side CODE like the rest of `replay/` (it orchestrates storage round-trips, not a single Game's
  * tick): it registers no runtime type and adds no CATALOG entry, exactly like {@link ReplayIntro} /
- * {@link ScreenEffects}. It generalizes lumen's single per-level `run:<sceneId>` key into a reusable
+ * {@link ScreenEffects}. It generalizes duskwisp's single per-level `run:<sceneId>` key into a reusable
  * store of, PER LEVEL: the LAST run's recording (the Echo source), the BEST run's recording (the
  * ghost/showcase, chosen by the game's {@link RunMetric}), the best TIME and best SCORE, and whether the
  * level has been cleared (the won-set).
@@ -28,7 +28,7 @@ import type { RunRecording, StorageAdapter } from "@gitcade/sdk";
  *     ```
  *
  *     On boot the `persistence` system loads that very blob into `world.state.runWon` / `world.state.runBest`,
- *     where a title / level-select scene `bind`s to it (just as Breakout binds its `best`). The run-store is
+ *     where a title / level-select scene `bind`s to it (just as Brickpeck binds its `best`). The run-store is
  *     the BETWEEN-RUNS writer of this slot; the persistence system is the IN-GAME reader. They never race:
  *     the run-store writes at run END (after the sim has stopped, so no more persistence ticks run), and the
  *     index is read-only during play (it changes only as a run outcome), so the in-tick save-on-change never
@@ -86,7 +86,7 @@ export interface RunResult {
   won: boolean;
   /**
    * The level (scene id) this run belongs to. Defaults to `recording.sceneId` — recordings are per-level
-   * (a recording never spans a transition, see lumen's main.ts), so its scene id IS the level by construction.
+   * (a recording never spans a transition, see duskwisp's main.ts), so its scene id IS the level by construction.
    * Pass it explicitly only when a run's storage slot should differ from the recorded scene.
    */
   levelId?: string;
@@ -116,7 +116,7 @@ export interface RunProgress {
   best: Record<string, LevelBest>;
 }
 
-/** Options for {@link createRunStore}. Only `storage` is required; the rest default to lumen-compatible names. */
+/** Options for {@link createRunStore}. Only `storage` is required; the rest default to duskwisp-compatible names. */
 export interface RunStoreOptions {
   /** The persistence adapter — `world.storage` in a game, {@link MemoryStorage} in a test. */
   storage: StorageAdapter;
@@ -125,7 +125,7 @@ export interface RunStoreOptions {
    * `"fastest"` keeps the fewest-tick clear (the natural choice for a race / speedrun mode).
    */
   metric?: RunMetric;
-  /** Storage-key builder for a level's LAST recording. Default `id => "run:last:" + id` (generalizes lumen's `run:<id>`). */
+  /** Storage-key builder for a level's LAST recording. Default `id => "run:last:" + id` (generalizes duskwisp's `run:<id>`). */
   lastKey?: (levelId: string) => string;
   /** Storage-key builder for a level's BEST recording. Default `id => "run:best:" + id`. */
   bestKey?: (levelId: string) => string;

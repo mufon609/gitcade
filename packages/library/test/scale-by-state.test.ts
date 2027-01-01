@@ -6,11 +6,11 @@ import { makeWorld, makeEntity } from "./helpers.js";
 
 // ---------------------------------------------------------------------------
 // #8 — scale-by-state: ramp a live field by a world.state level counter.
-//   Generalizes Helicopter `scroll-ramp` (set velocity) and Survival Arena
+//   Generalizes Hoverdip `scroll-ramp` (set velocity) and Swarmlast
 //   `swarm-scale` (multiply velocity + one-time hp bump).
 // ---------------------------------------------------------------------------
 describe("scale-by-state behavior", () => {
-  it("'set' velocity ramps scroll speed from baseX/baseY by the level (Helicopter scroll-ramp)", () => {
+  it("'set' velocity ramps scroll speed from baseX/baseY by the level (Hoverdip scroll-ramp)", () => {
     const world = makeWorld();
     world.state.level = 3;
     const e = makeEntity(world, { id: "scroller", x: 0, y: 0, w: 10, h: 10 });

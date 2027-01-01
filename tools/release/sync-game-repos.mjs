@@ -10,7 +10,7 @@
 // commits + pushes only if something changed.
 //
 // Usage:
-//   node tools/release/sync-game-repos.mjs [--only=snake,helicopter]
+//   node tools/release/sync-game-repos.mjs [--only=coilmunch,hoverdip]
 //                                          [--message="..."] [--dry-run]
 //                                          [--no-verify] [--no-push]
 //

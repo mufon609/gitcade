@@ -130,7 +130,7 @@ describe("publishGame", () => {
   it("publishes a valid ecosystem game: creates the Game, enqueues, gates full validation", async () => {
     getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
-    const r = await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
+    const r = await publishGame({ repoUrl: "https://github.com/gitcade-games/coilmunch", ownerUserId: "u1" });
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.slug).toBe("snake");
@@ -148,8 +148,8 @@ describe("publishGame", () => {
   it("re-publishing the SAME owner's game updates + re-enqueues (idempotent)", async () => {
     getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
-    await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
-    const r2 = await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
+    await publishGame({ repoUrl: "https://github.com/gitcade-games/coilmunch", ownerUserId: "u1" });
+    const r2 = await publishGame({ repoUrl: "https://github.com/gitcade-games/coilmunch", ownerUserId: "u1" });
     expect(r2.ok).toBe(true);
     if (r2.ok) expect(r2.reused).toBe(true);
     expect(games.size).toBe(1);
@@ -158,7 +158,7 @@ describe("publishGame", () => {
   it("rejects publishing a slug already owned by a DIFFERENT user", async () => {
     getRepoMeta.mockResolvedValue({ ok: true, isPrivate: false, defaultBranch: "main", canPush: true });
     getRepoFile.mockResolvedValue({ ok: true, content: MANIFEST });
-    await publishGame({ repoUrl: "https://github.com/gitcade-games/snake", ownerUserId: "u1" });
+    await publishGame({ repoUrl: "https://github.com/gitcade-games/coilmunch", ownerUserId: "u1" });
     const r2 = await publishGame({ repoUrl: "https://github.com/someone/snake", ownerUserId: "u2" });
     expect(r2.ok).toBe(false);
     if (!r2.ok) expect(r2.stage).toBe("slug-conflict");

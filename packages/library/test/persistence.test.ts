@@ -106,7 +106,7 @@ describe("persistence vs currency seeding race", () => {
 
 
 // ---------------------------------------------------------------------------
-// Idle Clicker offline-credit ordering: a HOST-SIDE writer that
+// Hoardtap offline-credit ordering: a HOST-SIDE writer that
 // adds earnings-while-away must defer on the SAME persist claim the seed systems
 // use, so it lands AFTER the async restore — never racing a fixed timer that the
 // restore can overwrite (a naive `setTimeout(credit, 60)` silently lost coins
@@ -145,7 +145,7 @@ describe("offline-credit ordering vs the persistence restore", () => {
     return seed.world.storage;
   }
 
-  // The exact host poll from idle-clicker main.ts (tryApplyOfflineCredit).
+  // The exact host poll from hoardtap main.ts (tryApplyOfflineCredit).
   function makePoll(world: import("@gitcade/sdk").World) {
     let applied = false, sawClaim = false;
     return () => {

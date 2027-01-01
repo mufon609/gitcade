@@ -1,0 +1,17 @@
+{
+  "name": "Brickpeck",
+  "slug": "brickpeck",
+  "description": "Bounce the ball off your paddle to smash every brick in the wall, on three lives. A GitCade ecosystem seed game.",
+  "version": "1.0.0",
+  "engine": "gitcade-sdk",
+  "sdkVersion": "1.14.1",
+  "libraryVersion": "2.0.1",
+  "entryPoint": "src/scenes/title.json",
+  "license": { "code": "MIT", "assets": "CC-BY-4.0" },
+  "authors": [{ "name": "GitCade", "github": "gitcade-games" }],
+  "tier": "ecosystem",
+  "persist": { "keys": ["best"], "slot": "brickpeck" },
+  "controls": [{ "input": "← → / A·D / Drag", "action": "Move paddle" }],
+  "levels": ["level-1", "level-2", "level-3"],
+  "levelsComplete": "win"
+}

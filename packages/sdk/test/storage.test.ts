@@ -94,8 +94,8 @@ function makeFakeBridgePair(gameSlug: string, branch: string) {
 
 describe("BridgeStorage (game side) + fake parent", () => {
   it("handshakes and round-trips values through postMessage", async () => {
-    const { host, parent } = makeFakeBridgePair("pong", "main");
-    const storage = new BridgeStorage({ host, parent, gameSlug: "pong", branch: "main", timeoutMs: 500 });
+    const { host, parent } = makeFakeBridgePair("paddlok", "main");
+    const storage = new BridgeStorage({ host, parent, gameSlug: "paddlok", branch: "main", timeoutMs: 500 });
 
     expect(await storage.get("hi")).toBeNull();
     await storage.set("hi", { score: 9 });
@@ -110,10 +110,10 @@ describe("BridgeStorage (game side) + fake parent", () => {
   });
 
   it("namespaces saves by gameSlug + branch (different branches don't collide)", async () => {
-    const main = makeFakeBridgePair("pong", "main");
-    const fork = makeFakeBridgePair("pong", "feature");
-    const sMain = new BridgeStorage({ host: main.host, parent: main.parent, gameSlug: "pong", branch: "main", timeoutMs: 500 });
-    const sFork = new BridgeStorage({ host: fork.host, parent: fork.parent, gameSlug: "pong", branch: "feature", timeoutMs: 500 });
+    const main = makeFakeBridgePair("paddlok", "main");
+    const fork = makeFakeBridgePair("paddlok", "feature");
+    const sMain = new BridgeStorage({ host: main.host, parent: main.parent, gameSlug: "paddlok", branch: "main", timeoutMs: 500 });
+    const sFork = new BridgeStorage({ host: fork.host, parent: fork.parent, gameSlug: "paddlok", branch: "feature", timeoutMs: 500 });
 
     await sMain.set("highscore", 10);
     await sFork.set("highscore", 99);
@@ -135,7 +135,7 @@ describe("autoStorage — embedded-vs-standalone selection (the per-game bootstr
       autoStorage: m.autoStorage,
       MemoryStorage: (await import("../src/storage/adapters.js")).MemoryStorage,
     }));
-    expect(autoStorage("pong")).toBeInstanceOf(MemoryStorage);
+    expect(autoStorage("paddlok")).toBeInstanceOf(MemoryStorage);
   });
 
   it("top-level window (window.parent === window) → still the dev shim", async () => {
@@ -144,19 +144,19 @@ describe("autoStorage — embedded-vs-standalone selection (the per-game bootstr
     w.parent = w; // a top-level page is its own parent
     (globalThis as Record<string, unknown>).window = w;
     const { MemoryStorage } = await import("../src/storage/adapters.js");
-    expect(autoStorage("pong")).toBeInstanceOf(MemoryStorage);
+    expect(autoStorage("paddlok")).toBeInstanceOf(MemoryStorage);
   });
 
   it("embedded (a real parent) → BridgeStorage, branch read from the __GITCADE_BRANCH host global", async () => {
     const { autoStorage, BRANCH_GLOBAL } = await import("../src/storage/auto.js");
     // A fake parent+host pair implementing the wire protocol, parent namespaced under "feature".
-    const pair = makeFakeBridgePair("pong", "feature");
+    const pair = makeFakeBridgePair("paddlok", "feature");
     const w = pair.host as unknown as Record<string, unknown>;
     w.parent = pair.parent; // parent !== window ⇒ embedded
     w[BRANCH_GLOBAL] = "feature"; // the optional host-page branch global
     (globalThis as Record<string, unknown>).window = w;
 
-    const storage = autoStorage("pong");
+    const storage = autoStorage("paddlok");
     await storage.set("hi", 1); // handshakes + round-trips through the fake parent
     expect(await storage.get("hi")).toBe(1);
     (storage as { dispose?: () => void }).dispose?.();

@@ -22,7 +22,7 @@ export async function POST(req: NextRequest) {
 
   // GitHub pings the webhook on (re)install — ack it so the UI shows green.
   if (eventType === "ping") {
-    return NextResponse.json({ ok: true, pong: true });
+    return NextResponse.json({ ok: true, paddlok: true });
   }
   if (eventType !== "push") {
     return NextResponse.json({ ok: true, ignored: `event "${eventType}"` });

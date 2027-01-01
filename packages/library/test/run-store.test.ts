@@ -15,7 +15,7 @@ import { createRunStore } from "../src/replay/index.js";
 
 /**
  * {@link createRunStore}, the per-level RUN-STORE: the durable data layer the Echo, level-select,
- * and race modes read. It generalizes lumen's single `run:<sceneId>` key into, PER LEVEL: the LAST + BEST
+ * and race modes read. It generalizes duskwisp's single `run:<sceneId>` key into, PER LEVEL: the LAST + BEST
  * recordings (raw JSON via the storage adapter), the won-set, and the best TIME / best SCORE (a small,
  * bindable progress index in the `manifest.persist` shape). These tests round-trip all of that through
  * {@link MemoryStorage} and pin the contract:

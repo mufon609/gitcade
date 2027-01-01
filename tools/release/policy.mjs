@@ -52,8 +52,8 @@ const readJson = (p) => JSON.parse(fs.readFileSync(p, "utf8"));
  * because manifests were only ever checked for `games/`. (That is exactly how the scaffold
  * ended up pinning a library version two releases behind.)
  *
- * Proofs and `examples/pong` are deliberately NOT managed. Each proof pins the version it was
- * authored against (0.7.0, 0.11.0, …) as the better historical record; pong carries whatever
+ * Proofs and `examples/paddlok` are deliberately NOT managed. Each proof pins the version it was
+ * authored against (0.7.0, 0.11.0, …) as the better historical record; paddlok carries whatever
  * version it was last touched at. All of them reference parts by `type` rather than
  * `partId@version`, so the pin resolves nothing and drift is harmless. Do not "fix" them —
  * the difference is intentional.

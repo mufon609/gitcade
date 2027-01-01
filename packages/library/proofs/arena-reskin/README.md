@@ -1,6 +1,6 @@
 # Arena Re-Skin — presentational proof
 
-This is the `survival-arena mobs` logic demo **re-skinned** with the library's
+This is the `swarmlast mobs` logic demo **re-skinned** with the library's
 presentational half. The *logic* is unchanged — the same four reuse parts
 (`ai-chase` + `contact-damage` + `wave-spawner` + `health-and-death`) drive scaling
 waves of mobs that the player clears with contact-damage thorns. What's new is how

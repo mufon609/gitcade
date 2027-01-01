@@ -5,7 +5,7 @@
   "category": "entities",
   "tags": ["block", "breakable", "destructible"],
   "license": "CC-BY-4.0",
-  "description": "A destructible block: health-and-death gives it HP and a 'block-broken' death event (bricks for breakout, crates for arenas). Damage it via a projectile's contact-damage.",
+  "description": "A destructible block: health-and-death gives it HP and a 'block-broken' death event (bricks for a brick breaker, crates for arenas). Damage it via a projectile's contact-damage.",
   "dependencies": ["health-and-death"],
   "definition": {
     "type": "breakable-block",

@@ -1,0 +1,15 @@
+{
+  "name": "Hoverdip",
+  "slug": "hoverdip",
+  "description": "One button. Hold to rise, release to fall, thread the scrolling gaps — and chase the high score. A GitCade ecosystem seed game.",
+  "version": "1.0.0",
+  "engine": "gitcade-sdk",
+  "sdkVersion": "1.14.1",
+  "libraryVersion": "2.0.1",
+  "entryPoint": "src/scenes/title.json",
+  "license": { "code": "MIT", "assets": "CC-BY-4.0" },
+  "authors": [{ "name": "GitCade", "github": "gitcade-games" }],
+  "tier": "ecosystem",
+  "persist": { "keys": ["best"], "slot": "hoverdip" },
+  "controls": [{ "input": "Hold Space / Tap", "action": "Rise (release to fall)" }]
+}

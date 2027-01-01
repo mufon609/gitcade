@@ -1,0 +1,88 @@
+/**
+ * Brickpeck bootstrap (host glue). The GAME is data — game.json + config.json + the
+ * scenes, composing only @gitcade/library + SDK parts (no custom code).
+ *
+ * Levels are data via scene inheritance: the three play levels each
+ * `extends` a single `play-base` scene (the paddle, ball, killzone, HUD, and the
+ * whole system stack — authored ONCE), declaring only their own brick layout. The
+ * manifest's `levels` sequence + the reserved `@next`/`@first` flow tokens drive the
+ * progression (no per-level destination wiring), and the runtime sets
+ * `world.state.level` to the active stage, so the HUD label and the per-level ball-
+ * speed ramp (`scale-by-state`) come from the stage index for free — no host code.
+ *
+ * This file keeps ONLY host concerns that have no data primitive: the library
+ * audio, screen juice (flash/shake), a pause toggle (freezing the sim is a host-
+ * loop concern), and an Enter/Space bridge that mirrors the on-screen flow buttons
+ * for keyboard players. No balance or game logic lives here.
+ *
+ * The paddle uses the SDK `keyboard-axis` mover, which natively supports DRAG-to-move
+ * on touch (move toward the finger) — the right primitive for a paddle, so no separate
+ * touch handling is needed.
+ */
+import { createGame } from "@gitcade/sdk";
+import { createLibraryRegistry, LibraryAudioPlayer, ScreenEffects, attachScreenEffects } from "@gitcade/library";
+import manifest from "../game.json";
+import config from "../config.json";
+import title from "./scenes/title.json";
+import playBase from "./scenes/play-base.json";
+import level1 from "./scenes/level-1.json";
+import level2 from "./scenes/level-2.json";
+import level3 from "./scenes/level-3.json";
+import win from "./scenes/win.json";
+import over from "./scenes/over.json";
+import { registerCustomBehaviors } from "./custom-behaviors/index.js";
+import { autoStorage } from "@gitcade/sdk";
+import { attachAudioChrome } from "@gitcade/library";
+
+const registry = createLibraryRegistry();
+registerCustomBehaviors(registry);
+
+const audio = new LibraryAudioPlayer();
+// Audio level is data: $cfg.volume (default 0.6), so it's tunable like any balance value.
+audio.setVolume(typeof (config as Record<string, number>).volume === "number" ? (config as Record<string, number>).volume : 0.6);
+const canvas = document.getElementById("game") as HTMLCanvasElement;
+const game = createGame(
+  { manifest, config, scenes: [title, playBase, level1, level2, level3, win, over] },
+  { canvas, registry, audio, storage: autoStorage(manifest.slug), pauseKeys: ["Escape", "KeyP"], pauseScenes: ["level-1", "level-2", "level-3"] },
+);
+
+// --- screen juice (presentation only) ---------------------------------------
+// Bind only BIG, INFREQUENT moments → flash/shake. Routine feedback (breaking a
+// brick — the single most frequent action) is LOCAL: an `explosion` particle burst
+// at the broken brick, declared as scene data (see each level's FX system), not a
+// screen effect. Reserving the screen for rare events keeps the per-hit feel
+// punchy without a constant whole-screen jiggle. These remaining bindings fire on
+// the scene events the library parts emit: ball-lost (trigger-zone), level-cleared
+// (level-progression), gameover (lives-respawn).
+const fx = new ScreenEffects();
+fx.bindToEvents(game.world, {
+  "ball-lost": (f) => {
+    f.shake(10, 0.35, 34);
+    f.flash("#b13e53", 0.25);
+  },
+  "level-cleared": (f) => f.flash("#a7f070", 0.18),
+  gameover: (f) => f.shake(12, 0.45, 36),
+});
+const fxOverlay = document.getElementById("fx-overlay");
+attachScreenEffects(fx, canvas, fxOverlay);
+
+// --- audio/pause chrome (library-owned) ---------------------------------------
+// One shared gate (muted || paused || hidden), the mute button + KeyM, the pause
+// button/overlay on the SDK's pause-changed, the visibilitychange re-gate, and the
+// gesture unlock. Scenes declare their `music`; the runtime starts it and the
+// chrome re-arms it whenever the gate re-opens.
+attachAudioChrome({
+  audio,
+  game,
+  muteButton: document.getElementById("mute-btn"),
+  pauseButton: document.getElementById("pause-btn"),
+  pauseOverlay: document.getElementById("pause-overlay"),
+});
+
+// --- mobile touch: NONE needed (the paddle's keyboard-axis mover has it) -----
+// The paddle uses the SDK `keyboard-axis` mover with `touch:true`, so touching/
+// dragging on the canvas moves it toward the finger — the usual control for a paddle game.
+// The `#touch` overlay is `pointer-events:none`, so touches pass straight through to
+// the canvas where the mover reads them.
+
+game.start();

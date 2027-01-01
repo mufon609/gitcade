@@ -570,7 +570,7 @@ export class World {
    * immediately if the restore already completed; otherwise resolves when
    * {@link resolvePersistKeys} releases the last awaited key. A host reads the
    * authoritative persisted value AFTER this resolves, instead of guessing when
-   * the async `storage.get` has landed (the root enabler of idle-clicker's
+   * the async `storage.get` has landed (the root enabler of hoardtap's
    * offline-credit race). Scene-scoped: a pending wait is resolved by
    * {@link resetPersistTracking} on a scene change so it can never hang.
    */

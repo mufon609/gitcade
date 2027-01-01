@@ -1,6 +1,6 @@
 // Post-governance-removal smoke: the site runs and a game page loads + plays.
 // Drives the real Chrome-for-Testing through the shipped path (no asserting from
-// code): home page renders, /games/snake renders its iframe <canvas>, no console
+// code): home page renders, /games/coilmunch renders its iframe <canvas>, no console
 // errors, governance UI is gone, core UI (Stats/Manifest/Fork/Remix) present.
 import puppeteer from "puppeteer-core";
 
@@ -8,7 +8,7 @@ const CHROME =
   process.env.CHROME_BIN ||
   `${process.env.HOME}/.cache/ms-playwright/chromium-1223/chrome-linux64/chrome`;
 const BASE = process.env.BASE_URL || "http://localhost:3000";
-const SLUG = "snake";
+const SLUG = "coilmunch";
 
 const results = [];
 const pass = (m) => (console.log("✓ " + m), results.push(true));

@@ -24,7 +24,7 @@ First, from the repo root: copy the template → `.env` with `cp setup/.env.exam
 **Notes**
 - **No second account needed.** An organization is *not* a separate GitHub login — it's a free namespace created from your existing account; you stay the owner with the same email/password. Optional: skip the org and set `GITHUB_ORG=<your-username>` to publish game repos under your personal account instead.
 - **slug vs display name.** The *slug* is the URL segment — `gitcade-games` from `github.com/gitcade-games` — not any prettified display name. So `GITHUB_ORG=gitcade-games`.
-- **This repo ≠ the game repos.** `GITHUB_ORG` only controls where the *game* repos (snake, breakout, forks…) get created — not where this platform/control repo lives.
+- **This repo ≠ the game repos.** `GITHUB_ORG` only controls where the *game* repos (coilmunch, brickpeck, forks…) get created — not where this platform/control repo lives.
 
 ## 2. GitHub OAuth App → `GITHUB_OAUTH_ID`, `GITHUB_OAUTH_SECRET`
 Platform login + repo operations under each user's token.

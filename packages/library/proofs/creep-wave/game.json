@@ -1,5 +1,5 @@
 {
-  "name": "Tower-Defense Creep Wave (reuse proof)",
+  "name": "Creep Wave (reuse proof)",
   "slug": "proof-creep-wave",
   "description": "Reuse proof: creeps spawn in waves, advance on the core, and are cut down by tower contact-damage. Same four parts as the other three proofs.",
   "version": "0.1.0",

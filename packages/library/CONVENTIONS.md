@@ -14,8 +14,8 @@ mistakes; the rest is judgment.
 
 ## 1. FX proportionality — screen effects are for big, rare beats
 
-The single most common audit finding (it hit tower-defense, snake, idle-clicker, and
-breakout): a **full-screen `ScreenEffects.shake`/`flash` bound to a routine,
+The single most common audit finding (it hit creepgate, coilmunch, hoardtap, and
+brickpeck): a **full-screen `ScreenEffects.shake`/`flash` bound to a routine,
 high-frequency action** — a flash on every tower placement, a shake on every brick
 break / kill / pickup. Per hit it looks fine; at speed it degrades into a constant
 rumble or strobe that flattens the genuinely big moments and hurts readability.
@@ -52,8 +52,8 @@ rumble or strobe that flattens the genuinely big moments and hurts readability.
 
 Every game's `index.html` pins a **mute button (top-left)** and a **pause button
 (top-right)** as DOM elements over the canvas, each ~40px at an 8px offset. Canvas HUD
-text/bars authored in those corners get covered (this bit helicopter, survival-arena,
-breakout, snake, idle-clicker, tower-defense).
+text/bars authored in those corners get covered (this bit hoverdip, swarmlast,
+brickpeck, coilmunch, hoardtap, creepgate).
 
 **The rule:** keep canvas HUD **≥ ~56px** from the top corners. Left-anchored HUD at
 `x:60` clears the mute button; right-anchored HUD should end before `width − 56`; or
@@ -105,7 +105,7 @@ await world.whenRestored(["best", "coins"]); // resolves once the saved values h
 ```
 
 or listen for the `"persist-restored"` event (`{ keys }`). This removes the restore race
-that caused idle-clicker's offline-credit bug.
+that caused hoardtap's offline-credit bug.
 
 **A restore is IO-timed, so it must not land mid-run in a RECORDED scene.** `world.state` is
 serialized whole by `snapshotWorld`, and a run is only replayable because it is a pure function
@@ -121,7 +121,7 @@ So, for any scene you record (`createGame({ record: true })`, a ghost race, a ti
   recorded scene. The restored values are then part of the run's entry state, which the recording
   captures and the replay restores.
 - Keep `persistence` off the recorded play scene; run it on the menu/title scene instead (this is
-  what Lumen does — `persist` lives on `menu.json`, never on `play-base.json`).
+  what Duskwisp does — `persist` lives on `menu.json`, never on `play-base.json`).
 - Leave `score`'s `persist` at its default (**false**) and persist the high score through
   `manifest.persist` + `persistence` like every seed game does. `score`'s own `persist: true` is a
   no-manifest-wiring escape hatch that writes the loaded value straight into the snapshot with no
@@ -129,7 +129,7 @@ So, for any scene you record (`createGame({ record: true })`, a ghost race, a ti
 
 ## 6. Don't reskin sprites without a reason
 
-Several games deliberately use flat colored shapes (breakout's per-row brick tiers,
+Several games deliberately use flat colored shapes (brickpeck's per-row brick tiers,
 snake's segments) where the per-color coding *is* the readability. A bundled 16px sprite
 stretched to a large cell looks worse and erases that coding. Reskin only when the art
 genuinely improves the game — not for its own sake.
@@ -175,7 +175,7 @@ into position. Two ordering footguns `gitcade validate` now warns on (non-failin
   **after** `velocity`: the integrator consumes the un-scaled velocity first and the next
   tick's mover overwrites the scaled value, so the ramp is a visual-only no-op. The correct
   order is `ai-chase → scale-by-state(multiply, velocity) → velocity`. (This was
-  survival-arena's dead speed-ramp.) Both checks reach into spawn `prototype`s, where
+  swarmlast's dead speed-ramp.) Both checks reach into spawn `prototype`s, where
   creeps/enemies/bullets actually live.
 
 ## 10. Big-number HUD + offline gain — library helpers, not host math

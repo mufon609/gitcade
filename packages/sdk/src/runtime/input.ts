@@ -407,7 +407,7 @@ export class Input {
         // Capture the pointer so its move/up events keep coming to the canvas even
         // after the pointer is dragged OFF it. Without this, a drag that releases
         // outside the canvas fires `pointerup` on some other element, so the held
-        // pointer is never deleted — leaving e.g. survival-arena's pointer-follow
+        // pointer is never deleted — leaving e.g. swarmlast's pointer-follow
         // walking toward the last point forever. Guarded: jsdom/test fakes and old
         // engines may lack the method; capture is a best-effort enhancement.
         try {

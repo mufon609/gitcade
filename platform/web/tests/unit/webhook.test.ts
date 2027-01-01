@@ -34,17 +34,17 @@ describe("parsePushEvent", () => {
     after: "abc123def4567890abc123def4567890abc12345",
     deleted: false,
     repository: {
-      full_name: "gitcade-games/snake",
-      clone_url: "https://github.com/gitcade-games/snake.git",
-      html_url: "https://github.com/gitcade-games/snake",
+      full_name: "gitcade-games/coilmunch",
+      clone_url: "https://github.com/gitcade-games/coilmunch.git",
+      html_url: "https://github.com/gitcade-games/coilmunch",
     },
   };
 
   it("parses a branch push to ref + branch + commit", () => {
     const p = parsePushEvent(base)!;
     expect(p.branch).toBe("main");
-    expect(p.ref).toEqual({ owner: "gitcade-games", repo: "snake" });
-    expect(p.repoCloneUrl).toBe("https://github.com/gitcade-games/snake.git");
+    expect(p.ref).toEqual({ owner: "gitcade-games", repo: "coilmunch" });
+    expect(p.repoCloneUrl).toBe("https://github.com/gitcade-games/coilmunch.git");
     expect(p.commit).toBe(base.after);
     expect(p.deleted).toBe(false);
   });

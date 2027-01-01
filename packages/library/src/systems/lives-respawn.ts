@@ -28,7 +28,7 @@ interface LivesState extends Record<string, unknown> {
  *    smoke boot — rather than respawning nothing at the first death.
  *    `prototypeOverrides` (optional) then patches the CAPTURED copy where a fresh life must
  *    deliberately differ from the live entity: `[{ type, params }]` entries deep-set params on the
- *    first captured behavior of that `type`, and a `null` value DELETES the param — e.g. lumen's
+ *    first captured behavior of that `type`, and a `null` value DELETES the param — e.g. duskwisp's
  *    respawn drops `health-and-death.hpStateKey`, so a fresh life seeds full `$cfg` hp instead of
  *    the (possibly-low) carried hp a level transition hands the live player.
  *  When both are given, the inline `prototype` wins (explicit data beats the reference).

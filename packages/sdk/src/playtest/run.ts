@@ -228,7 +228,7 @@ class Session {
     const world = this.game.world;
     const own = this.plan.spec.outcome?.(world);
     if (own) return own;
-    // The SDK's two-sided `win-condition` announces "win" whichever side won (Pong), so when the
+    // The SDK's two-sided `win-condition` announces "win" whichever side won (Paddlok), so when the
     // playtest file judges results itself and did not call this one a win, it is not one.
     if (this.announced) return this.plan.spec.outcome && this.announced === "win" ? "end" : this.announced;
     const flagged = world.state.outcome;

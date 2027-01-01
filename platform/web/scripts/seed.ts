@@ -25,14 +25,13 @@ const repoRoot = path.resolve(here, "..", "..", "..");
 
 // Tags per seed slug — purely for the home-grid filter demo (manifest has no tags).
 const SEED_TAGS: Record<string, string[]> = {
-  snake: ["arcade", "grid"],
-  helicopter: ["arcade", "endless"],
-  breakout: ["arcade", "physics"],
-  "tower-defense": ["strategy"],
-  "idle-clicker": ["idle"],
-  "survival-arena": ["action", "shooter"],
-  // Staged (see PUBLISHED.md → "Pending publication"); inert until lumen is promoted to a seed game.
-  lumen: ["arcade", "platformer"],
+  coilmunch: ["arcade", "grid"],
+  hoverdip: ["arcade", "endless"],
+  brickpeck: ["arcade", "physics"],
+  creepgate: ["strategy"],
+  hoardtap: ["idle"],
+  swarmlast: ["action", "shooter"],
+  duskwisp: ["arcade", "platformer"],
 };
 
 /** Pull the seed game repo URLs out of games/PUBLISHED.md (excludes the scaffold + any pending drafts). */

@@ -60,7 +60,7 @@ async function pollLive(slug: string, timeoutMs = 180_000): Promise<string> {
 }
 
 async function main() {
-  const parentSlug = process.argv[2] || "snake";
+  const parentSlug = process.argv[2] || "coilmunch";
   const spritePart = process.argv[3] || "enemy-shooter";
   const movementPart = process.argv[4] || "move-topdown-360";
 

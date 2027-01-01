@@ -2,7 +2,7 @@
   "name": "@gitcade-proofs/arena-mobs",
   "private": true,
   "version": "0.1.0",
-  "description": "Reuse proof #3 — survival-arena mobs. The same four parts: scaling waves of mobs ai-chase the player, trade contact-damage, and die (health-and-death). Adds the storage-backed score system.",
+  "description": "Reuse proof #3 — swarmlast mobs. The same four parts: scaling waves of mobs ai-chase the player, trade contact-damage, and die (health-and-death). Adds the storage-backed score system.",
   "type": "module",
   "scripts": {
     "test": "vitest run",

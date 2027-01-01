@@ -14,11 +14,11 @@ afterAll(async () => {
 
 describe("slugFromRepoUrl", () => {
   it("derives the slug from a .git URL", () => {
-    expect(slugFromRepoUrl("https://github.com/gitcade-games/snake.git")).toBe("snake");
+    expect(slugFromRepoUrl("https://github.com/gitcade-games/coilmunch.git")).toBe("coilmunch");
   });
   it("handles trailing slashes and no .git", () => {
     expect(slugFromRepoUrl("https://github.com/org/Tower-Defense/")).toBe("tower-defense");
-    expect(slugFromRepoUrl("git://host:9418/breakout")).toBe("breakout");
+    expect(slugFromRepoUrl("git://host:9418/brickpeck")).toBe("brickpeck");
   });
 });
 

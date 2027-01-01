@@ -11,8 +11,8 @@ import {
 
 describe("manifest schema", () => {
   const base = {
-    name: "Pong",
-    slug: "pong",
+    name: "Paddlok",
+    slug: "paddlok",
     version: "0.1.0",
     engine: "gitcade-sdk",
     sdkVersion: "0.1.0",
@@ -53,7 +53,7 @@ describe("manifest schema", () => {
   });
 
   it("accepts a fork-style slug with double dashes", () => {
-    expect(GameManifestSchema.safeParse({ ...base, slug: "pong--ada" }).success).toBe(true);
+    expect(GameManifestSchema.safeParse({ ...base, slug: "paddlok--ada" }).success).toBe(true);
   });
 });
 

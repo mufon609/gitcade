@@ -27,7 +27,7 @@ interface SpawnerState extends Record<string, unknown> {
  * `countTag` entities are all cleared). `maxAlive` caps concurrent spawns.
  *
  * One of the four REUSE-PROOF parts: it produces the snake-tail threat, the
- * tower-defense creep waves, the survival-arena scaling swarm, and the
+ * tower-defense creep waves, the swarmlast scaling swarm, and the
  * space-invaders formation — same system, four genres, balance entirely in
  * `$cfg`. Per-instance scratch lives under `stateKey` on `world.state`, so several
  * spawners can run at once.

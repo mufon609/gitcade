@@ -50,10 +50,10 @@ const CLEAN = () => ({
 test("roleOf classifies known roots and THROWS on the unknown (no silent default)", () => {
   assert.equal(roleOf("packages/sdk"), "core");
   assert.equal(roleOf("packages/library"), "core");
-  assert.equal(roleOf("games/snake"), "game");
+  assert.equal(roleOf("games/coilmunch"), "game");
   assert.equal(roleOf("packages/library/proofs/platformer-push"), "internal");
   assert.equal(roleOf("platform/web"), "internal");
-  assert.equal(roleOf("examples/pong"), "internal");
+  assert.equal(roleOf("examples/paddlok"), "internal");
   assert.equal(roleOf("templates/game-scaffold"), "internal");
   assert.throws(() => roleOf("packages/mystery"), /unclassified/);
   assert.throws(() => roleOf("weird/x"), /unclassified/);

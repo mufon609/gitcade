@@ -19,7 +19,7 @@ import { PAUSE_CHANGED, supportsMusic, type AudioPlayer } from "@gitcade/sdk";
  *    button → `togglePause`, the pause overlay shown/hidden on the SDK's `pause-changed`, and the
  *    `visibilitychange` re-gate.
  *
- * The pausable game is a `Game` — or, for a MULTI-Game orchestrator (lumen's campaign / menu /
+ * The pausable game is a `Game` — or, for a MULTI-Game orchestrator (duskwisp's campaign / menu /
  * practice-mode loop), an ACCESSOR returning whichever game is currently live (`null` while none
  * is, e.g. during an Echo replay). A static game is pause-wired at attach; an orchestrator calls
  * {@link AudioChrome.wirePause} on each live game it boots instead.
@@ -41,7 +41,7 @@ export interface AudioChromeOptions {
   overlayDisplay?: string;
   /**
    * Track to (re)arm when the gate opens and the active scene declares no `scene.music` — for a
-   * host that starts music itself instead of declaring it per scene (lumen's multi-Game routing).
+   * host that starts music itself instead of declaring it per scene (duskwisp's multi-Game routing).
    * Omit for the normal data path: scenes declare `music`, the runtime starts it, and the gate
    * only ever re-arms the declared track.
    */

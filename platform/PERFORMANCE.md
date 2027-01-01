@@ -79,7 +79,7 @@ best-practices / SEO`.
 | Page | Before | After | Fixed |
 |---|---|---|---|
 | **Home** (`/`) | 100 / **98** / **96** / 100 | **100 / 100 / 100 / 100** | heading-order, console-error (favicon) |
-| **Game** (`/games/idle-clicker`) | 96 / **85** / **96** / 100 | **96 / 100 / 100 / 100** | color-contrast, definition-list, heading-order, select-name, console-error |
+| **Game** (`/games/hoardtap`) | 96 / **85** / **96** / 100 | **96 / 100 / 100 / 100** | color-contrast, definition-list, heading-order, select-name, console-error |
 
 **Fixes (a11y + correctness only — no behaviour change):**
 - **favicon 404** → added `src/app/icon.svg` (Next injects `<link rel="icon">`, so
@@ -125,10 +125,10 @@ bodyless **304**.
 
 ```
 # before fix: every HTML load streamed the full body
-GET …/idle-clicker/main/index.html          → 200, body = 3714 bytes (always)
+GET …/hoardtap/main/index.html          → 200, body = 3714 bytes (always)
 
 # after fix:
-GET …/idle-clicker/main/index.html          → 200 + ETag "f8ce0bb6…" + Last-Modified
+GET …/hoardtap/main/index.html          → 200 + ETag "f8ce0bb6…" + Last-Modified
 GET … (If-None-Match: "f8ce0bb6…")          → 304 Not Modified, body = 0 bytes, Cache-Control: no-cache
 GET …/assets/index-*.js  (hashed)           → 200, Cache-Control: public, max-age=31536000, immutable (+ ETag)
 ```

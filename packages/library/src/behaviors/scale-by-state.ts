@@ -13,7 +13,7 @@ import { num, str } from "@gitcade/sdk";
  * per level above 1. It is applied to `target` in one of three modes:
  *  - `"set"` (default): force the field to `base * factor` EVERY tick — for a
  *    value another part doesn't own this frame, e.g. an auto-scroll velocity
- *    (Helicopter `scroll-ramp`). The base comes from `base` (single axis /
+ *    (Hoverdip's `scroll-ramp`). The base comes from `base` (single axis /
  *    state) or `baseX`/`baseY` (velocity), NOT the live field (so it never
  *    compounds across ticks).
  *  - `"multiply"`: multiply the field's CURRENT value by `factor` every tick — to

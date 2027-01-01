@@ -40,7 +40,7 @@ Make the CPU easier — change one number:
 
 ```diff
 // config.json
--  "aiPaddleSpeed": 320,
+-  "aiPaddleSpeed": 260,
 +  "aiPaddleSpeed": 220,
 ```
 

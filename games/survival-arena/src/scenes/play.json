@@ -89,7 +89,7 @@
       "id": "hud-health-bar",
       "sprite": { "kind": "shape", "shape": "rect", "color": "#a7f070" },
       "size": { "w": 160, "h": 12 }, "position": { "x": 60, "y": 40 }, "tags": ["hud"], "layer": 100,
-      "behaviors": [{ "type": "hud-bar", "part": "hud-bar@1.1.0", "params": { "valueKey": "hp", "maxKey": "maxHp", "width": 160 } }]
+      "behaviors": [{ "type": "hud-bar", "part": "hud-bar@1.1.0", "params": { "valueKey": "hp", "maxKey": "maxHp" } }]
     }
   ],
   "systems": [
@@ -146,7 +146,7 @@
       }
     },
     { "type": "explosion", "part": "explosion@1.0.0", "params": { "event": "enemy-died", "count": "$cfg.killBurstCount", "speed": "$cfg.killBurstSpeed", "ttl": "$cfg.killBurstTtl", "size": 5 } },
-    { "type": "explosion", "part": "explosion@1.0.0", "params": { "event": "player-died", "key": "explosion:player", "count": "$cfg.deathBurstCount", "speed": "$cfg.deathBurstSpeed", "ttl": "$cfg.deathBurstTtl", "size": 7, "colors": ["#b13e53", "#ef7d57", "#ffcd75", "#f4f4f4"] } },
+    { "type": "explosion", "part": "explosion@1.0.0", "params": { "event": "player-died", "count": "$cfg.deathBurstCount", "speed": "$cfg.deathBurstSpeed", "ttl": "$cfg.deathBurstTtl", "size": 7, "colors": ["#b13e53", "#ef7d57", "#ffcd75", "#f4f4f4"] } },
     { "type": "sparkle", "part": "sparkle@1.0.0", "params": { "event": "level-up", "count": "$cfg.levelBurstCount", "speed": "$cfg.levelBurstSpeed", "ttl": "$cfg.levelBurstTtl", "size": 5, "colors": ["#41a6f6", "#73eff7", "#f4f4f4"] } },
     { "type": "persistence", "part": "persistence@1.0.0", "params": {} },
     {

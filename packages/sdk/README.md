@@ -222,8 +222,47 @@ gitcade validate path/to/game   # exit 0 = publishable
 
 Validation: manifest + config + scene schemas, the storage rule (ecosystem tier),
 the mechanical no-magic-numbers rule, `partId@version` catalog resolution against
-the pinned `libraryVersion`, behavior/system `type` existence across every scene
-(and every spawn prototype), and a headless 60-frame smoke boot.
+the pinned `libraryVersion`, behavior/system `type` existence and unknown settings
+across every scene (and every spawn prototype), and a headless 60-frame smoke boot.
+
+A setting no part reads (`"sped": "$cfg.paddleSpeed"`) is an error: at runtime it would
+silently fall back to the part's default. Start a key with `_` to leave a note instead.
+
+```bash
+gitcade playtest path/to/game   # exit 0 = nothing broken
+```
+
+`validate` proves a game is well-formed; `playtest` plays it. It runs every bot over many
+seeds headless (thousands of times faster than real time) and fails on crashes and NaNs,
+controls that do nothing, key names no keyboard sends, games that never end or that win
+themselves, runs that do not replay, and bots that miss their goal. Every failure names a bot
+and a seed, and `--bot NAME --seed N` replays that exact run and prints what happened.
+
+Two bots are built in: `idle` does nothing, `random` mashes the keys the game reads. Neither
+can show that a game is winnable, so add one that plays well in a `playtest.ts` next to
+`game.json`:
+
+```ts
+import { definePlaytest } from "@gitcade/sdk/playtest";
+
+export default definePlaytest({
+  seconds: 60,
+  bots: {
+    player: {
+      expect: "win",
+      play: (p) => {
+        const me = p.world.byId("player");
+        const goal = p.world.byId("goal");
+        if (me && goal) p.hold(goal.cx > me.cx ? "ArrowRight" : "ArrowLeft");
+      },
+    },
+  },
+});
+```
+
+`--sweep key=a,b,c` plays the game at several values of one `config.json` number and compares
+the results, which is how to tune it. Limits: bots press keys and click but cannot drag;
+logic in `src/main.ts` is host code and is not run; a part that loops forever hangs the command.
 
 ## Node-only validator API
 

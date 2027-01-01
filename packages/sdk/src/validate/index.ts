@@ -25,6 +25,10 @@ import {
   checkPartRefs,
   collectTypeRefs,
   checkRegisteredTypes,
+  collectParamRefs,
+  checkUnknownParams,
+  BUILTIN_PARAM_KEYS,
+  type KnownParams,
   checkAdvisories,
   type LibraryCatalog,
 } from "./rules.js";
@@ -80,6 +84,8 @@ const DETERMINISM_FRAMES = 120;
  *  6c. behavior/system `type` existence — every authored type (in EVERY scene, and in
  *     spawn prototypes) must resolve to a type the game's registry will hold. The smoke
  *     boot covers only the entry scene, so this is what makes the gate whole-graph
+ *  6d. unknown settings — every authored param must be one its behavior/system reads, so a
+ *     misspelled param is an error instead of a silent fallback to the part's default
  *  7. the smoke boot — build the entry scene and run {@link SMOKE_FRAMES} fixed
  *     frames headless (falls back to the game's own `npm test` when the game
  *     uses custom behaviors the default registry can't supply)
@@ -208,6 +214,12 @@ export async function validateGame(dir: string): Promise<ValidationResult> {
   //     game's own `registerBehavior`/`registerSystem` calls.
   if (scenes.length > 0) {
     issues.push(...(await checkTypes(absDir, manifest, scenes, catalog)));
+  }
+
+  // 6d. Unknown settings: every authored param must be one its behavior/system reads. A misspelled
+  //     param never throws — the part falls back to its default — so no other check can see it.
+  if (scenes.length > 0) {
+    issues.push(...checkUnknownParams(collectParamRefs(scenes), paramLookup(absDir, catalog)));
   }
 
   // 6b. Non-failing presentation advisories: HUD-under-corner-button and
@@ -742,6 +754,91 @@ function scanRegisteredCustomTypes(dir: string): { behaviors: Set<string>; syste
   };
   walk(srcDir);
   return { behaviors, systems, dynamic };
+}
+
+/**
+ * What each behavior/system type reads, for {@link checkUnknownParams}. Looked up in the order the
+ * game's registry would resolve the type: the game's own registration wins, then the SDK built-ins,
+ * then the library catalog.
+ *
+ * A custom part declares no param list, so its settings are judged against the game's SOURCE: a name
+ * that appears nowhere in `src/` cannot be read by it. That is a deliberately loose test (it can miss
+ * a typo that collides with some other word, never invent one), and it drops to a warning when the
+ * source handles params generically (`Object.entries(params)`, a spread), where a name can be read
+ * without being written down.
+ */
+function paramLookup(
+  dir: string,
+  catalog: LibraryCatalog | null,
+): (kind: "behavior" | "system", type: string) => KnownParams | undefined {
+  const custom = scanRegisteredCustomTypes(dir);
+  const source = readGameSource(dir);
+  const words = new Set(source.match(/[A-Za-z_$][\w$]*/g) ?? []);
+  const generic = /Object\.(?:keys|entries|values)\(\s*params\b|\.\.\.\s*params\b|\bin\s+params\b/.test(source);
+  // The names the source demonstrably reads off a params block: what a hint and the list may cite.
+  const read = new Set<string>();
+  for (const m of source.matchAll(
+    /\b(?:num|str|bool|strArray)\(\s*params\s*,\s*["'`]([\w$]+)["'`]|\bparams\.([\w$]+)|\bparams\[\s*["'`]([\w$]+)["'`]/g,
+  )) {
+    read.add((m[1] ?? m[2] ?? m[3])!);
+  }
+
+  const fromCatalog = new Map<string, KnownParams>();
+  for (const p of catalog?.parts ?? []) {
+    if (!p.params) continue; // an older catalog without param lists cannot be checked against
+    fromCatalog.set(p.definition?.type ?? p.id, { keys: new Set(Object.keys(p.params)), level: "error" });
+  }
+
+  return (kind, type) => {
+    if ((kind === "behavior" ? custom.behaviors : custom.systems).has(type)) {
+      return { keys: new SourceKeys(read, words), level: generic ? "warning" : "error" };
+    }
+    const builtin = BUILTIN_PARAM_KEYS[type];
+    if (builtin) return { keys: new Set(builtin), level: "error" };
+    return fromCatalog.get(type);
+  };
+}
+
+/** Membership is "appears anywhere in the source"; iteration lists only names read off `params`. */
+class SourceKeys extends Set<string> {
+  constructor(
+    read: Iterable<string>,
+    private readonly words: ReadonlySet<string>,
+  ) {
+    super(read);
+  }
+  override has(key: string): boolean {
+    return super.has(key) || (this.words?.has(key) ?? false);
+  }
+}
+
+/** Every source file under the game's `src/`, concatenated. */
+function readGameSource(dir: string): string {
+  const skip = new Set(["node_modules", "dist", ".git", ".next"]);
+  const parts: string[] = [];
+  const walk = (current: string): void => {
+    let entries: fs.Dirent[];
+    try {
+      entries = fs.readdirSync(current, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of entries) {
+      if (ent.name.startsWith(".") && ent.isDirectory()) continue;
+      const full = path.join(current, ent.name);
+      if (ent.isDirectory()) {
+        if (!skip.has(ent.name)) walk(full);
+      } else if (SOURCE_EXTS.has(path.extname(ent.name))) {
+        try {
+          parts.push(fs.readFileSync(full, "utf8"));
+        } catch {
+          /* unreadable file — skip */
+        }
+      }
+    }
+  };
+  walk(path.join(dir, "src"));
+  return parts.join("\n");
 }
 
 function loadLibraryCatalog(gameDir: string): LibraryCatalog | null {

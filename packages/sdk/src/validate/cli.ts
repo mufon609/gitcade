@@ -1,11 +1,14 @@
 import { validateGame, type ValidationResult } from "./index.js";
 import { planMigration, applyMigration, type MigrationPlan } from "../migrate/index.js";
 import { SDK_VERSION } from "../version.js";
+import { runPlaytestCommand } from "../playtest/cli.js";
 
 const USAGE = `gitcade — GitCade SDK CLI (v${SDK_VERSION})
 
 Usage:
   gitcade validate <dir>     Validate a game directory; exit 0 = publishable
+  gitcade playtest <dir>     Play a game headless with bots and report what is
+                             broken; \`gitcade playtest --help\` for options
   gitcade migrate <dir>      Show how to bring stale partId@version pins up to
                              the installed catalog (add --write to apply)
   gitcade --version          Print the SDK CLI version
@@ -13,7 +16,12 @@ Usage:
 
 \`validate\` checks: game.json + config.json + scene schemas, the storage rule
 (ecosystem tier), the no-magic-numbers rule (balance numbers must be \$cfg
-references), partId@version catalog resolution, and a headless smoke boot.
+references), unknown settings, partId@version catalog resolution, and a headless
+smoke boot.
+
+\`playtest\` runs many seeded games per bot and fails on crashes, controls that do
+nothing, games that never end or win themselves, and bots that miss their goal.
+Every failure names a bot and seed that replay it exactly.
 
 \`migrate\` replays each stale part's own migration steps over your scene JSON so
 the bump PRESERVES BEHAVIOR — a param whose default moved is written in
@@ -47,6 +55,11 @@ export async function run(argv: string[]): Promise<void> {
     const result = await validateGame(dir);
     printResult(result);
     process.exitCode = result.ok ? 0 : 1;
+    return;
+  }
+
+  if (cmd === "playtest") {
+    process.exitCode = await runPlaytestCommand(rest);
     return;
   }
 

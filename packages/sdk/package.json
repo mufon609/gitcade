@@ -39,6 +39,11 @@
       "import": "./dist/migrate/index.js",
       "require": "./dist/migrate/index.cjs"
     },
+    "./playtest": {
+      "types": "./dist/playtest/index.d.ts",
+      "import": "./dist/playtest/index.js",
+      "require": "./dist/playtest/index.cjs"
+    },
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",

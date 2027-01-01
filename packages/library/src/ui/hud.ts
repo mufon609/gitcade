@@ -6,7 +6,8 @@ import { num, str } from "@gitcade/sdk";
  * number (health, energy, boss hp, progress) read from `world.state` or — with
  * `valueEntity` — a tracked entity's own state. The entity itself is an ordinary
  * `shape` rect placed by the HUD widget definition; this behavior just drives its width
- * each tick from `value / max`, anchored at its left edge. Text HUD widgets (score,
+ * each tick from `value / max`, anchored at its left edge; the entity's authored
+ * `size.w` is the full-bar width. Text HUD widgets (score,
  * timer, wave) need no behavior at all — they are `text` sprites with a live `bind` to a
  * state key (an SDK-frozen sprite feature), so only the bar needs code.
  *
@@ -17,7 +18,6 @@ import { num, str } from "@gitcade/sdk";
  *    the `world.state` read, byte-for-byte. (Max still comes from `world.state`.)
  *  - `max`: full-bar value (balance → `$cfg`; default 1)
  *  - `maxKey`: optional world.state key holding the max (overrides `max` when set)
- *  - `width`: full-bar width in px (structural; the entity's authored width)
  *  - `lowColor` / `lowThreshold`: optional recolor when the ratio drops below it
  */
 export const hudBar: BehaviorFn = (entity, world, params) => {

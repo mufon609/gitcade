@@ -133,6 +133,10 @@ When in doubt about whether something is a contract: treat it as one.
 - **Validate a game:** `gitcade validate <dir>` (or `npm run validate:pong`,
   `npm run validate:proofs`). Exit 0 = publishable. This is the same gate the
   platform enforces; if a game change passes locally it'll pass on publish.
+- **Playtest a game:** `gitcade playtest <dir>` plays it headless with bots over many
+  seeds and fails on what `validate` cannot see (dead controls, games that never end or
+  win themselves, NaNs, runs that don't replay). Every failure prints the command that
+  replays it. A game's own bots live in its `playtest.ts` (see `examples/pong`).
 - **Run the platform:** see README.md → Quick start. Web on :3000, artifact
   server on :3001, worker consuming the Postgres queue. `platform/web` has demo
   scripts (`npm run fork-demo`, `remix-demo`, `part-upload-demo`) that exercise
@@ -158,6 +162,10 @@ it. If something is incomplete, say so plainly and list what remains.
 - **Comment the non-obvious**, especially anything touching a frozen contract,
   the storage bridge, or the build worker's container plumbing.
 - **Match the surrounding code** — its naming, structure, and comment density.
+- **Tests belong to a subject, not a release.** Change the file that already covers the
+  behavior (`scene-flow.test.ts`); don't add a new one per version. A test earns its place by
+  catching a bug no other test catches: delete it when it repeats another, only proves an old
+  release's behavior is unchanged, pins a count, or asserts that a known flaw exists.
 - **On a wall:** core-path blockers (database, build/validation pipeline,
   artifact storage/serving, auth, a frozen SDK/queue contract) halt loudly with
   the exact failure and the precise human action needed — never mock the

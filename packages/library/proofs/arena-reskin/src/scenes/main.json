@@ -33,7 +33,7 @@
 
     { "id": "hud-kills", "sprite": { "kind": "text", "bind": "kills", "text": "0", "font": "20px monospace", "color": "#f4f4f4", "align": "left" }, "size": { "w": 160, "h": 24 }, "position": { "x": 14, "y": 12 }, "tags": ["hud"], "layer": 100, "behaviors": [] },
     { "id": "hud-wave", "sprite": { "kind": "text", "bind": "wave", "text": "1", "font": "20px monospace", "color": "#41a6f6", "align": "center" }, "size": { "w": 160, "h": 24 }, "position": { "x": 400, "y": 12 }, "tags": ["hud"], "layer": 100, "behaviors": [] },
-    { "id": "hud-hp", "sprite": { "kind": "shape", "shape": "rect", "color": "#a7f070" }, "size": { "w": 160, "h": 12 }, "position": { "x": 626, "y": 16 }, "tags": ["hud"], "layer": 100, "behaviors": [{ "type": "hud-bar", "params": { "valueKey": "hp", "maxKey": "maxHp", "width": 160 } }] }
+    { "id": "hud-hp", "sprite": { "kind": "shape", "shape": "rect", "color": "#a7f070" }, "size": { "w": 160, "h": 12 }, "position": { "x": 626, "y": 16 }, "tags": ["hud"], "layer": 100, "behaviors": [{ "type": "hud-bar", "params": { "valueKey": "hp", "maxKey": "maxHp" } }] }
   ],
   "systems": [
     { "type": "aabb-collision", "params": { "pairs": [["enemy", "player"], ["coin", "player"]] } },

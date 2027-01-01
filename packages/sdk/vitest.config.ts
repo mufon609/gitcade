@@ -15,7 +15,9 @@ export default defineConfig({
       include: ["src/**/*.ts"],
       // `cli.ts` is the argv/exit-code shell around `validateGame` and is exercised through
       // the `validate:*` scripts, not vitest — counting it here would only mask the engine.
-      exclude: ["src/cli.ts", "src/**/index.ts", "src/**/*.d.ts"],
+      // `playtest/load.ts` + `playtest/cli.ts` install Node module hooks, so `playtest.test.ts`
+      // runs them as a real child process, which v8 coverage cannot see into.
+      exclude: ["src/cli.ts", "src/playtest/load.ts", "src/playtest/cli.ts", "src/**/index.ts", "src/**/*.d.ts"],
       thresholds: { statements: 89, branches: 89, functions: 89, lines: 89 },
     },
   },

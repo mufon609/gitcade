@@ -1,6 +1,6 @@
 {
   "paddleSpeed": 380,
-  "aiPaddleSpeed": 320,
+  "aiPaddleSpeed": 260,
   "aiDeadzone": 10,
   "ballStartVx": 300,
   "ballStartVy": 120,

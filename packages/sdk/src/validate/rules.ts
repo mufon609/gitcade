@@ -513,6 +513,8 @@ export interface LibraryCatalog {
     version: string;
     kind?: string;
     definition?: { type?: string };
+    /** Every param the part reads, keyed by name — what {@link checkUnknownParams} checks against. */
+    params?: Record<string, unknown>;
   }>;
 }
 
@@ -707,6 +709,113 @@ export function checkRegisteredTypes(
         caveat,
       where: r.where,
     });
+  }
+  return issues;
+}
+
+/** One authored behavior/system instance's settings, wherever it was authored. */
+export interface ParamRef {
+  kind: "behavior" | "system";
+  type: string;
+  params: Record<string, unknown>;
+  where: string;
+}
+
+/**
+ * Collect the `params` block of every behavior/system instance, in the same positions
+ * {@link collectTypeRefs} covers (scene entities, systems, override patches, nested spawn
+ * prototypes), plus `prototypeOverrides` — `lives-respawn`'s `[{ type, params }]` patches, whose
+ * params land on a real behavior and so can be misspelled like any other.
+ */
+export function collectParamRefs(scenes: Scene[]): ParamRef[] {
+  const refs: ParamRef[] = [];
+  const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
+  const add = (kind: ParamRef["kind"], inst: unknown, where: string): void => {
+    if (!isObj(inst) || typeof inst.type !== "string" || !isObj(inst.params)) return;
+    refs.push({ kind, type: inst.type, params: inst.params, where: `${where}.params` });
+    walkNested(inst.params, `${where}.params`);
+  };
+  const addBehaviors = (list: unknown, where: string): void => {
+    if (Array.isArray(list)) list.forEach((b, i) => add("behavior", b, `${where}[${i}]`));
+  };
+  const walkNested = (value: unknown, where: string): void => {
+    if (Array.isArray(value)) {
+      value.forEach((v, i) => walkNested(v, `${where}[${i}]`));
+    } else if (isObj(value)) {
+      for (const [k, v] of Object.entries(value)) {
+        if (k === "behaviors" || k === "prototypeOverrides") addBehaviors(v, `${where}.${k}`);
+        else walkNested(v, `${where}.${k}`);
+      }
+    }
+  };
+  for (const scene of scenes) {
+    scene.entities.forEach((e, ei) => addBehaviors(e.behaviors, `${scene.id}.entities[${ei}:${e.id}].behaviors`));
+    scene.systems.forEach((s, si) => add("system", s, `${scene.id}.systems[${si}:${s.type}]`));
+    overridesOf(scene).forEach((ov, oi) =>
+      addBehaviors(ov.behaviors, `${scene.id}.overrides[${oi}:${ov.id}].behaviors`),
+    );
+  }
+  return refs;
+}
+
+/**
+ * The settings each SDK built-in reads. Built-ins are not in the library catalog, so their lists
+ * live here; `unknown-params` tests assert this table against the built-ins' own source, so adding
+ * a param without listing it fails the suite instead of rejecting a valid game.
+ */
+export const BUILTIN_PARAM_KEYS: Readonly<Record<string, readonly string[]>> = {
+  velocity: ["vx", "vy"],
+  "keyboard-axis": ["axis", "neg", "pos", "speed", "touch"],
+  "clamp-to-world": ["axis", "padding"],
+  "bounce-world-edges": ["edges", "restitution"],
+  "reflect-on-hit": ["tag", "axis", "speedScale", "maxSpeed", "english"],
+  "follow-entity-axis": ["targetTag", "axis", "speed", "deadzone"],
+  "score-zone": ["zones", "resetTo", "serveSpeed", "serveSpread"],
+  "sprite-animate": ["play", "fps"],
+  "aabb-collision": ["pairs"],
+  "win-condition": ["conditions", "sound"],
+};
+
+/** What is known about the settings one type reads. */
+export interface KnownParams {
+  /** Setting names the type reads; used for the check and the "did you mean" hint. */
+  keys: ReadonlySet<string>;
+  /** `error` when `keys` is provably complete, `warning` when the source reads params dynamically. */
+  level: "error" | "warning";
+}
+
+/**
+ * UNKNOWN SETTINGS — every authored param must be one its behavior/system actually reads.
+ *
+ * A misspelled param is the quietest way to ship a broken game: the part never sees the value, falls
+ * back to its default (often 0), and nothing throws. `"sped": "$cfg.paddleSpeed"` validated, booted,
+ * and left the player unable to move. `lookup` returns what a type reads, or `undefined` when that is
+ * unknown (an uncatalogued part), in which case the instance is skipped rather than guessed at.
+ *
+ * Keys starting with `_` or `$` are exempt: JSON has no comments, so those are the annotation slot.
+ */
+export function checkUnknownParams(
+  refs: ParamRef[],
+  lookup: (kind: ParamRef["kind"], type: string) => KnownParams | undefined,
+): Issue[] {
+  const issues: Issue[] = [];
+  for (const r of refs) {
+    const known = lookup(r.kind, r.type);
+    if (!known) continue;
+    for (const key of Object.keys(r.params)) {
+      if (known.keys.has(key) || key.startsWith("_") || key.startsWith("$")) continue;
+      const hint = nearest(key, known.keys);
+      const list = [...known.keys].sort().join(", ");
+      issues.push({
+        level: known.level,
+        code: "unknown-param",
+        message:
+          `"${key}" is not a setting of ${r.kind} "${r.type}" — nothing reads it, so it silently does nothing` +
+          (hint ? `. Did you mean "${hint}"?` : "") +
+          (list ? ` (settings: ${list})` : " (it takes no settings)"),
+        where: `${r.where}.${key}`,
+      });
+    }
   }
   return issues;
 }

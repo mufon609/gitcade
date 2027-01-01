@@ -115,6 +115,10 @@ jobs:
       - name: Validate reference game
         run: npm run validate:pong
 
+      # Plays the reference game: fails if it becomes unwinnable, unplayable or non-reproducible.
+      - name: Playtest reference game
+        run: npx gitcade playtest examples/pong
+
       - name: Validate proofs
         run: npm run validate:proofs
 

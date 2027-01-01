@@ -2,7 +2,7 @@
 //
 // Runs in the builder container after a successful build (no network). Files the author put in
 // `media/` win. Otherwise a simple player presses keys and clicks for a few seconds while the
-// page is filmed, and the liveliest frame becomes the picture. Filming the page, not the canvas,
+// page is filmed, and one frame becomes the picture. Filming the page, not the canvas,
 // shows what a player sees: overlays included, whatever the game is drawn with.
 //
 // A game without a picture is still a good build, so this never fails one.
@@ -189,7 +189,7 @@ async function film(dir) {
 }
 
 /**
- * The stretch worth showing, and the best single frame in it. A nearly empty screen (a title, "game
+ * The stretch worth showing, and a single frame that stands for it. A nearly empty screen (a title, "game
  * over") compresses to almost nothing, so bytes are a fair measure of how much is going on.
  */
 function highlights(frames) {
@@ -202,9 +202,9 @@ function highlights(frames) {
     if (i >= length - 1 && sum > best) [best, start] = [sum, i - length + 1];
   });
   const clip = frames.slice(start, start + length);
-  // The fullest frame that is still typical: a screen far busier than the rest is a flash or a result.
-  const usual = clip.map((f) => f.bytes).sort((a, b) => a - b)[Math.floor(length / 2)] * 1.15;
-  const still = clip.filter((f) => f.bytes <= usual).reduce((a, b) => (b.bytes > (a?.bytes ?? 0) ? b : a), null);
+  // The most ordinary frame of that stretch. The fullest one is often a flash or a result screen.
+  const middle = clip.map((f) => f.bytes).sort((a, b) => a - b)[Math.floor(length / 2)];
+  const still = clip.find((f) => f.bytes === middle) ?? null;
   return { start, length, still };
 }
 

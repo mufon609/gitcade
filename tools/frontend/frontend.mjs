@@ -22,10 +22,10 @@ const main = path.dirname(git(here, "rev-parse", "--path-format=absolute", "--gi
 const folder = path.join(path.dirname(main), "gitcade-frontend");
 
 /** What each stage can see. Everything else is left out of the folder, so it cannot be read or edited. */
-const SHARED = ["/AGENTS.md", "/ROADMAP.md", "/frontend/"];
+const SHARED = ["/AGENTS.md", "/ROADMAP.md", "/contracts/", "/frontend/"];
 const STAGES = {
   audit: [...SHARED, "/platform/web/src/", "/platform/web/tailwind.config.ts", "/platform/web/package.json"],
-  build: [...SHARED, "/contracts/"],
+  build: SHARED,
 };
 
 /** The only paths the front end's work may change. AGENTS.md says the same in words. */
@@ -39,7 +39,7 @@ function problems(file, root) {
   const full = path.join(root, file);
   if (!fs.existsSync(full) || !/\.(m?[jt]sx?|css)$/.test(file)) return found;
   for (const [, spec] of fs.readFileSync(full, "utf8").matchAll(/(?:from|import|require\(|import\()\s*["']([^"']+)["']/g)) {
-    const escapes = spec.startsWith(".") && !path.posix.join(path.posix.dirname(file), spec).startsWith("frontend/");
+    const escapes = spec.startsWith(".") && !/^(frontend|contracts)\//.test(path.posix.join(path.posix.dirname(file), spec));
     if (escapes || /^(@gitcade\/|@prisma\/|pg$)/.test(spec)) found.push(`imports "${spec}" from the backend`);
   }
   return found;

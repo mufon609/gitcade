@@ -31,7 +31,7 @@ do, never how it should look.
 
 ## Talking to the backend
 
-- The only way in is the HTTP API described in `contracts/`. Claude writes that folder before building starts.
+- The only way in is the HTTP API described in `contracts/README.md`. Its `.d.ts` files may be imported as types.
   If something is not described there, it does not exist. Do not guess a route, a field or a value.
 - Need something that is missing? Ask for it in your report, carry on with sample data kept in
   `frontend/mocks/`, and list the screens that still use samples. Never pass samples off as real.

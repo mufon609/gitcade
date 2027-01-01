@@ -45,6 +45,8 @@ there is nothing to wire up. Methods and events are in `player.d.ts`.
   `shape` to choose it: give a fixed-shape game the largest box of that shape that fits, and an `"any"` game as
   much as you like, widescreen included. Resize or restyle the box while a game runs and it carries on. Moving the element to
   another place in the page restarts it: that is how browsers treat frames. Make a larger view by restyling.
+- **Engines:** the player fits every game to the box, even one that always draws at the same size in pixels. You
+  never need to treat an engine differently.
 - **Full screen:** call `toggleFullscreen()` from a click. It works on iPhones too. When full screen, only the
   game is visible, so put your own controls outside it.
 - **Keys:** the game has the keyboard while it is focused, including Space and the arrows. Page shortcuts do
@@ -61,6 +63,9 @@ With GitHub, for publishing, forking and remixing. Playing never needs it.
 To sign in: `GET /api/auth/csrf` returns `{ csrfToken }`. Submit a real form (not `fetch`) by `POST` to
 `/api/auth/signin/github` with fields `csrfToken` and `callbackUrl`, the full address to return to. To sign
 out, do the same to `/api/auth/signout`.
+
+When sign-in fails, or the visitor changes their mind at GitHub, they come back to the same `callbackUrl` with
+`signin=failed` added to it.
 
 GitHub sign-in cannot be completed from a sandbox. Build it, and Claude tests it with a real account.
 

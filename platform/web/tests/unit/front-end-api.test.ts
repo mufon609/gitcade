@@ -1,9 +1,9 @@
 // What the separate front end relies on the backend to get right (contracts/).
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { authOptions } from "@/lib/auth";
+import { authOptions, signInFailedUrl } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { toCard } from "@/lib/game-view";
-import { mediaOf, newMedia, shapeOf } from "@/lib/media";
+import { mediaOf, newMedia, rigidSizeOf, shapeOf } from "@/lib/media";
 
 const GAME = { slug: "racer", branch: "main", media: null as unknown };
 const answer = (status: number, body?: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body ?? ""), { status })));
@@ -22,6 +22,14 @@ describe("pictures and clips", () => {
       clip: null,
       icon: null,
     });
+  });
+
+  it("tells the player the size of a game that cannot adapt, and only of such a game", async () => {
+    const shape = { width: 800, height: 600 };
+    answer(200, { cover, shape, rigid: true });
+    expect(rigidSizeOf({ media: await newMedia(GAME, { id: "b1" }) })).toEqual(shape);
+    answer(200, { cover, shape });
+    expect(rigidSizeOf({ media: await newMedia(GAME, { id: "b1" }) })).toBeNull();
   });
 
   it("remembers that a game has none, but asks again when it could not find out", async () => {
@@ -66,6 +74,9 @@ describe("after signing in", () => {
       expect(await back("http://localhost:3100/me")).toBe("http://localhost:3100/me");
       for (const url of ["https://evil.test/", "//evil.test", "http://localhost:3100.evil.test/", "http://localhost:3100@evil.test/"])
         expect(await back(url)).toBe("http://localhost:3000");
+      expect(signInFailedUrl("http://localhost:3100/games/x?a=1")).toBe("http://localhost:3100/games/x?a=1&signin=failed");
+      expect(signInFailedUrl(undefined)).toBe("http://localhost:3100/?signin=failed");
+      expect(new URL(signInFailedUrl("https://evil.test/")).origin).toBe(new URL(env.nextAuthUrl).origin);
       env.frontendOrigin = "";
       expect(await back("data:text/html,x")).toBe("http://localhost:3000");
     } finally {

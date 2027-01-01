@@ -9,6 +9,10 @@ import { ParentBridge, frameSavesName, localStorageBridgeStore, memoryBridgeStor
 
 const HEARTBEAT_MS = 10_000;
 
+/** What GET /api/games/:slug/play answers. `size` is set for a game that draws at that size whatever its window. */
+type Playable = { ok: true; url: string; branch: string; size: Size | null } | { ok: false; error: string };
+type Size = { width: number; height: number };
+
 /** This browser's storage, or null where the visitor has blocked it: then games play without keeping saves. */
 function browserStorage(): Storage | null {
   try {
@@ -107,16 +111,16 @@ class GamePlayer extends HTMLElement implements GamePlayerElement {
     try {
       const query = new URLSearchParams(this.getAttribute("branch") ? { branch: this.getAttribute("branch")! } : {});
       const res = await fetch(`/api/games/${encodeURIComponent(slug)}/play?${query}`, { signal });
-      const body = (await res.json()) as { ok: true; url: string; branch: string } | { ok: false; error: string };
+      const body = (await res.json()) as Playable;
       if (signal.aborted) return;
       if (!body.ok) return this.tell("failed", { message: body.error });
-      this.mount(slug, body.branch, body.url, signal);
+      this.mount(slug, body.branch, body.url, body.size, signal);
     } catch {
       if (!signal.aborted) this.tell("failed", { message: "This game could not be loaded. Check your connection and try again." });
     }
   }
 
-  private mount(slug: string, branch: string, url: string, signal: AbortSignal): void {
+  private mount(slug: string, branch: string, url: string, size: Size | null, signal: AbortSignal): void {
     const frame = document.createElement("iframe");
     // Scripts only: the game gets an origin of its own, with no access to this page or its cookies.
     frame.setAttribute("sandbox", "allow-scripts");
@@ -127,11 +131,23 @@ class GamePlayer extends HTMLElement implements GamePlayerElement {
     const focus = (): void => frame.focus({ preventScroll: true });
     frame.addEventListener("load", () => (focus(), this.tell("ready")), { once: true, signal });
     frame.addEventListener("mouseenter", focus, { signal });
+    if (size) this.fit(frame, size, signal);
     this.frame = frame;
     this.root.insertBefore(frame, this.close);
     this.connectSaves(frame, storage, slug, branch, signal);
     this.countPlay(slug, branch, signal);
     frame.src = url;
+  }
+
+  /** Give the game a window of exactly its own size, and scale that window to the largest that fits the box. */
+  private fit(frame: HTMLIFrameElement, { width, height }: Size, signal: AbortSignal): void {
+    Object.assign(frame.style, { inset: "50% auto auto 50%", width: `${width}px`, height: `${height}px` });
+    const observer = new ResizeObserver(() => {
+      const scale = Math.min(this.clientWidth / width, this.clientHeight / height);
+      frame.style.transform = `translate(-50%, -50%) scale(${scale})`;
+    });
+    observer.observe(this);
+    signal.addEventListener("abort", () => observer.disconnect(), { once: true });
   }
 
   private connectSaves(frame: HTMLIFrameElement, storage: Storage | null, slug: string, branch: string, signal: AbortSignal): void {

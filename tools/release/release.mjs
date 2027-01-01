@@ -121,14 +121,14 @@ function gate() {
 }
 
 /**
- * Block until every just-published version is visible on PUBLIC npm. The registry/CDN
- * lags a few seconds after `npm publish`, and the repos phase clean-clone-installs from
+ * Block until every just-published version is visible on PUBLIC npm. The registry
+ * lags by minutes after `npm publish`, and the repos phase clean-clone-installs from
  * public npm — so without this, repos ETARGETs on a version that IS published but hasn't
  * propagated. On timeout it throws with a resumable hint (the publish is idempotent: a
  * re-run skips the now-live npm step and completes repos + artifacts).
  */
 function waitForNpm(pkgs, isLive) {
-  const TRIES = 24, GAP = 5; // ~2 min
+  const TRIES = 60, GAP = 10; // ~10 min: npm lists a version a few minutes AFTER `npm publish` returns
   for (const p of pkgs) {
     for (let i = 0; ; i++) {
       if (isLive(p.name, p.version)) break;
@@ -225,8 +225,8 @@ function publish() {
   // 1. npm — read EACH package's OWN version; skip a version already live (idempotent/resumable).
   log.banner("npm — publish core packages (skip if already live)");
   const isLive = (name, version) => {
-    // --prefer-online: npm otherwise answers from its local cache, filled by the check made just
-    // BEFORE the publish, and goes on saying "not there" for minutes after it is.
+    // --prefer-online: never answer from the local cache, which the check made just BEFORE the
+    // publish has filled with "not there".
     const r = run("npm", ["view", `${name}@${version}`, "version", "--prefer-online"], { capture: true, allowFail: true });
     return r.status === 0 && r.stdout.trim() === version;
   };

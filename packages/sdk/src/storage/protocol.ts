@@ -37,6 +37,14 @@ const Base = z.object({
   v: z.literal(STORAGE_PROTOCOL_VERSION),
 });
 
+/**
+ * Saves handed to a game AT LOAD, in its frame's `window.name`: this prefix, then a JSON object of
+ * key → serialized value. Separate from the messages below, which are async: a game written against
+ * `localStorage` reads it synchronously on its first line, before any message could arrive. Carries
+ * only that game+branch's own saves. Optional — a game on this SDK never reads it.
+ */
+export const FRAME_SAVES_PREFIX = "gitcade.saves:" as const;
+
 // ---- Handshake (game → parent, then parent → game) ----
 
 /** Game opens the channel, presenting its session nonce. */

@@ -4,7 +4,7 @@
 // handshake, namespacing, and isolation — without a browser.
 import { describe, it, expect } from "vitest";
 import { BridgeStorage } from "@gitcade/sdk";
-import { ParentBridge, memoryBridgeStore, bridgeKeyPrefix } from "@/lib/bridge";
+import { ParentBridge, memoryBridgeStore, bridgeKeyPrefix, frameSavesName } from "@/lib/bridge";
 
 interface Listener {
   (ev: { data: unknown; source: unknown }): void;
@@ -139,5 +139,27 @@ describe("storage bridge round-trip (game ↔ parent)", () => {
       { id: "attacker" },
     );
     expect(await store.get("gc snake main k")).toBeNull();
+  });
+
+  it("serves two clients in one frame: the localStorage shim and a game's own SDK storage", async () => {
+    const source = {};
+    const replies: Array<{ type: string; sessionId: string; parentNonce?: string; ok?: boolean }> = [];
+    const bridge = new ParentBridge({ gameSlug: "g", branch: "main", expectedSource: source, store: memoryBridgeStore(), reply: (m) => replies.push(m) });
+    const base = { __gitcade: "gitcade.storage", v: 1 };
+    await bridge.handle({ ...base, type: "handshake-init", nonce: "one" }, source);
+    await bridge.handle({ ...base, type: "handshake-init", nonce: "two" }, source);
+    const [first, second] = replies.splice(0);
+    const set = (sessionId: string, parentNonce: string) => bridge.handle({ ...base, type: "set", requestId: "r", sessionId, parentNonce, key: "k", value: "1" }, source);
+    await set(first!.sessionId, first!.parentNonce!);
+    await set(second!.sessionId, second!.parentNonce!);
+    expect(replies.map((r) => r.ok)).toEqual([true, true]);
+    await set(first!.sessionId, second!.parentNonce!); // a nonce belongs to one session only
+    expect(replies).toHaveLength(2);
+  });
+
+  it("hands a frame its own game's saves and nobody else's", () => {
+    const saved = [[bridgeKeyPrefix("racer", "main") + "best", '"9"'], [bridgeKeyPrefix("racer", "dev") + "best", '"1"'], [bridgeKeyPrefix("other", "main") + "x", '"2"'], ["theme", "dark"]];
+    const ls = { length: saved.length, key: (i: number) => saved[i]![0], getItem: (k: string) => saved.find((s) => s[0] === k)![1] } as unknown as Storage;
+    expect(frameSavesName(ls, "racer", "main")).toBe('gitcade.saves:{"best":"\\"9\\""}');
   });
 });

@@ -44,9 +44,12 @@ describe("manifest schema", () => {
     expect(r.success).toBe(false);
   });
 
-  it("rejects a wrong engine literal", () => {
-    const r = GameManifestSchema.safeParse({ ...base, engine: "unity" });
-    expect(r.success).toBe(false);
+  it("lets an open game name its own engine, and holds ecosystem games to this one", () => {
+    const { libraryVersion: _l, sdkVersion: _s, ...outside } = { ...base, engine: "phaser", tier: "open" };
+    expect(GameManifestSchema.safeParse(outside).success).toBe(true);
+    const failing = (m: unknown) => GameManifestSchema.safeParse(m).error?.issues.map((i) => i.path[0]);
+    expect(failing({ ...base, engine: "phaser" })).toEqual(["engine"]);
+    expect(failing({ ...outside, engine: "gitcade-sdk" })).toEqual(["sdkVersion"]);
   });
 
   it("accepts a fork-style slug with double dashes", () => {

@@ -68,8 +68,10 @@ export type ControlHint = z.infer<typeof ControlHintSchema>;
  * read it.
  *
  * Tier rules (enforced by `superRefine`):
- *  - `engine` is always the literal `"gitcade-sdk"`.
- *  - `sdkVersion` is an exact pin (never a range) — Locked Decision: SDK versioning.
+ *  - `engine` is `"gitcade-sdk"` for the `ecosystem` tier. An `open` game names whatever it was
+ *    made with (`"phaser"`, `"three.js"`, …).
+ *  - `sdkVersion` is an exact pin (never a range) — Locked Decision: SDK versioning. REQUIRED when
+ *    `engine` is `"gitcade-sdk"`, meaningless otherwise.
  *  - `libraryVersion` is REQUIRED for the `ecosystem` tier (it pins which catalog
  *    `partId@version` references resolve against) and omitted for the `open` tier.
  *
@@ -82,9 +84,10 @@ export const GameManifestSchema = z
     description: z.string().default(""),
     /** The game's own version (independent of the SDK). */
     version: ExactSemverSchema,
-    engine: z.literal("gitcade-sdk"),
-    /** Exact `@gitcade/sdk` version this game is built and validated against. */
-    sdkVersion: ExactSemverSchema,
+    /** What the game is made with: `"gitcade-sdk"`, or any other engine's name (open tier). */
+    engine: z.string().min(1),
+    /** Exact `@gitcade/sdk` version this game is built and validated against (GitCade-engine games). */
+    sdkVersion: ExactSemverSchema.optional(),
     /** Exact `@gitcade/library` version; required for ecosystem tier. */
     libraryVersion: ExactSemverSchema.optional(),
     /** Path (relative to game root) of the entry scene JSON, e.g. `"src/scenes/main.json"`. */
@@ -112,6 +115,20 @@ export const GameManifestSchema = z
     levelsComplete: z.string().min(1).optional(),
   })
   .superRefine((m, ctx) => {
+    if (m.engine === "gitcade-sdk" && !m.sdkVersion) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["sdkVersion"],
+        message: "sdkVersion (exact semver pin) is required when engine is \"gitcade-sdk\"",
+      });
+    }
+    if (m.tier === "ecosystem" && m.engine !== "gitcade-sdk") {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["engine"],
+        message: `the ecosystem tier is for games on the GitCade engine ("gitcade-sdk"); a game made with "${m.engine}" belongs in the open tier`,
+      });
+    }
     if (m.tier === "ecosystem" && !m.libraryVersion) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

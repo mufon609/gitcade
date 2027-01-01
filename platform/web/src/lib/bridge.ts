@@ -14,6 +14,7 @@
 import {
   BRIDGE_TAG,
   STORAGE_PROTOCOL_VERSION,
+  FRAME_SAVES_PREFIX,
   GameToParentSchema,
   type ParentToGameMessage,
 } from "@gitcade/sdk";
@@ -63,9 +64,23 @@ export function bridgeKeyPrefix(gameSlug: string, branch: string): string {
   return `gc${SEP}${gameSlug}${SEP}${branch}${SEP}`;
 }
 
+/** The iframe `name` that hands a game its own saves as it loads (see FRAME_SAVES_PREFIX). */
+export function frameSavesName(ls: Storage, gameSlug: string, branch: string): string {
+  const prefix = bridgeKeyPrefix(gameSlug, branch);
+  const saves: Record<string, string> = {};
+  for (let i = 0; i < ls.length; i++) {
+    const k = ls.key(i);
+    if (k?.startsWith(prefix)) saves[k.slice(prefix.length)] = ls.getItem(k) ?? "";
+  }
+  return FRAME_SAVES_PREFIX + JSON.stringify(saves);
+}
+
+/** Sessions one frame may hold: the localStorage shim and a game's own SDK storage each open one. */
+const MAX_SESSIONS = 8;
+
 export class ParentBridge {
-  private sessionId: string | null = null;
-  private parentNonce: string | null = null;
+  /** sessionId → the nonce we minted for it. */
+  private readonly sessions = new Map<string, string>();
   private readonly prefix: string;
   private readonly randomId: () => string;
 
@@ -95,26 +110,29 @@ export class ParentBridge {
     if (source !== this.opts.expectedSource) return;
 
     if (msg.type === "handshake-init") {
-      // (Re)establish the session for this iframe. The game minted `nonce`; we
-      // echo it and mint our own sessionId + parentNonce.
-      this.sessionId = this.randomId();
-      this.parentNonce = this.randomId();
+      // Open a session for this iframe. The game minted `nonce`; we echo it and mint our own
+      // sessionId + parentNonce. Earlier sessions stay valid, so a second client in the same
+      // frame does not silently cut off the first.
+      const sessionId = this.randomId();
+      const parentNonce = this.randomId();
+      this.sessions.set(sessionId, parentNonce);
+      if (this.sessions.size > MAX_SESSIONS) this.sessions.delete(this.sessions.keys().next().value!);
       this.opts.onEvent?.({ type: "handshake" });
       this.opts.reply({
         __gitcade: BRIDGE_TAG,
         v: STORAGE_PROTOCOL_VERSION,
         type: "handshake-ack",
         nonce: msg.nonce,
-        sessionId: this.sessionId,
-        parentNonce: this.parentNonce,
+        sessionId,
+        parentNonce,
       });
       return;
     }
 
     // From here on it is a storage request — require a completed handshake AND a
     // matching session + parent nonce.
-    if (!this.sessionId || !this.parentNonce) return;
-    if (msg.sessionId !== this.sessionId || msg.parentNonce !== this.parentNonce) return;
+    const { sessionId, parentNonce } = msg;
+    if (this.sessions.get(sessionId) !== parentNonce) return;
 
     const ok = (extra: { value?: string | null; keys?: string[] }) =>
       this.opts.reply({
@@ -122,8 +140,8 @@ export class ParentBridge {
         v: STORAGE_PROTOCOL_VERSION,
         type: "result",
         requestId: msg.requestId,
-        sessionId: this.sessionId!,
-        nonce: this.parentNonce!, // game verifies result.nonce === parentNonce
+        sessionId,
+        nonce: parentNonce, // game verifies result.nonce === parentNonce
         ok: true,
         ...extra,
       });
@@ -133,8 +151,8 @@ export class ParentBridge {
         v: STORAGE_PROTOCOL_VERSION,
         type: "result",
         requestId: msg.requestId,
-        sessionId: this.sessionId!,
-        nonce: this.parentNonce!,
+        sessionId,
+        nonce: parentNonce,
         ok: false,
         error,
       });

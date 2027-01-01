@@ -14,6 +14,13 @@ interface BranchEntry {
 }
 
 /**
+ * As tall as the window leaves under the page's header and title, so the whole game shows without
+ * scrolling. On a short window it stops shrinking at 600px, the height many games draw at without
+ * scaling: the title then scrolls away and the frame still fits by itself.
+ */
+const FRAME = "block h-[max(600px,calc(100dvh-18rem))] w-full bg-black";
+
+/**
  * The single-game player with a BRANCH SWITCHER. Playable (LIVE) branches are
  * selectable and swap the iframe artifact (each branch is served at the FROZEN
  * {slug}/{branch} path). Branches with a failing/pending build are listed disabled.
@@ -64,6 +71,14 @@ export function GamePlayer({
 
   return (
     <div className="flex flex-col gap-3">
+      {current?.playable ? (
+        <PlayPane key={selected} slug={slug} branch={selected} indexUrl={indexUrl} className={FRAME} />
+      ) : (
+        <div className="gc-panel p-6 text-center text-arcade-warn">
+          This branch isn’t playable yet ({current?.state.toLowerCase() ?? "unknown"}). Pick a live branch above.
+        </div>
+      )}
+
       <div className="flex flex-wrap items-center gap-3">
         <label className="text-xs text-arcade-mute">branch</label>
         <select
@@ -109,14 +124,6 @@ export function GamePlayer({
           </span>
         )}
       </div>
-
-      {current?.playable ? (
-        <PlayPane key={selected} slug={slug} branch={selected} indexUrl={indexUrl} />
-      ) : (
-        <div className="gc-panel p-6 text-center text-arcade-warn">
-          This branch isn’t playable yet ({current?.state.toLowerCase() ?? "unknown"}). Pick a live branch above.
-        </div>
-      )}
     </div>
   );
 }

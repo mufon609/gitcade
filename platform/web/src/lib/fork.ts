@@ -14,6 +14,7 @@
 //      distinct slug the fork's artifact would overwrite the parent's at
 //      {slug}/{branch}. Rewriting the slug is the locked fork-naming convention
 //      made real, and it gives every fork a collision-free artifact namespace.
+//      The same rewrite puts the forker in `authors` ahead of the original's authors.
 //   4. Create the Game row (parentGameId set) and ENQUEUE the build (we never
 //      build). Redirect the user to the new game page with honest progress UI.
 import { Prisma } from "@prisma/client";
@@ -29,6 +30,7 @@ import {
   type RepoRef,
 } from "./github";
 import { parseManifest, manifestSnapshot, type Tier } from "./manifest";
+import { forkAuthors } from "./credits";
 
 /** Fork slug per the Locked Decision: `{original-slug}--{username}` (lowercased;
  *  GitHub logins are case-insensitive and the SDK slug schema is lowercase-only,
@@ -125,6 +127,7 @@ export async function forkGame(input: ForkInput): Promise<ForkResult> {
   const originalName = typeof manifestObj.name === "string" ? manifestObj.name : parent.name;
   manifestObj.slug = newSlug;
   manifestObj.name = forkDisplayName(originalName, username);
+  manifestObj.authors = forkAuthors(manifestObj, parent.repoUrl, username);
   const rewritten = JSON.stringify(manifestObj, null, 2) + "\n";
 
   // Validate the rewrite against the FROZEN schema before committing it.

@@ -125,6 +125,9 @@ describe("forkGame — slug ownership", () => {
 
     expect(res.ok).toBe(true);
     expect(h.games.get("snake--bob")!.ownerId).toBe("bob-user");
+    // The manifest written to the fork names the forker and still credits the original's owner.
+    const written = JSON.parse((h.putFile.mock.calls as unknown[][])[0]![3] as string);
+    expect(written.authors).toEqual([{ name: "bob", github: "bob" }, { name: "x", github: "x" }]);
   });
 });
 

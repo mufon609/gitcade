@@ -22,6 +22,7 @@ import {
   imageExists,
 } from "./docker.js";
 import { ensureBucket, uploadDir } from "./s3.js";
+import { addSavesShim } from "./saves-shim.js";
 
 const WORKER_ID = `${os.hostname()}:${process.pid}`;
 
@@ -190,7 +191,7 @@ export async function processJob(job: JobInput, opts: { echo?: boolean } = {}): 
       );
       return await finalize("FAILED");
     }
-    log.note(`tier=${tier}  slug=${slug}  sdkVersion=${manifest.sdkVersion}  libraryVersion=${manifest.libraryVersion ?? "(n/a)"}`);
+    log.note(`tier=${tier}  slug=${slug}  engine=${manifest.engine}  sdkVersion=${manifest.sdkVersion ?? "(n/a)"}  libraryVersion=${manifest.libraryVersion ?? "(n/a)"}`);
 
     // ---- STAGE 2: validate + build (NETWORK NONE) ----
     stage = tier === "ecosystem" ? "validate+build" : "build+headless";
@@ -215,6 +216,12 @@ export async function processJob(job: JobInput, opts: { echo?: boolean } = {}): 
     log.banner("UPLOAD — export /dist from the workspace volume → S3/MinIO");
     fs.mkdirSync(exportDir, { recursive: true });
     copyFromVolume(volume, env.builderImage, "/workspace/repo/dist", exportDir);
+    // Ecosystem games save through the SDK (the validator bans raw storage); an open game was
+    // written for a normal page, so give it a localStorage that works in the sandbox.
+    if (tier === "open") {
+      const pages = addSavesShim(exportDir);
+      log.note(`saves: localStorage connected to the platform in ${pages} page(s)`);
+    }
     await ensureBucket();
     artifactPath = `${slug}/${job.branch}`;
     fileCount = await uploadDir(exportDir, artifactPath);

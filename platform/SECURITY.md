@@ -35,6 +35,9 @@ every state-changing endpoint is **rate-limited**. None of these may be weakened
   `connect-src 'self' blob: data:` (a game can read public files from the
   read-only artifact server, such as its own models, and reach no other host) and `frame-ancestors` (embedder
   restricted) present. ✓
+- [x] **Saves handed over at load.** The page sets the game iframe's `name` to that game+branch's own
+  saves (`bridge.ts#frameSavesName`), so a game written against `localStorage` can read them
+  synchronously. It never includes another game's saves or the platform's own keys.
 - [x] **The ACAO `"*"` patch exposes nothing beyond static artifact
   reads.** `Access-Control-Allow-Origin: *` is set ONLY in
   `headers.ts#artifactHeaders`, which is applied ONLY to `GET /artifacts/...` static

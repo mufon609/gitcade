@@ -9,8 +9,28 @@ import { ForkButton } from "./ForkButton";
 import { Versions } from "./Versions";
 import { MadeFrom } from "./MadeFrom";
 import { RemixButton } from "./RemixButton";
+import { creditsOf, type Credit } from "@/lib/credits";
 
 export const dynamic = "force-dynamic";
+
+function Credits({ credits }: { credits: Credit[] }) {
+  return (
+    <>
+      {credits.map((c, i) => (
+        <span key={i}>
+          {i > 0 && ", "}
+          {c.href ? (
+            <a href={c.href} target="_blank" rel="noreferrer nofollow" className="underline">
+              {c.name}
+            </a>
+          ) : (
+            c.name
+          )}
+        </span>
+      ))}
+    </>
+  );
+}
 
 export default async function GamePage({ params }: { params: { slug: string } }) {
   const game = await prisma.game.findUnique({ where: { slug: params.slug } });
@@ -38,9 +58,12 @@ export default async function GamePage({ params }: { params: { slug: string } })
     prisma.playSession.count({ where: { gameId: game.id } }),
     listGameBranches(game),
     game.parentGameId
-      ? prisma.game.findUnique({ where: { id: game.parentGameId }, select: { slug: true, name: true } })
+      ? prisma.game.findUnique({ where: { id: game.parentGameId }, select: { slug: true, name: true, manifest: true, repoUrl: true } })
       : Promise.resolve(null),
   ]);
+
+  const credits = creditsOf(manifest, game.repoUrl);
+  const parentCredits = parent ? creditsOf(parent.manifest, parent.repoUrl) : [];
 
   return (
     <div className="flex flex-col gap-6">
@@ -50,13 +73,24 @@ export default async function GamePage({ params }: { params: { slug: string } })
             ← Arcade
           </Link>
           <h1 className="text-2xl font-bold">{game.name}</h1>
+          {credits.length > 0 && (
+            <p className="text-sm">
+              by <Credits credits={credits} />
+            </p>
+          )}
           <p className="text-sm text-arcade-mute">{game.description}</p>
           {parent && (
             <p className="mt-1 text-xs text-arcade-mute">
-              ⑂ forked from{" "}
+              ⑂ remix of{" "}
               <Link href={`/games/${parent.slug}`} className="underline">
                 {parent.name}
               </Link>
+              {parentCredits.length > 0 && (
+                <>
+                  {" "}
+                  by <Credits credits={parentCredits} />
+                </>
+              )}
             </p>
           )}
         </div>
@@ -121,13 +155,21 @@ export default async function GamePage({ params }: { params: { slug: string } })
               <dd>{String(manifest.version ?? "—")}</dd>
             </div>
             <div className="flex gap-1">
-              <dt className="text-arcade-mute">sdk:</dt>
-              <dd>{String(manifest.sdkVersion ?? "—")}</dd>
+              <dt className="text-arcade-mute">engine:</dt>
+              <dd>{String(manifest.engine ?? "gitcade-sdk")}</dd>
             </div>
-            <div className="flex gap-1">
-              <dt className="text-arcade-mute">library:</dt>
-              <dd>{String(manifest.libraryVersion ?? "—")}</dd>
-            </div>
+            {[
+              ["sdk", manifest.sdkVersion],
+              ["library", manifest.libraryVersion],
+            ].map(
+              ([label, version]) =>
+                version != null && (
+                  <div key={String(label)} className="flex gap-1">
+                    <dt className="text-arcade-mute">{String(label)}:</dt>
+                    <dd>{String(version)}</dd>
+                  </div>
+                ),
+            )}
           </dl>
         </div>
       </div>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ParentBridge, localStorageBridgeStore, bridgeKeyPrefix } from "@/lib/bridge";
+import { ParentBridge, localStorageBridgeStore, bridgeKeyPrefix, frameSavesName } from "@/lib/bridge";
 
 /**
  * One sandboxed game player: an `allow-scripts`-only iframe (opaque origin, no
@@ -36,6 +36,16 @@ export function PlayPane({
   const [bridgeState, setBridgeState] = useState<"connecting" | "connected">("connecting");
   const [savedKeys, setSavedKeys] = useState(0);
   const [lastOp, setLastOp] = useState<string>("");
+  // The frame is created only once we are in the browser: its `name` carries the game's saves, and
+  // a server-rendered frame would start loading before the bridge below is listening.
+  const [frameName, setFrameName] = useState<string | null>(null);
+  useEffect(() => {
+    try {
+      setFrameName(frameSavesName(window.localStorage, slug, branch));
+    } catch {
+      setFrameName(""); // storage unavailable: play without saves
+    }
+  }, [slug, branch]);
 
   // ── Storage bridge (parent side) ──
   useEffect(() => {
@@ -76,7 +86,7 @@ export function PlayPane({
     window.addEventListener("message", onMessage);
     refreshSavedCount();
     return () => window.removeEventListener("message", onMessage);
-  }, [slug, branch]);
+  }, [slug, branch, frameName]);
 
   // ── Play heartbeat → PlaySession ──
   useEffect(() => {
@@ -128,22 +138,27 @@ export function PlayPane({
   return (
     <div className="flex flex-col gap-2">
       <div className="gc-panel overflow-hidden p-0">
-        <iframe
-          ref={iframeRef}
-          src={indexUrl}
-          title={`${slug} @ ${branch}`}
-          // SECURITY: scripts only — opaque origin, no same-origin, no top-nav.
-          sandbox="allow-scripts"
-          className={className}
-          allow="autoplay; gamepad"
-          // Move keyboard focus INTO the game so key presses reach it instead of
-          // the parent page (where Space/arrows scroll the document and the game
-          // never sees the input). `preventScroll` stops the focus call itself from
-          // jumping the page. onMouseEnter re-focuses on hover so the /compare panes
-          // each grab keys when pointed at, and play resumes after clicking the page.
-          onLoad={() => iframeRef.current?.focus({ preventScroll: true })}
-          onMouseEnter={() => iframeRef.current?.focus({ preventScroll: true })}
-        />
+        {frameName === null ? (
+          <div className={className} />
+        ) : (
+          <iframe
+            ref={iframeRef}
+            name={frameName}
+            src={indexUrl}
+            title={`${slug} @ ${branch}`}
+            // SECURITY: scripts only — opaque origin, no same-origin, no top-nav.
+            sandbox="allow-scripts"
+            className={className}
+            allow="autoplay; gamepad"
+            // Move keyboard focus INTO the game so key presses reach it instead of
+            // the parent page (where Space/arrows scroll the document and the game
+            // never sees the input). `preventScroll` stops the focus call itself from
+            // jumping the page. onMouseEnter re-focuses on hover so the /compare panes
+            // each grab keys when pointed at, and play resumes after clicking the page.
+            onLoad={() => iframeRef.current?.focus({ preventScroll: true })}
+            onMouseEnter={() => iframeRef.current?.focus({ preventScroll: true })}
+          />
+        )}
       </div>
       <div className="flex items-center justify-between text-xs text-arcade-mute">
         <span>

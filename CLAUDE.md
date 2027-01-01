@@ -45,6 +45,8 @@ They talk through two files in that folder, both git-ignored and overwritten eve
 - **The front end sees only `contracts/`.** Anything it needs must be an HTTP route described there, with the
   exact fields. Changing a described route is a breaking change: say so in the next prompt.
 - **Prompts say what visitors must be able to do,** never how it should look.
+- **What the user has approved is finished.** Never put a change to it in a prompt without asking about that one
+  change first. Every audit compares each approved screen before and after, and reports every difference.
 - **Audit before merging.** `npm run frontend -- check`, then the code, then the running site. Merge only what
   the user has accepted. Commit ChatGPT's work on the `frontend` branch; it does not use git itself.
 - **Start a new design from a clean folder:** `npm run frontend -- stage build` removes the old pages from it.

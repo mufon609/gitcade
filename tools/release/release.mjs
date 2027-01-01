@@ -121,7 +121,7 @@ function gate() {
 }
 
 /**
- * Block until every just-published version is visible on PUBLIC npm. The registry
+ * Block until every just-published version can be installed from PUBLIC npm. The registry
  * lags by minutes after `npm publish`, and the repos phase clean-clone-installs from
  * public npm — so without this, repos ETARGETs on a version that IS published but hasn't
  * propagated. On timeout it throws with a resumable hint (the publish is idempotent: a
@@ -230,6 +230,12 @@ function publish() {
     const r = run("npm", ["view", `${name}@${version}`, "version", "--prefer-online"], { capture: true, allowFail: true });
     return r.status === 0 && r.stdout.trim() === version;
   };
+  // Listed is not yet installable: the tarball can 404 for a while after the version appears.
+  const isInstallable = (name, version) => {
+    if (!isLive(name, version)) return false;
+    const url = `https://registry.npmjs.org/${name}/-/${name.split("/").pop()}-${version}.tgz`;
+    return run("curl", ["-sfIo", "/dev/null", url], { capture: true, allowFail: true }).status === 0;
+  };
   const steps = planNpmPublish([{ name: "@gitcade/sdk", version: sdk }, { name: "@gitcade/library", version: library }], isLive);
   runNpmPublish(steps, { dryRun, exec: (c, a) => run(c, a), log: (m) => log.ok(m) });
 
@@ -242,7 +248,7 @@ function publish() {
   //     dry-run (repos uses --no-verify there) and instant when versions are already live.
   if (!dryRun) {
     log.banner("npm — await propagation");
-    waitForNpm([{ name: "@gitcade/sdk", version: sdk }, { name: "@gitcade/library", version: library }], isLive);
+    waitForNpm([{ name: "@gitcade/sdk", version: sdk }, { name: "@gitcade/library", version: library }], isInstallable);
   }
 
   // 3. game repos (idempotent; needs npm live first → skip the clean-clone verify in dry-run).

@@ -25,8 +25,7 @@ jobs:
     # The two suites that refuse to fake their infrastructure: platform/worker's queue tests run
     # against a REAL Postgres (per-(game,branch) dedup is a DB-constraint behavior), and
     # platform/artifact-server's header tests round-trip a REAL S3 bucket. Locally both use the
-    # always-on Docker containers; here they get throwaway containers instead (MinIO in a step below:
-    # its image needs a `server /data` command, which a GitHub service container cannot pass).
+    # always-on Docker containers; here they get throwaway service containers instead.
     services:
       postgres:
         image: postgres:16
@@ -40,8 +39,12 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
-
-    env:
+      minio:
+        # bitnami's image starts the server from env alone — the official minio/minio needs a
+        # `server /data` command, which a GitHub service container cannot pass. Their archive
+        # repository, pinned: bitnami/minio and minio/minio are both gone from Docker Hub.
+        image: bitnamilegacy/minio:2025.7.23-debian-12-r5
+        env:
           MINIO_ROOT_USER: ci-minio
           MINIO_ROOT_PASSWORD: ci-minio-secret
         ports: ["9000:9000"]
@@ -85,15 +88,7 @@ jobs:
       - name: Push database schema
         run: npm run prisma:push -w platform/web -- --skip-generate
 
-      # Pinned to the release local development runs, so a tag moving or vanishing upstream
-      # cannot break CI.
-      - name: Start MinIO
-        run: >-
-          docker run -d --name minio -p 127.0.0.1:9000:9000
-          -e MINIO_ROOT_USER=ci-minio -e MINIO_ROOT_PASSWORD=ci-minio-secret
-          minio/minio:RELEASE.2025-09-07T16-13-09Z server /data
-
-      # The container reports started before the server accepts requests; the S3 suite
+      # The service container reports started before the server accepts requests; the S3 suite
       # fails at collection if it races this, so wait on MinIO's own liveness endpoint.
       - name: Wait for MinIO
         run: curl --retry 30 --retry-delay 1 --retry-connrefused -sf http://127.0.0.1:9000/minio/health/live

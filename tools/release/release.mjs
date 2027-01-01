@@ -225,7 +225,9 @@ function publish() {
   // 1. npm — read EACH package's OWN version; skip a version already live (idempotent/resumable).
   log.banner("npm — publish core packages (skip if already live)");
   const isLive = (name, version) => {
-    const r = run("npm", ["view", `${name}@${version}`, "version"], { capture: true, allowFail: true });
+    // --prefer-online: npm otherwise answers from its local cache, filled by the check made just
+    // BEFORE the publish, and goes on saying "not there" for minutes after it is.
+    const r = run("npm", ["view", `${name}@${version}`, "version", "--prefer-online"], { capture: true, allowFail: true });
     return r.status === 0 && r.stdout.trim() === version;
   };
   const steps = planNpmPublish([{ name: "@gitcade/sdk", version: sdk }, { name: "@gitcade/library", version: library }], isLive);

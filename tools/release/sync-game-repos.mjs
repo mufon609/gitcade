@@ -60,7 +60,7 @@ for (const slug of games) {
     //    package-lock.json to the new pins.
     if (!args.noVerify) {
       log.note("npm install (resolves @gitcade/* from public npm)…");
-      run("npm", ["install", "--no-audit", "--no-fund"], { cwd: clone });
+      run("npm", ["install", "--no-audit", "--no-fund", "--prefer-online"], { cwd: clone });
       log.note("npm run build…");
       run("npm", ["run", "build"], { cwd: clone });
       log.note("gitcade validate .");

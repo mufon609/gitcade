@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { makeWorld, makeEntity, collide, runBehavior } from "./helpers.js";
+import { makeWorld, makeEntity, runBehavior } from "./helpers.js";
 import { move4dir } from "../src/behaviors/move-4dir.js";
 import { moveTopdown360 } from "../src/behaviors/move-topdown-360.js";
 import { moveGridStep } from "../src/behaviors/move-grid-step.js";

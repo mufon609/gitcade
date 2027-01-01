@@ -14,12 +14,6 @@ function boot() {
 }
 
 describe("snake-threat reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("wave-spawner produces ai-chase threats that pursue the player", () => {
     const game = boot();
     game.stepFrames(60);

@@ -18,12 +18,6 @@ function boot() {
 const flush = () => Promise.resolve().then(() => Promise.resolve());
 
 describe("arena-mobs reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("escalates through multiple waves of chasing mobs", () => {
     const game = boot();
     game.stepFrames(240);

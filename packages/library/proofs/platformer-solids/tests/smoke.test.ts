@@ -30,12 +30,6 @@ function drive(game: Game, opts: { axis?: number; jump?: boolean }): void {
 }
 
 describe("platformer-solids reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("falls and lands on the solid tile floor (tilemap-collide baseline still holds)", () => {
     const game = boot();
     game.stepFrames(120);

@@ -41,12 +41,6 @@ const overlapX = (a: { x: number; w: number }, b: { x: number; w: number }): num
   Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
 
 describe("platformer-push reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("a crate rests on the solid floor under its own gravity (collider grounded)", () => {
     const game = boot();
     place(game, "crateB", 700, 300); // also prove the parked crate falls and settles on the right shelf

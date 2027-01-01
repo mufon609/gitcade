@@ -50,7 +50,7 @@ minimal:
   edge cases handled. Deterministic; a few ULP of accuracy, ample for difficulty curves and
   camera-shake falloff.
 - **`sin` `cos` `tan` `atan` `atan2` `asin` `acos` `exp` `log`** — faithful fdlibm ports, within ~1 ULP
-  of native `Math.*`, tested in `test/fdmath-1.12.0.test.ts` (accuracy vs `Math.*` + a committed
+  of native `Math.*`, tested in `test/fdmath.test.ts` (accuracy vs `Math.*` + a committed
   golden bit-pattern vector).
 
 The exotics (`cbrt`, `expm1`, `log1p`, `log2`, `log10`, hyperbolics) are intentionally absent until a

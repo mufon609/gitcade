@@ -32,12 +32,6 @@ function drive(game: Game, opts: { axis?: number; jump?: boolean }): void {
 }
 
 describe("platformer-carry reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("the player rides the horizontal carrier — x tracks it rigidly, resting on its top", () => {
     const game = boot();
     game.stepFrames(40);

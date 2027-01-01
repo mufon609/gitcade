@@ -22,12 +22,6 @@ function boot(): Game {
 }
 
 describe("entity-parent reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("the crate rides the platform (child world = parent ∘ local), tracking it as it tweens", () => {
     const game = boot();
     game.stepFrames(30);

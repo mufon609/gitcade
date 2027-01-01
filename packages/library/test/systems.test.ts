@@ -19,7 +19,7 @@ const flush = () => Promise.resolve().then(() => Promise.resolve());
 
 describe("score", () => {
   // Persistence is OPT-IN (default false) because the restore writes an IO-timed value into the
-  // snapshotted world.state — see score-determinism-1.15.0.test.ts. These two cover the opt-in
+  // snapshotted world.state — see score-persistence.test.ts. These two cover the opt-in
   // path; the default path and its determinism property are covered there.
   it("tracks the running high score and persists it via the storage API (persist: true)", async () => {
     const world = makeWorld();
@@ -307,7 +307,7 @@ describe("lives-respawn", () => {
     expect(world.state.outcome).toBe("lose");
   });
 
-  it("prototypeEntityId (1.2.0): captures the pristine scene entity — no author-it-twice", () => {
+  it("prototypeEntityId: captures the pristine scene entity — no author-it-twice", () => {
     const world = makeWorld();
     const player = makeEntity(world, { id: "player", x: 10, y: 20, w: 16, h: 16, tags: ["player"] });
     player.state.hp = 3; // authored state, captured pristinely

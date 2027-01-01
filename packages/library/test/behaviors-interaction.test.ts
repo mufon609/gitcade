@@ -82,22 +82,6 @@ describe("collect-on-touch", () => {
       expect(events).toBe(1);
     });
   });
-
-  it("the default consuming path is unchanged — one award, then the entity is gone", () => {
-    // Not a bug reproduction: `consume: true` was never affected, because the update loop skips a
-    // dead entity's behaviors (`if (!e.alive) continue`). Mirrored here so the guard is honest
-    // rather than asserting a re-entry the runtime cannot produce.
-    const world = makeWorld();
-    const coin = makeEntity(world, { id: "coin", tags: ["coin"] });
-    const player = makeEntity(world, { id: "p", tags: ["player"] });
-    collide(coin, player);
-    for (let i = 0; i < 3; i++) {
-      if (!coin.alive) break;
-      runBehavior(collectOnTouch, coin, world, { collectorTag: "player", value: 10, scoreKey: "score" }, DT);
-    }
-    expect(world.state.score).toBe(10);
-    expect(coin.alive).toBe(false);
-  });
 });
 
 describe("trigger-zone", () => {

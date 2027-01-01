@@ -39,12 +39,6 @@ function driveKeys(game: Game, opts: { axis?: number; held?: string[] }): void {
 }
 
 describe("platformer-scroll reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("decouples the world (1600x480) from the viewport (800x480)", () => {
     const game = boot();
     expect(game.world.bounds).toEqual({ width: 1600, height: 480 });

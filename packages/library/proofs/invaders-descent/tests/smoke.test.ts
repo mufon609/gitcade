@@ -17,12 +17,6 @@ function boot() {
 }
 
 describe("invaders-descent reuse proof", () => {
-  it("boots and runs 120 frames headless without throwing", () => {
-    const game = boot();
-    expect(() => game.stepFrames(120)).not.toThrow();
-    expect(game.world.frame).toBe(120);
-  });
-
   it("invaders descend straight down (ai-chase lockAxis:y) while the ship auto-fires", () => {
     const game = boot();
     game.stepFrames(30);

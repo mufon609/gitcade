@@ -5,7 +5,8 @@
 // "loads without console errors". This serves /dist over loopback (the only
 // interface available under `--network none`) and loads it in the bundled
 // Chromium, failing the build on any console error / uncaught page error /
-// failed asset request.
+// failed asset request. Two mistakes that would only show once a game is online,
+// files from other sites and addresses from the top of the site, get advice too.
 //
 // Usage: node headless-check.mjs <distDir>
 import path from "node:path";
@@ -28,11 +29,13 @@ if (!distDir) {
 const CHROMIUM = process.env.CHROMIUM_BIN || "/usr/bin/chromium";
 
 const errors = [];
+const advice = new Set();
+const BASE = "/artifacts/game/main";
 let browser;
 try {
-  const server = await serve(path.resolve(distDir));
-  const port = server.address().port;
-  const url = `http://127.0.0.1:${port}/`;
+  const server = await serve(path.resolve(distDir), BASE);
+  const site = `http://127.0.0.1:${server.address().port}`;
+  const url = `${site}${BASE}/`;
 
   browser = await puppeteer.launch({
     executablePath: CHROMIUM,
@@ -46,6 +49,12 @@ try {
     if (msg.type() === "error") errors.push(`console.error: ${msg.text()}`);
   });
   page.on("pageerror", (err) => errors.push(`pageerror: ${err.message}`));
+  page.on("request", (req) => {
+    const { origin, protocol, pathname } = new URL(req.url());
+    if (!protocol.startsWith("http") || pathname === "/favicon.ico") return;
+    if (origin !== site) advice.add(`${req.url()} is on another site, and a game here can only use its own files. Put a copy in the repo and use that.`);
+    else if (!pathname.startsWith(`${BASE}/`)) advice.add(`"${pathname}" starts at the top of the site, but a game here lives in a folder. Write ".${pathname}" instead (with Vite, set base to "./").`);
+  });
   page.on("requestfailed", (req) =>
     errors.push(`requestfailed: ${req.url()} (${req.failure()?.errorText || "unknown"})`),
   );
@@ -67,6 +76,8 @@ try {
 if (errors.length) {
   console.error("\n[headless-check] FAILED — the game logged errors while loading:");
   for (const e of errors) console.error("  - " + e);
+  if (advice.size) console.error("\nHow to fix it:");
+  for (const a of advice) console.error("  - " + a);
   process.exit(1);
 }
 console.log("[headless-check] OK — game loaded with no console errors");

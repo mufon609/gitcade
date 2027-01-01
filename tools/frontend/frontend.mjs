@@ -59,6 +59,10 @@ const REPORT = path.join(folder, "handoff", "report.md");
 const taskOf = (text) => /^# (.+)/.exec(text)?.[1].trim();
 const read = (f) => (fs.existsSync(f) ? fs.readFileSync(f, "utf8").trim() : "");
 
+const MODEL = "gpt-6.3-astra";
+/** The most this model takes. Codex starts at 272,000 and, at nine tenths full, replaces the session with a summary. */
+const CONTEXT_TOKENS = 872_000;
+
 /**
  * Codex may write only in its folder, and cannot read the main project (its .env, its old pages, its git
  * history) or the user's keys. Commands that need more go to its automatic reviewer, not to the user.
@@ -67,13 +71,14 @@ function codexArgs(effort) {
   const deny = [main, "~/.ssh", "~/.npmrc", "~/.config/gh", "~/.claude"].map((p) => `"${p}"="deny"`).join(",");
   const config = [
     `model_reasoning_effort="${effort}"`,
+    `model_context_window=${CONTEXT_TOKENS}`,
     `approvals_reviewer="auto_review"`,
     `default_permissions="frontend"`,
     `permissions.frontend.extends=":workspace"`,
     `permissions.frontend.filesystem={${deny}}`,
     `permissions.frontend.network.enabled=true`,
   ];
-  return ["-C", folder, "-m", "gpt-6.3-astra", "-a", "on-request", ...config.flatMap((c) => ["-c", c]), START];
+  return ["-C", folder, "-m", MODEL, "-a", "on-request", ...config.flatMap((c) => ["-c", c]), START];
 }
 const START = "Read AGENTS.md, then do the task in handoff/prompt.md.";
 

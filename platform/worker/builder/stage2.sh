@@ -11,6 +11,7 @@ TIER="${1:?tier required}"
 cd /workspace/repo
 
 if [ "${TIER}" = "ecosystem" ]; then
+  [ -f package.json ] || { echo "ERROR: a game on the GitCade engine needs a package.json" >&2; exit 1; }
   echo "==> [stage2] ECOSYSTEM tier — full \`gitcade validate\`"
   # The published validator CLI (installed in stage 1 via @gitcade/sdk's bin):
   # schema + no-magic-numbers + no-raw-storage + headless smoke (defers to the
@@ -20,8 +21,14 @@ else
   echo "==> [stage2] OPEN tier — manifest+license validated worker-side; build + headless load check here"
 fi
 
-echo "==> [stage2] npm run build (static /dist)"
-npm run build
+# A plain HTML game has no build script. (`npm pkg get` answers {} for a field that is not there.)
+if [ "${TIER}" = "open" ] && { [ ! -f package.json ] || [ "$(npm pkg get scripts.build)" = "{}" ]; }; then
+  echo "==> [stage2] plain HTML game"
+  node /usr/local/bin/plain-game.mjs /workspace/repo
+else
+  echo "==> [stage2] npm run build (static /dist)"
+  npm run build
+fi
 
 if [ ! -d /workspace/repo/dist ] || [ -z "$(ls -A /workspace/repo/dist 2>/dev/null)" ]; then
   echo "ERROR: build produced no /dist output" >&2

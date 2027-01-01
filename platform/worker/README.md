@@ -13,7 +13,8 @@ upload to S3/MinIO → write Build row
 ```
 Two stages, two containers, one shared NAMED volume:
 - **Stage 1 (network ON):** `git clone --depth 1` + `npm install`.
-- **Stage 2 (`--network none`):** validation + `npm run build`.
+- **Stage 2 (`--network none`):** validation + `npm run build`, or for an open game with no
+  build script, `builder/plain-game.mjs`, which takes the repo's own files.
   - **ecosystem:** full `npx gitcade validate .` (schema, no-magic-numbers,
     no-raw-storage, headless smoke) then build.
   - **open:** manifest+license checked worker-side (frozen SDK schema), then

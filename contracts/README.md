@@ -82,6 +82,37 @@ Routes below answer 401 when signed out, and 429 when used too fast.
 **Publishing** takes a GitHub address or `owner/name`; `/tree/…` at the end is ignored, so offer `branch` instead,
 which defaults to the repo's own. The repo must be public, with a `game.json` at its root.
 
+The repo needs, and a publisher should know this before they start:
+
+- **`game.json`** at its root. For a game made with anything but our own engine:
+
+  ```json
+  {
+    "name": "Climb",
+    "slug": "climb",
+    "description": "A one-screen platformer.",
+    "version": "1.0.0",
+    "engine": "phaser",
+    "entryPoint": "index.html",
+    "tier": "open",
+    "license": { "code": "MIT", "assets": "CC-BY-4.0" },
+    "authors": [{ "name": "Ann", "github": "ann" }],
+    "controls": [{ "input": "Arrows", "action": "Move" }]
+  }
+  ```
+
+  `slug` becomes the game's address: lowercase letters, numbers and dashes, and not taken. `authors` and
+  `controls` may be left out. Any other field is refused.
+- **`package.json`** with a `build` script that puts the finished game, with its `index.html`, in `dist/`.
+- **Everything the game uses inside it.** A game here cannot load scripts, fonts, pictures or data from other
+  sites, and its first screen must load without errors.
+- Optional: its own `media/cover.png` (or `webp`, `jpg`) and `media/clip.mp4`, used instead of what we film.
+
+**Build stages:** `stage` is the worker's own word, so show what it means: `queued` waiting its turn;
+`clone+install` fetching the code and its packages; `manifest` reading `game.json`; `validate+build` and
+`build+headless` building it and checking that it loads; `upload` putting it online; `done`. A failed build
+carries the stage it failed at, and any other word means the fault was ours and trying again may help.
+
 **Updating:** after the owner pushes changes to GitHub, publish again with the same `repoUrl` and `branch`. Players
 keep the last version that worked until the new one has built.
 

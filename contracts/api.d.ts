@@ -159,7 +159,7 @@ export interface OwnGame extends GameCard {
 export interface BuildStatus {
   /** How the latest build is going, whatever players are being served meanwhile. */
   state: BuildState;
-  /** Where a running or failed build is, in the worker's words. */
+  /** Where a running or failed build is, in the worker's words. README.md says what each means. */
   stage: string | null;
   /** Everything the build printed. Plain text, and long. */
   logs: string | null;

@@ -1,10 +1,21 @@
 # CLAUDE.md — GitCade Operating Contract
 
-You are working on **GitCade**: a platform where AI-built, open-source browser
-games are published, played, forked, and remixed by the community.
-The v1 build is complete — this file tells you *how to operate* on the existing
-codebase. Read it, read [README.md](./README.md) for what the system is, then
-act.
+You are working on **GitCade**: a showcase for open-source, AI-made browser games from
+any engine, where every game can be remixed and every remix credits its original.
+This file tells you *how to operate* on the codebase. Read it, read
+[README.md](./README.md) for what the system is and [ROADMAP.md](./ROADMAP.md) for what
+comes next, then act.
+
+**Rules the product rests on** (why: [DESIGN.md](./DESIGN.md)):
+
+- **Opt-in only.** Never host, copy or rebuild a game its owner has not put here. A public repo
+  without a license is not permission.
+- **Credit is never dropped** from a fork, a remix or an import.
+- **Any engine.** A change that only helps `@gitcade/sdk` games must not cost `open` games anything.
+- **GitHub's rules apply to us.** Star a repo only when a signed-in user presses the button, never
+  reward stars, and never use GitHub data to contact people who have not asked.
+- **The name is not settled.** Ship nothing that puts it in other people's repos (a join topic, a
+  badge) until ROADMAP.md says it is.
 
 > The original phase-by-phase build plan, the full decision log, the machine
 > contract, and the blocker log are archived under

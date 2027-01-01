@@ -1,66 +1,68 @@
 # DESIGN.md — Why GitCade Is Built This Way
 
-This document owns the **rationale**. The [README](./README.md) says *what* the
-system is and *how* the pieces fit; [CLAUDE.md](./CLAUDE.md) is the operating
-contract for changing it; the roadmaps under [`games/`](./games/) say *what
-comes next*. This file says *why the architecture is the bet* — so a new
-contributor or evaluator can judge the design on its own terms, not reverse-
-engineer the reasoning from the code.
+This document owns the **rationale**. The [README](./README.md) says what the system is,
+[ROADMAP.md](./ROADMAP.md) says what comes next, and [CLAUDE.md](./CLAUDE.md) is the operating
+contract for changing it. The first half is about the product, the second about the engine.
 
 ---
 
-## TL;DR — the one bet
+## The bet
 
-**A game is data, not code.**
+**AI makes it easy to build a game. It does not make it easy to find a good one, build on it, and
+credit the person who made it.**
 
-Everything else is downstream of that sentence. Validated data can be authored by
-an AI, forked by a machine, diffed line-by-line, and proven to run before it
-ships. Freeform game code can be none of those things *safely*. The two product
-pillars — GitHub-style forking and a component marketplace as the standard — are
-not features layered on top of an engine; they are what this particular engine
-shape makes *possible*. Pick a conventional code-first engine and those pillars
-become aspirations you can never fully keep.
+An agent can write solid game mechanics from scratch on any engine, and can test its own work. So
+neither an engine nor a library of parts is a reason to come here. What stays scarce is a game that
+already feels right, permission to build on it, and a record of who made what. That is the product:
+a place where tuned games are found, forked, given a new look, and passed on with credit.
 
 ---
 
-## What the bet buys
+## Product decisions
 
-A game is a `game.json` manifest, a flat `config.json` of every tunable number,
-and JSON scene/entity definitions that reference parts by `partId@version` and
-balance values by `$cfg.key`. From that single decision, three properties follow
-that a code-first engine cannot match:
-
-- **Forks are structured diffs.** Because balance is data, rebalancing a game —
-  or remixing a fork — is a one-line JSON change, not a code edit. A fork's
-  entire delta is legible: changed files, and for `config.json`, the actual
-  before/after values. "Fork it, rebalance it, share a side-by-side compare URL"
-  is a diff renderer, not a promise.
-- **Remixes compose, they don't rewrite.** A game is assembled from interoperable,
-  versioned parts. Swapping a part is a reference change the runtime resolves and
-  the validator checks — so "remix by swapping parts, no code" is mechanically
-  true, not a marketing line.
-- **Authorship is safe to automate.** An agent editing constrained JSON against a
-  frozen schema is bounded: the worst it can produce is data the validator
-  rejects with a precise reason. An agent editing freeform code can produce
-  anything, and *no one can cheaply prove the result is safe or even runnable.*
-  This is the property that makes "AI-built games" a category we can stand behind
-  rather than a liability.
+| Decision | Why |
+|---|---|
+| **Any engine is welcome** | The people worth attracting already use something. Requiring our engine would trade nearly all of them for a guarantee most do not need. |
+| **Git is the source of truth** | A game is a repo its author owns. We store builds and links, never the only copy. Authors keep their code, history and stars if they leave. |
+| **Only owners put games here** | Publishing needs push access to the repo. A public repo with no license can be viewed and forked on GitHub, but not copied or modified elsewhere, so finding a game is not permission to host it. |
+| **Credit lives in the game** | `authors` travels in the fork's own `game.json`, so it survives outside this site. The family tree is the same fact, drawn. |
+| **Games are untrusted** | Anyone can publish code nobody has read. It runs in an opaque-origin frame, from its own server, under a CSP that reaches no other host. |
+| **A gallery first, a social network second** | A gallery is worth visiting when nobody else is around. A feed is not. Profiles, follows and comments wait until people return on their own. |
+| **Rank by momentum, not total stars** | Most browser-game repos have no stars, and stars can be bought. Totals would show the same few games for ever and leave everyone else tied at zero. |
 
 ---
 
-## Why not freeform code — the alternatives we rejected
+## Two tiers, two strengths of promise
 
-| Decision | What we chose | What we rejected, and why |
+| | `open`: any engine | `ecosystem`: the GitCade engine |
 |---|---|---|
-| **Game logic** | Composed from versioned catalog parts referenced as `partId@version` | **Per-game freeform code.** It can't be validated, composed, or diffed; every game becomes a bespoke blob no other game or tool can reason about. The marketplace can't exist on top of it. |
-| **Balance / tunables** | Plain numbers in `config.json`, referenced by `$cfg.key`; magic literals are a publish error | **Numbers inline in code.** A rebalance would be a code change, a remix couldn't be expressed as a one-line diff, and forks couldn't be compared value-by-value. |
-| **Runtime** | Deterministic fixed-timestep loop with a seeded RNG hook | **Variable-step / wall-clock simulation.** Non-determinism forecloses replays, ghosts, seeded challenges, and the headless validator boot — the cheap reproducibility that is a genuine differentiator. |
-| **Storage** | A postMessage storage bridge, saves namespaced by `gameSlug + branch` | **Direct `localStorage` from the game.** A sandboxed game can't reach browser storage anyway, and per-branch namespacing is what lets a fork and its origin coexist without corrupting each other's saves. |
-| **Isolation** | Games run in a `sandbox="allow-scripts"` iframe (opaque origin) served only by the artifact server under a strict per-game CSP | **Running game code on the platform origin.** User-published, AI-built artifacts are untrusted by definition; the strongest isolation is the only honest default. |
-| **Contract changes** | Frozen schema/API; only additive (new *optional* field, new part, new optional param) changes ship as MINOR | **Reshaping shapes in place.** Published standalone game repos and every user fork pin versions; a silent reshape breaks them. Freezing is what makes the ecosystem trustable. |
+| Builds, starts without errors, sandboxed | Yes | Yes |
+| Fork, family tree, credit, saves | Yes | Yes |
+| Every change readable as data | No, it is code | Yes |
+| Remix on the site by swapping parts | No | Yes |
+| Exact replays, ghosts, provable scores | No | Yes |
 
-The through-line: each rejected option is *easier in the moment* and *fatal to a
-pillar later*. The constraints are the product.
+We say which one a game has, and never imply the stronger promise for the weaker tier. The rest of
+this document is about the `ecosystem` tier.
+
+---
+
+## The engine: a game as data
+
+An `ecosystem` game is a `game.json` manifest, a flat `config.json` of every tunable number, and JSON
+scenes that reference parts by `partId@version` and balance values by `$cfg.key`. Two things follow:
+
+- **Forks are structured diffs.** Rebalancing a game is a one-line JSON change, and a fork's whole
+  delta is legible: changed files and, for `config.json`, the values before and after.
+- **Remixes compose.** Swapping a part is a reference change the runtime resolves and the validator
+  checks, which is what makes a no-code remix on the site possible.
+
+| Decision | What we chose | What it rules out |
+|---|---|---|
+| **Game logic** | Versioned catalog parts, with custom parts where none fits | Logic no other game or tool can reason about |
+| **Balance** | Numbers in `config.json`; a literal is a publish error | A rebalance that is a code change |
+| **Runtime** | Fixed timestep with a seeded RNG | Variable-step simulation, which cannot be replayed |
+| **Contract changes** | Frozen shapes; additive changes ship as MINOR | Reshaping in place, which breaks every pinned game and fork |
 
 ---
 
@@ -70,7 +72,7 @@ The fixed-timestep loop (60 Hz accumulator, spiral-of-death clamp, render
 interpolation, tab-hidden auto-pause) plus a seeded `world.rng` means a recorded
 input stream reproduces a run byte-identically, and the same `Game` runs in the
 browser (`start()`) and headless (`stepFrames(n)`). That single property is the
-root of a whole family of things a freeform-code platform cannot reliably offer:
+root of a family of things that are hard to offer without it:
 
 - **Replays and ghost races** — record inputs, replay anywhere, including against
   a friend's ghost.
@@ -133,7 +135,7 @@ rule (no raw `localStorage` for ecosystem games); the no-magic-numbers rule with
 `levels`, `entryPoint`, and `overrides` patch targets); `partId@version` catalog resolution against the pinned
 `libraryVersion`; behavior/system **`type` existence**; and a headless smoke boot.
 
-Its job is not to nag — it is to make the pillars *true*:
+Its job is not to nag — it is to make the `ecosystem` tier's promises *true*:
 
 - No magic numbers ⇒ every fork is diffable and every rebalance/remix is a
   concrete, one-line `$cfg` diff.
@@ -157,107 +159,47 @@ new way to reject a valid game.
 most adversarially tested.** If the validator can be fooled, the guarantees are
 fiction. Hardening it — fuzzing that no literal escapes the magic-number rule,
 that every catalog part round-trips, that every published game stays byte-valid
-across a library bump — is not maintenance; it is defending the moat.
+across a library bump — is not maintenance; it is what the tier rests on.
 
 ---
 
-## The component marketplace as the standard
+## The parts library
 
-`@gitcade/library` is not a convenience layer; it is the *standard* games are
-built against. Parts are game-agnostic, versioned, and carry machine-readable
-catalog metadata, so a game's bill of materials is browsable and a part is
-swappable. When a game genuinely needs a mechanic no part provides, it lives as a
-param-driven custom part (all balance still via `$cfg`, so it still validates)
-and becomes a candidate for promotion once a second consumer proves the demand —
-so the catalog grows from proven demand, never speculation.
-
-The design tension to hold consciously: **the more a game reaches for custom
-code, the weaker the "compose, don't write" promise.** Closing recurring gaps
-with real catalog parts (so authors don't routinely fall back to custom
-behaviors) is therefore a *concept-hardening* activity, not mere content work.
+`@gitcade/library` holds game-agnostic, versioned parts with machine-readable metadata, so a game's
+bill of materials is browsable and a part is swappable. A mechanic no part provides lives in the game
+as a param-driven custom part, and is promoted once a second game needs it. The catalog grows from
+proven demand, never speculation.
 
 ---
 
 ## The invariants we protect
 
-These are the load-bearing promises. Breaking any one of them doesn't make the
-system worse — it makes it a different, ordinary system.
+When a proposed change would weaken one of these, that is not a trade-off to weigh. It is a
+stop-and-reconsider.
 
-1. **Every published game stays valid forever.** Frozen contracts + additive-only
-   evolution. A game published against an old version keeps loading.
-2. **Every fork is guaranteed to load and run.** This is the promise that makes
-   forking special. The day a remix can silently break is the day the concept
-   dies.
-3. **Balance is always data.** No magic numbers, ever. This is what keeps forks
-   diffable and a remix a one-line diff.
-4. **Determinism is preserved.** New runtime is additive and no-ops over scenes
-   that don't use it, so headless play stays byte-identical. Both kinds of
-   simulation non-determinism flow through sanctioned seams: all entropy through
-   `world.rng`, and all transcendental math through `world.math` (engine-independent,
-   so play is byte-identical across JS engines, not just within one). No behavior or
-   system reads a wall clock; rendering is pure (it never advances RNG or mutates the
-   world). This is enforced, not trusted: the conformance harness re-runs every game
-   and proof on a fixed seed (proving same-engine identity) AND checks each against a
-   committed cross-engine golden. Reproducibility is never traded away for a feature.
-5. **Untrusted game code never escapes the sandbox.** Isolation is not negotiable
-   for a platform of AI-built, user-published artifacts.
+**For every game**
 
-When a proposed change would weaken an invariant, that is not a trade-off to
-weigh — it is a stop-and-reconsider.
+1. **Untrusted code never escapes the sandbox.**
+2. **Nobody's game is hosted without them.** Publishing needs push access to the repo.
+3. **Credit is never dropped.** A fork keeps everyone its original credits.
+4. **A published game keeps working.** Frozen contracts, additive-only evolution.
+
+**For `ecosystem` games**
+
+5. **Every fork loads and runs,** because the validator proves it first.
+6. **Balance is always data.** No magic numbers.
+7. **Determinism is preserved.** All entropy flows through `world.rng` and all transcendental math
+   through `world.math`, no part reads a wall clock, and rendering is pure. The conformance harness
+   re-runs every game and proof on a fixed seed, and checks each against a committed cross-engine
+   golden. Reproducibility is never traded away for a feature.
 
 ---
 
-## What this design is good for — and what it isn't
+## What the engine is good for, and what it isn't
 
-Honesty about scope is part of the design.
+**Good for:** 2D arcade, casual, puzzle, idle, strategy, top-down and platform games where replays,
+ghosts or provable scores matter, or where people should be able to rebalance and re-part a game
+without code.
 
-**Good for:** arcade, casual, puzzle, idle, tower-defense, top-down, and — since
-the platformer-physics foundation landed — scrolling platformers. Anything where
-the value is composition, reproducibility, easy rebalancing, web distribution,
-and forkable/remixable artifacts. It is an unusually strong substrate for
-*AI-authored* games specifically, for the safety reason above.
-
-**Not built for:** 3D; freeform engine-level creativity where the fun lives in
-bespoke logic (the data-only model is a straitjacket there, by design); heavy
-shader/particle/large-sprite-count rendering (Canvas 2D — the renderer now
-viewport-culls tiles and entities, so a large *world* scrolls cheaply; the ceiling
-is per-frame sprite *count*, not world size); and binary export to app
-stores or consoles (the model is a sandboxed artifact served to the browser, not
-an exported build).
-
-The point is not that these are unfixable — several are contained, additive
-changes — but that the design is *opinionated*, and its strengths and limits are
-the same decision viewed from two sides.
-
----
-
-## Where the concept goes
-
-This is direction, not a task list — the live engine-gap log is
-[`games/ENGINE-ROADMAP.md`](./games/ENGINE-ROADMAP.md). The design lens on it is
-the same question: **does this make the bet more true?**
-
-- **Harvest determinism.** With conformance now proven and gated (every game re-runs
-  byte-identically on a fixed seed + input, and the validator advises on drift), the
-  capability is bankable — so build on it: replay/record-playback first (record the
-  seed + input stream, replay through the same `Game`), then ghosts and seeded daily
-  runs. High value, small surface, and uniquely ours.
-- **Harden the validator.** Treat it as the moat; fuzz it until the guarantees are
-  unbreakable.
-- **Close catalog gaps with parts, not custom code,** so "compose, don't write"
-  keeps holding as the genre range grows.
-- **Keep versioned parts migratable.** A part now ships its own `migrations` —
-  data describing how to carry a consumer across each bump — and `gitcade migrate`
-  replays them over a game's scene JSON. This is the bet paying for itself: migrating
-  a *code* consumer across a breaking API needs a human, while migrating a *data*
-  consumer is a tree transform against a schema, so the catalog can keep evolving
-  without stranding what already shipped. Keep it true as parts grow: a bump that
-  changes an authored surface authors its migration in the same commit.
-- **Keep evolution additive.** The discipline that protects the invariants is the
-  same discipline that lets the system grow without betraying anyone who already
-  shipped or forked.
-
-The ambition that fits the architecture is to be the **trustworthy substrate** for
-AI-built, forkable games — the layer whose guarantees (every fork runs, every
-change is a verifiable diff, every run reproducible) nothing built on freeform
-generated code can offer. That, not breadth, is the edge worth compounding.
+**Not built for:** 3D, heavy shader or particle work, and games whose fun lives in bespoke logic.
+Publish those in the `open` tier, with an engine made for them.

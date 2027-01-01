@@ -1,24 +1,22 @@
 # GitCade
 
-**Git for Gamers** — a platform where AI-built, open-source browser games are
-published, played, forked, and remixed.
+**A showcase for open-source, AI-made browser games, where every game can be
+remixed and every remix credits its original.**
 
-Two pillars no platform combines today:
+- **Any engine.** Phaser, Three.js, plain JavaScript, or whatever an AI wrote. If it
+  builds to static files and says so in a small `game.json`, it can be published.
+- **Every game is a git repo.** Fork one, make it yours, and play both versions side by
+  side. The family tree and the original's authors come along by themselves.
+- **Safe to play.** Games run in a locked-down frame that can reach no other host, and
+  their saves are kept per game and per branch.
+- **An engine for games that need proof.** `@gitcade/sdk` replays a run exactly, which
+  allows ghost races and checkable scores. Using it is optional.
 
-- **GitHub-style forking** — every game is a git repo; every branch is playable
-  in one click. Fork a game, rebalance it, and share a side-by-side compare URL.
-- **A component marketplace as the standard** — games are assembled from
-  interoperable parts (entities, behaviors, systems, art, audio, UI, FX). Browse
-  what every game is made of, and remix a fork by swapping parts — no code.
+Scope: single-player browser games.
 
-Scope for v1: single-player browser games only.
-
-> **Status:** v1 feature-complete. The SDK and component library are published
-> as `@gitcade/sdk` and `@gitcade/library`; seven seed games run on them; the
-> build worker, artifact server, and the full Next.js platform (publish, play,
-> fork, remix, marketplace) are built and hardened. The original
-> phase-by-phase build plan and its decision log are archived under
-> [`setup/archive/`](./setup/archive/) for historical reference.
+> **Status:** everything above works and runs locally; the site is not online yet.
+> [ROADMAP.md](./ROADMAP.md) lists what comes next. Seven seed games and two npm packages
+> are published.
 
 ---
 
@@ -30,14 +28,14 @@ GitCade is one npm-workspaces monorepo (Node 22) split into three layers:
  packages/   the contract + the parts
    sdk/       @gitcade/sdk      — schema, entity-component runtime, storage
                                   bridge, and the `gitcade validate` CLI
-   library/   @gitcade/library  — 60+ versioned, game-agnostic parts
+   library/   @gitcade/library  — versioned, game-agnostic parts
                                   (behaviors, systems, entities, world, audio,
                                   UI, FX) + a machine-readable CATALOG.json
 
  games/      seven seed games (Coilmunch, Hoverdip, Brickpeck, Creepgate,
-             Hoardtap, Swarmlast, Duskwisp) — each composed only from
-             catalog parts + a per-game config.json, published to standalone
-             GitHub repos
+             Hoardtap, Swarmlast, Duskwisp) — built from catalog parts,
+             a few custom ones and a per-game config.json, published to
+             standalone GitHub repos
 
  platform/   the running system, three services sharing one Postgres + one
              S3/MinIO bucket:
@@ -55,50 +53,28 @@ GitCade is one npm-workspaces monorepo (Node 22) split into three layers:
              the archived build-plan docs
 ```
 
-### The architecture in one paragraph
+### How a game gets here
 
-A game is data, not code: a `game.json` manifest, a flat `config.json` of every
-tunable number, and JSON scene/entity definitions that reference parts by
-`partId@version` and balance values by `$cfg.key`. The SDK's runtime turns that
-JSON into a running Canvas game; the validator (`gitcade validate`) is the
-publish gate — it rejects raw magic numbers, raw `localStorage`, and unresolved
-part references. Games run in a `sandbox="allow-scripts"` iframe (opaque origin,
-strongest isolation), so they can't touch browser storage directly: the SDK
-ships a **postMessage storage bridge** that the platform page answers,
-namespacing every save by `gameSlug + branch` so switching branches or playing a
-fork never corrupts a save. Because balance lives in data, rebalancing a game —
-or remixing a fork — is a one-line JSON diff, not a code change.
+A game is a public GitHub repo with a `game.json`. Publishing it queues a build: the worker
+clones the repo and installs its packages, then builds it in a throwaway container with no
+network, checks it, and stores the result. The artifact server serves it to a
+`sandbox="allow-scripts"` iframe (opaque origin, strongest isolation) under a strict CSP.
+Sandboxed games cannot touch browser storage, so saves travel over a **postMessage bridge**
+the platform page answers, keyed by `gameSlug + branch`. Forking copies the repo on GitHub,
+adds the forker to its `authors`, and links it to its parent.
 
-### Why it's built this way
+There are two tiers:
 
-Every load-bearing decision flows from one bet: **a game is data, not code.**
-Data validated against a frozen schema can be authored by an AI, forked by a
-machine, and diffed line-by-line — freeform game code can be none of those things
-safely. So the runtime reads JSON, balance lives in `config.json` as plain
-numbers (never literals buried in code), and parts are referenced by
-`partId@version` against a shared catalog. That is what makes the two pillars
-real rather than aspirational: a fork is a structured diff (a rebalance is one
-line), and a remix is a part swap the validator can prove still runs.
+| Tier | For | Checked before it goes live |
+|---|---|---|
+| `open` | Any engine | Valid `game.json`, builds, loads in a browser without errors |
+| `ecosystem` | Games on `@gitcade/sdk` | Valid `game.json`, builds, passes the full `gitcade validate`, which also boots it |
 
-The runtime is a **deterministic fixed-timestep loop** for the same reason —
-determinism here is a capability, not a performance detail. A fixed step plus a
-seeded RNG means a recorded input stream replays byte-identically, so replays,
-ghost races, seeded daily challenges, and verifiable speedruns fall out as
-*consequences* of the architecture instead of features bolted on. A platform
-built on freeform generated code can't promise this; this one gets it for free.
+An `ecosystem` game is data, not code: JSON scenes that reference parts by `partId@version`
+and take every tunable number from `config.json`. That is what lets the site remix it by
+swapping parts, show a rebalance as a one-line diff, and replay a run exactly.
 
-The **validator (`gitcade validate`) is the keystone** that turns intent into
-guarantee. As the publish gate it rejects raw magic numbers (balance must be a
-`$cfg` reference), raw `localStorage`, unresolved part references, and any
-behavior/system `type` no registry supplies, then boots the game headless to prove
-it runs. Because of it, every published game stays
-byte-valid across a library version bump and every fork is guaranteed to load.
-The constraints aren't ceremony — they're what makes fork, remix, and compose
-trustworthy at scale.
-
-> The full rationale — the bet, the alternatives rejected, the invariants the
-> project protects, and where the concept goes next — lives in
-> [`DESIGN.md`](./DESIGN.md).
+> Why it is built this way, and the promises it protects: [`DESIGN.md`](./DESIGN.md).
 
 ---
 
@@ -161,7 +137,8 @@ client honors it so the same code works against both.
 
 | Doc | What it owns |
 |---|---|
-| **[DESIGN.md](./DESIGN.md)** | The design rationale — *why* the engine is data-not-code, why it's deterministic, why the validator is the keystone, and the invariants that keep the concept true. Start here to understand the bet. |
+| **[ROADMAP.md](./ROADMAP.md)** | What comes next, and in what order. |
+| **[DESIGN.md](./DESIGN.md)** | Why the product and the engine are built this way, and the promises that must stay true. |
 | **[CLAUDE.md](./CLAUDE.md)** | The operating contract for working on this codebase — machine rules, frozen contracts, how to run and verify. |
 | **[infra/README.md](./infra/README.md)** | Deployment topology: the app / worker / storage trust zones and the boundaries between them. |
 | **[platform/README.md](./platform/README.md)** | The three platform services and how they share the queue, database, and bucket. |
@@ -174,5 +151,4 @@ client honors it so the same code works against both.
 
 ## License
 
-Code MIT, assets CC-BY (enforced at upload). The locked product and licensing
-decisions are recorded in [`setup/archive/MASTER-PLAN.md`](./setup/archive/MASTER-PLAN.md) §2.
+Code MIT, assets CC-BY-4.0. Each published game states its own in its `game.json`.

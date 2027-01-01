@@ -5,7 +5,7 @@ the headless publish gate) rests on one property: **a fixed-timestep run is a pu
 seed and its per-frame input.** This document is the reference for *how* that holds — and, crucially,
 how it holds **across JS engines**, not just within one.
 
-See also: [`DESIGN.md`](../../DESIGN.md) (the rationale, invariant #4), `runtime/determinism.ts` (the
+See also: [`DESIGN.md`](../../DESIGN.md) (the rationale, invariant #7), `runtime/determinism.ts` (the
 same-engine conformance harness), and `runtime/fdmath.ts` (the cross-engine transcendental seam).
 
 ---

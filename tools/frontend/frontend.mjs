@@ -87,6 +87,8 @@ function lock() {
     const full = path.join(folder, f);
     fs.chmodSync(full, fs.statSync(full).mode & ~0o222);
   }
+  // Changing permissions makes git think the files may have changed; have it look again.
+  git(folder, "update-index", "-q", "--refresh");
 }
 
 const commands = {

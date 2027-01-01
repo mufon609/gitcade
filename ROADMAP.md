@@ -14,6 +14,16 @@ order. [DESIGN.md](./DESIGN.md) says why.
 
 It runs locally. It is not online yet.
 
+## First: a front end worth showing
+
+- [ ] **A new front end, built from nothing,** in `frontend/`. ChatGPT builds it; Claude builds what it
+      needs behind it ([AGENTS.md](./AGENTS.md)).
+- [ ] **Games fill the screen,** with a full-screen mode. Ours draw in a fixed 800-pixel box today.
+- [ ] **Every game shows itself:** a picture and a short gameplay clip on its card, captured
+      automatically when it is built, or supplied by its author.
+- [ ] **An HTTP route for every page.** Most pages read the database directly, so no other front end
+      could be built on this backend.
+
 ## 1. Before anyone outside is invited
 
 - [ ] **Settle the name.** Git's trademark policy does not allow "Git" as part of another

@@ -26,6 +26,31 @@ comes next, then act.
 
 ---
 
+## Two models, two lanes
+
+ChatGPT owns the front end and works in a separate folder (`../gitcade-frontend`, branch `frontend`) under
+[AGENTS.md](./AGENTS.md). Claude owns everything else. The user decides.
+
+They talk through two files in that folder, both git-ignored and overwritten every task so nothing piles up:
+`handoff/prompt.md` (Claude writes) and `handoff/report.md` (ChatGPT writes). One round:
+
+1. Agree the task with the user and get the backend ready for it.
+2. `npm run frontend -- send <file>` puts the prompt in place and clears the last report. The user starts
+   a fresh Codex session on it with `npm run frontend -- codex` (add `ultra` for a deep audit).
+3. `npm run frontend -- wait` in the background: it ends when the report is complete.
+4. Audit, report to the user, and merge what they accept. Anything else goes into the next prompt.
+
+- **Do not write front-end code.** `frontend/` is ChatGPT's. The pages and components in `platform/web` are
+  the old front end: fix nothing there but a security hole, because it is being replaced.
+- **The front end sees only `contracts/`.** Anything it needs must be an HTTP route described there, with the
+  exact fields. Changing a described route is a breaking change: say so in the next prompt.
+- **Prompts say what visitors must be able to do,** never how it should look.
+- **Audit before merging.** `npm run frontend -- check`, then the code, then the running site. Merge only what
+  the user has accepted. Commit ChatGPT's work on the `frontend` branch; it does not use git itself.
+- **Start a new design from a clean folder:** `npm run frontend -- stage build` removes the old pages from it.
+
+---
+
 ## The machine (read before running anything)
 
 This is a single-user Kali Linux dev box, **no GPU**. The full machine contract

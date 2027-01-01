@@ -18,3 +18,6 @@ packages/library/proofs/*/public/assets/
 
 # Coverage output (vitest --coverage; CI uploads it as an artifact instead)
 coverage/
+
+# Messages between Claude and ChatGPT: one prompt, one report, overwritten every task (see CLAUDE.md)
+/handoff/

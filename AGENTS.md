@@ -30,6 +30,11 @@ Layout, color, type, motion, imagery, tone and component structure are your deci
 a visual direction, and the previous site is not a reference. Requirements say what people must be able to
 do, never how it should look.
 
+**What the user has approved is finished.** Do not restyle, redraw, replace, move, remove or reword any of it
+unless the prompt names that exact change. Something new goes in around it and leaves it as it was. If a task
+seems to need a change to something approved, leave it alone and say so in your report. A prompt that adds a page
+or fixes a fault is never a reason to improve the rest.
+
 ## Talking to the backend
 
 - The only way in is the HTTP API described in `contracts/README.md`. Its `.d.ts` files may be imported as types.

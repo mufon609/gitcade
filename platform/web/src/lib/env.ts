@@ -46,6 +46,8 @@ export const env = {
 
   nextAuthUrl: optional("NEXTAUTH_URL", "http://localhost:3000"),
   nextAuthSecret: required("NEXTAUTH_SECRET"),
+  /** Where the separate front end runs, when it is not served from NEXTAUTH_URL itself. */
+  frontendOrigin: optional("FRONTEND_ORIGIN", ""),
 
   /// Shared secret for the GitHub App's app-level push webhook. The
   /// receiver verifies X-Hub-Signature-256 against this; an empty secret makes

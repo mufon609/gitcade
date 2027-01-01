@@ -163,6 +163,10 @@ model Game {
   status       GameStatus @default(BUILDING)
   /// Snapshot of game.json at publish time (manifest shape is frozen in the SDK).
   manifest     Json
+  /// Picture and clip of the live build, as the worker described them (see lib/media.ts). Null
+  /// until the first live build is seen, or when the game could not be filmed.
+  media        Json?
+
   /// Free-text tags for home-grid filtering (Phase 6 marketplace enriches these).
   tags         String[]   @default([])
 

@@ -14,7 +14,7 @@
         display: grid; place-items: center; overflow: hidden;
       }
       /* overflow:hidden clips the canvas overhang during screen-shake; the matching bg makes the thin exposed gap blend in. */
-      #stage { position: relative; width: 800px; height: 600px; max-width: 100vw; max-height: 100vh; aspect-ratio: 4 / 3; overflow: hidden; background: #0b0b16; }
+      #stage { position: relative; width: min(100vw, calc(100vh * 4 / 3)); aspect-ratio: 4 / 3; overflow: hidden; background: #0b0b16; }
       #game { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; touch-action: none; background: #0b0b16; will-change: transform; }
       #fx-overlay { position: absolute; inset: 0; pointer-events: none; opacity: 0; }
       /* Upgrade bar — host chrome shown during the play scene (toggled from main.ts). */

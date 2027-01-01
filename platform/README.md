@@ -32,6 +32,11 @@ whatever an AI wrote. It needs a public repo with a `build` script that produces
 }
 ```
 
+- **Picture and clip:** the build plays your game for a few seconds and films it for its card. To use your own,
+  add `media/cover.png`, `media/clip.mp4` and `media/icon.png` to the repo (also `.webp`, `.jpg` and `.webm`;
+  up to 2 MB, 8 MB and 500 KB).
+- **Size:** fill the window you are given at your own shape. A game with a fixed pixel size looks small in
+  full screen.
 - **Saves:** `localStorage` works. The build adds a small script that keeps saves with the platform,
   separately for each game and branch. `indexedDB` and cookies do not.
 - **Network:** a game can load its own files and run WebAssembly, and can reach no other host.

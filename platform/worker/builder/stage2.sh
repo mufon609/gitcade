@@ -35,4 +35,7 @@ if [ "${TIER}" = "open" ]; then
   node /usr/local/bin/headless-check.mjs /workspace/repo/dist
 fi
 
+echo "==> [stage2] picture and gameplay clip for the game's card"
+node /usr/local/bin/capture-media.mjs /workspace/repo/dist /workspace/repo
+
 echo "==> [stage2] OK"

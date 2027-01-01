@@ -14,10 +14,8 @@
         overflow: hidden;
       }
       #game {
-        max-width: 100vw;
-        max-height: 100vh;
-        width: auto;
-        height: auto;
+        width: min(100vw, calc(100vh * 4 / 3));
+        aspect-ratio: 4 / 3;
         image-rendering: pixelated;
         touch-action: none;
       }

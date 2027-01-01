@@ -28,5 +28,6 @@ export const env = {
   s3Region: optional("S3_REGION", "us-east-1"),
   // Origins allowed to FRAME games (the platform). The opaque-origin sandbox is
   // the real isolation; frame-ancestors stops other sites embedding artifacts.
-  platformOrigin: optional("PLATFORM_ORIGIN", optional("NEXTAUTH_URL", "http://localhost:3000")),
+  // Pages allowed to embed games: the platform, and the front end when it runs somewhere else.
+  platformOrigin: [optional("PLATFORM_ORIGIN", optional("NEXTAUTH_URL", "http://localhost:3000")), optional("FRONTEND_ORIGIN", "")].join(" ").trim(),
 };

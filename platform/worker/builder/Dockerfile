@@ -23,22 +23,24 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
       git ca-certificates \
       # headless browser (OPEN-tier load check) + its runtime libraries
       chromium \
-      fonts-liberation libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 \
+      fonts-liberation fonts-dejavu-core fonts-noto-color-emoji libnss3 libnspr4 libatk1.0-0 libatk-bridge2.0-0 \
       libcups2 libdrm2 libxkbcommon0 libxcomposite1 libxdamage1 libxfixes3 \
       libxrandr2 libgbm1 libasound2 libpangocairo-1.0-0 libpango-1.0-0 \
       libcairo2 libxshmfence1 \
+      # the picture and clip on each game's card
+      ffmpeg \
       # node-canvas build deps (optional native dep some games may pull)
       build-essential pkg-config libcairo2-dev libpango1.0-dev libjpeg-dev \
       libgif-dev librsvg2-dev \
     && rm -rf /var/lib/apt/lists/*
 
-# puppeteer-core is tiny (no bundled browser) — used only by headless-check.mjs.
+# puppeteer-core is tiny (no bundled browser) — used by headless-check.mjs and capture-media.mjs.
 RUN npm install -g puppeteer-core@23.11.1
 
 # Stage scripts + the OPEN-tier headless checker are baked in so the worker only
 # has to `docker run <image> stage1.sh ...` — nothing is bind-mounted from the
 # (host-invisible) worker filesystem.
-COPY stage1.sh stage2.sh headless-check.mjs /usr/local/bin/
+COPY stage1.sh stage2.sh serve-dist.mjs headless-check.mjs capture-media.mjs /usr/local/bin/
 RUN chmod +x /usr/local/bin/stage1.sh /usr/local/bin/stage2.sh
 
 # The build workspace is a NAMED Docker volume mounted here (shared between the

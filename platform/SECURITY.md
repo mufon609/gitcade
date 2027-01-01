@@ -35,6 +35,13 @@ every state-changing endpoint is **rate-limited**. None of these may be weakened
   `connect-src 'self' blob: data:` (a game can read public files from the
   read-only artifact server, such as its own models, and reach no other host) and `frame-ancestors` (embedder
   restricted) present. ✓
+- [x] **One player for every front end.** `platform/web/src/player/game-player.ts` creates the game frame
+  (`allow-scripts` only), runs the saves bridge and counts plays. Front ends place `<game-player>` and never
+  write a game `<iframe>` themselves. Games may be embedded by the platform and by `FRONTEND_ORIGIN`, which is
+  also the only other address sign-in may return to.
+- [x] **Pictures and clips are data.** The worker describes them in `_media/media.json`; the platform accepts bare
+  file names only, so a game cannot point a card at another address. Author-supplied files must be regular
+  files of an image or video type under a size limit; SVG is not accepted.
 - [x] **Saves handed over at load.** The page sets the game iframe's `name` to that game+branch's own
   saves (`bridge.ts#frameSavesName`), so a game written against `localStorage` can read them
   synchronously. It never includes another game's saves or the platform's own keys.

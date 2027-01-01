@@ -1,0 +1,44 @@
+// A game's picture, clip and icon. The build worker captures them and stores them next to the game at
+// `{slug}/{branch}/_media/`, described by `media.json` (platform/worker/builder/capture-media.mjs).
+// We keep that description on the Game row, so listing games never has to ask the artifact server.
+import { Prisma } from "@prisma/client";
+import { z } from "zod";
+import type { GameMedia, Picture } from "../../../../contracts/api";
+import { env } from "./env";
+
+const File = z.object({
+  // A bare file name: this becomes part of a URL.
+  file: z.string().regex(/^[a-z]+\.[a-z0-9]+$/),
+  width: z.number().int().positive(),
+  height: z.number().int().positive(),
+});
+const Described = z.object({ cover: File.optional(), clip: File.optional(), icon: File.optional() });
+const Stored = Described.extend({ build: z.string() });
+
+const mediaBase = (slug: string, branch: string): string =>
+  `${env.artifactBaseUrl.replace(/\/+$/, "")}/artifacts/${encodeURIComponent(slug)}/${encodeURIComponent(branch)}/_media`;
+
+/** What to store for a live build we have not recorded yet. Undefined when there is nothing new. */
+export async function newMedia(
+  game: { slug: string; branch: string; media: unknown },
+  build: { id: string },
+): Promise<Prisma.InputJsonValue | undefined> {
+  if (Stored.safeParse(game.media).data?.build === build.id) return undefined;
+  try {
+    const res = await fetch(`${mediaBase(game.slug, game.branch)}/media.json`, { cache: "no-store", signal: AbortSignal.timeout(3000) });
+    // No file means the game could not be filmed: remember that, so we do not ask again.
+    if (res.status === 404) return { build: build.id };
+    return res.ok ? { ...Described.parse(await res.json()), build: build.id } : undefined;
+  } catch {
+    return undefined; // artifact server unreachable: try again next time
+  }
+}
+
+/** The stored description as the addresses a page can show. */
+export function mediaOf(game: { slug: string; branch: string; media: unknown }): GameMedia {
+  const stored = Stored.safeParse(game.media).data;
+  const picture = (f?: z.infer<typeof File>): Picture | null =>
+    // The build id changes the address with every build, so browsers never show a stale picture.
+    f && stored ? { url: `${mediaBase(game.slug, game.branch)}/${f.file}?b=${stored.build}`, width: f.width, height: f.height } : null;
+  return { cover: picture(stored?.cover), clip: picture(stored?.clip), icon: picture(stored?.icon) };
+}

@@ -37,6 +37,12 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
+    // After sign-in, return to this site or to the front end, and nowhere else.
+    redirect({ url, baseUrl }) {
+      if (!URL.canParse(url, baseUrl)) return baseUrl;
+      const target = new URL(url, baseUrl);
+      return [new URL(baseUrl).origin, env.frontendOrigin].includes(target.origin) ? target.href : baseUrl;
+    },
     // Database sessions: expose the user id (and github login) to the app.
     async session({ session, user }) {
       if (session.user) {

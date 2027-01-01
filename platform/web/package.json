@@ -5,8 +5,8 @@
   "description": "GitCade platform site — publish a game from a GitHub repo, play it in a sandboxed iframe, browse the grid. Enqueues build jobs and reads Build rows; it NEVER builds.",
   "type": "module",
   "scripts": {
-    "predev": "node scripts/sync-library-assets.mjs",
-    "prebuild": "node scripts/sync-library-assets.mjs",
+    "predev": "node scripts/sync-library-assets.mjs && node scripts/build-player.mjs",
+    "prebuild": "node scripts/sync-library-assets.mjs && node scripts/build-player.mjs",
     "dev": "next dev -p 3000",
     "build": "next build",
     "typecheck": "tsc --noEmit",
@@ -45,6 +45,7 @@
     "@types/react": "^18.3.12",
     "@types/react-dom": "^18.3.1",
     "autoprefixer": "^10.4.20",
+    "esbuild": "^0.27.0",
     "postcss": "^8.4.49",
     "prisma": "^6.1.0",
     "tailwindcss": "^3.4.17",

@@ -8,6 +8,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma";
 import { enqueueBuild } from "./queue";
+import { newMedia } from "./media";
 import {
   parseRepoUrl,
   cloneUrl,
@@ -202,8 +203,9 @@ export async function refreshGameStatus(gameId: string): Promise<GameBuildStatus
   const build = job.build;
 
   const next = build.status === "SUCCESS" ? "LIVE" : "FAILED";
-  if (game.status !== next) {
-    await prisma.game.update({ where: { id: gameId }, data: { status: next } });
+  const media = next === "LIVE" ? await newMedia(game, build) : undefined;
+  if (game.status !== next || media) {
+    await prisma.game.update({ where: { id: gameId }, data: { status: next, ...(media && { media }) } });
   }
   return {
     state: next,

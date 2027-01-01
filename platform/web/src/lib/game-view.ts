@@ -1,0 +1,113 @@
+// Games as the front end sees them: the shapes in contracts/api.d.ts, built from database rows.
+import type { Prisma } from "@prisma/client";
+import type { BuildState, GameCard, GameDetail, GameKind, GameList, GameSort } from "../../../../contracts/api";
+import { prisma } from "./prisma";
+import { creditsOf } from "./credits";
+import { mediaOf } from "./media";
+import { listGameBranches } from "./branches";
+import { refreshGameStatus } from "./publish";
+
+const CARD = {
+  slug: true,
+  name: true,
+  description: true,
+  tags: true,
+  manifest: true,
+  media: true,
+  repoUrl: true,
+  branch: true,
+  tier: true,
+  status: true,
+  ownerId: true,
+  createdAt: true,
+  parent: { select: { slug: true, name: true, manifest: true, repoUrl: true } },
+  _count: { select: { playSessions: true, forks: { where: { status: "LIVE" } } } },
+} satisfies Prisma.GameSelect;
+
+type CardRow = Prisma.GameGetPayload<{ select: typeof CARD }>;
+type Manifest = { engine?: string; version?: string; license?: { code: string; assets: string }; controls?: GameDetail["controls"] | null };
+
+/** Older snapshots predate some manifest fields, so nothing here is assumed present. */
+const manifestOf = (row: { manifest: unknown }): Manifest => (row.manifest ?? {}) as Manifest;
+
+export function toCard(row: CardRow): GameCard {
+  return {
+    slug: row.slug,
+    name: row.name,
+    description: row.description ?? "",
+    tags: row.tags,
+    engine: manifestOf(row).engine ?? "gitcade-sdk",
+    authors: creditsOf(row.manifest, row.repoUrl),
+    media: mediaOf(row),
+    remixOf: row.parent && { slug: row.parent.slug, name: row.parent.name, authors: creditsOf(row.parent.manifest, row.parent.repoUrl) },
+    remixCount: row._count.forks,
+    plays: row._count.playSessions,
+    publishedAt: row.createdAt.toISOString(),
+  };
+}
+
+const ORDER: Record<GameSort, Prisma.GameOrderByWithRelationInput[]> = {
+  new: [{ createdAt: "desc" }],
+  played: [{ playSessions: { _count: "desc" } }, { createdAt: "desc" }],
+  remixed: [{ forks: { _count: "desc" } }, { createdAt: "desc" }],
+};
+
+export interface GameQuery {
+  sort: GameSort;
+  kind: GameKind;
+  search?: string;
+  tag?: string;
+  limit: number;
+  offset: number;
+}
+
+/** Playable games only. */
+export async function listGames(q: GameQuery): Promise<GameList> {
+  const contains = { contains: q.search, mode: "insensitive" as const };
+  const where: Prisma.GameWhereInput = {
+    status: "LIVE",
+    ...(q.kind !== "all" && { parentGameId: q.kind === "remixes" ? { not: null } : null }),
+    ...(q.tag && { tags: { has: q.tag } }),
+    ...(q.search && { OR: [{ name: contains }, { description: contains }] }),
+  };
+  const [rows, total] = await Promise.all([
+    prisma.game.findMany({ where, orderBy: ORDER[q.sort], take: q.limit, skip: q.offset, select: CARD }),
+    prisma.game.count({ where }),
+  ]);
+  return { games: rows.map(toCard), total };
+}
+
+export async function gamesOwnedBy(userId: string): Promise<(GameCard & { state: BuildState })[]> {
+  const rows = await prisma.game.findMany({ where: { ownerId: userId }, orderBy: { createdAt: "desc" }, select: CARD });
+  return rows.map((row) => ({ ...toCard(row), state: row.status }));
+}
+
+export async function gameDetail(slug: string, viewerId: string | undefined): Promise<GameDetail | null> {
+  const found = await prisma.game.findUnique({ where: { slug }, select: { id: true } });
+  if (!found) return null;
+  // Settles the state and records new pictures first, so what we read next is current.
+  const { state } = await refreshGameStatus(found.id);
+  const row = await prisma.game.findUniqueOrThrow({ where: { slug }, select: CARD });
+  const manifest = manifestOf(row);
+  const branches = await listGameBranches(row);
+  return {
+    ...toCard(row),
+    state,
+    version: manifest.version ?? "",
+    license: manifest.license ?? { code: "", assets: "" },
+    repoUrl: row.repoUrl.replace(/\.git$/, ""),
+    branch: row.branch,
+    branches: branches.map(({ name, state: branchState, playable, primary }) => ({ name, state: branchState, playable, primary })),
+    controls: manifest.controls ?? [],
+    canEditParts: row.tier === "ecosystem",
+    viewer: { signedIn: viewerId !== undefined, isOwner: viewerId === row.ownerId },
+  };
+}
+
+/** Tags on playable games, commonest first. */
+export async function listTags(): Promise<{ tag: string; count: number }[]> {
+  const rows = await prisma.game.findMany({ where: { status: "LIVE" }, select: { tags: true } });
+  const counts = new Map<string, number>();
+  for (const tag of rows.flatMap((r) => r.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}

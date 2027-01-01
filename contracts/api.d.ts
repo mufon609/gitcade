@@ -1,0 +1,148 @@
+// What the backend returns, as types. The backend is compiled against this same file, so it cannot
+// drift from it. Routes and behavior: README.md. Every response also carries `ok: true`.
+
+export interface Failure {
+  ok: false;
+  /** Written for the visitor: show it as it is. */
+  error: string;
+}
+
+/** Credit for a game. `href` is absent when the author gave no link; it is always http(s). */
+export interface Author {
+  name: string;
+  href?: string;
+}
+
+export interface GameRef {
+  slug: string;
+  name: string;
+  authors: Author[];
+}
+
+export interface Picture {
+  url: string;
+  width: number;
+  height: number;
+}
+
+/** Anything can be null: a game may be too new, or could not be filmed. */
+export interface GameMedia {
+  /** A still of real gameplay, in the game's own shape (landscape, square or portrait). */
+  cover: Picture | null;
+  /** About six silent seconds of gameplay, made to loop. */
+  clip: Picture | null;
+  /** Only when the author supplied one. */
+  icon: Picture | null;
+}
+
+export interface GameCard {
+  slug: string;
+  name: string;
+  description: string;
+  tags: string[];
+  /** What it was made with: "gitcade-sdk", "phaser", "three.js", … */
+  engine: string;
+  authors: Author[];
+  media: GameMedia;
+  /** The game this one was forked from. */
+  remixOf: GameRef | null;
+  remixCount: number;
+  plays: number;
+  /** ISO date. */
+  publishedAt: string;
+}
+
+/** GET /api/games */
+export interface GameList {
+  games: GameCard[];
+  /** How many match in all, for paging. */
+  total: number;
+}
+
+export type GameSort = "new" | "played" | "remixed";
+export type GameKind = "all" | "originals" | "remixes";
+
+/** GET /api/tags */
+export interface TagList {
+  tags: { tag: string; count: number }[];
+}
+
+export type BuildState = "LIVE" | "BUILDING" | "FAILED";
+
+export interface Branch {
+  name: string;
+  state: BuildState | "UNBUILT";
+  playable: boolean;
+  /** The branch the game is published from. */
+  primary: boolean;
+}
+
+export interface GameDetail extends GameCard {
+  state: BuildState;
+  version: string;
+  license: { code: string; assets: string };
+  repoUrl: string;
+  branch: string;
+  branches: Branch[];
+  controls: { input: string; action: string }[];
+  /** True when the no-code remix editor works for it (games on our own engine). */
+  canEditParts: boolean;
+  viewer: { signedIn: boolean; isOwner: boolean };
+}
+
+/** GET /api/games/:slug/family */
+export interface FamilyMember {
+  slug: string;
+  name: string;
+  state: BuildState;
+  /** Against its parent. Null for the top of the tree. */
+  changes: { files: number; values: ConfigChange[] } | null;
+}
+export interface Family {
+  /** Oldest first, ending with this game's parent. */
+  ancestors: FamilyMember[];
+  current: FamilyMember;
+  /** Direct remixes, newest first. */
+  remixes: FamilyMember[];
+}
+
+/** One balance number that differs. `before` or `after` is null when it was added or removed. */
+export interface ConfigChange {
+  key: string;
+  before: string | number | boolean | null;
+  after: string | number | boolean | null;
+}
+
+/** GET /api/compare */
+export interface Comparison {
+  a: CompareSide;
+  b: CompareSide;
+  /** Null when either game keeps no readable config. */
+  changes: ConfigChange[] | null;
+}
+export interface CompareSide {
+  slug: string;
+  name: string;
+  branch: string;
+  playable: boolean;
+}
+
+/** GET /api/me */
+export interface Me {
+  user: null | {
+    name: string;
+    login: string;
+    avatarUrl: string | null;
+    /** Newest first, including games still building or failed. */
+    games: (GameCard & { state: BuildState })[];
+  };
+}
+
+/** GET /api/games/:slug/build-status */
+export interface BuildStatus {
+  state: BuildState;
+  /** Where a running or failed build is, in the worker's words. */
+  stage: string | null;
+  /** Everything the build printed. Plain text, and long. */
+  logs: string | null;
+}

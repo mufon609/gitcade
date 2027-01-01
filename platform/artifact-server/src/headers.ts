@@ -28,6 +28,8 @@ const CONTENT_TYPES: Record<string, string> = {
   ".mp3": "audio/mpeg",
   ".ogg": "audio/ogg",
   ".wav": "audio/wav",
+  ".mp4": "video/mp4",
+  ".webm": "video/webm",
 };
 
 export function contentTypeFor(file: string): string {
@@ -38,7 +40,7 @@ export function contentTypeFor(file: string): string {
  *  explicit allow-list; `connect-src` admits only this read-only artifact server (a game
  *  loading its own models and levels) and in-memory URLs, so nothing can be sent out; the
  *  storage bridge is postMessage (not CSP-governed). `frame-ancestors` limits
- *  who can embed the game to the platform origin. */
+ *  who can embed the game to the platform's own pages (one origin, or several with spaces). */
 export function gameCsp(platformOrigin: string): string {
   return [
     "default-src 'none'",

@@ -3,7 +3,7 @@
 // We keep that description on the Game row, so listing games never has to ask the artifact server.
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
-import type { GameMedia, Picture } from "../../../../contracts/api";
+import type { GameMedia, GameShape, Picture } from "../../../../contracts/api";
 import { env } from "./env";
 
 const File = z.object({
@@ -12,7 +12,8 @@ const File = z.object({
   width: z.number().int().positive(),
   height: z.number().int().positive(),
 });
-const Described = z.object({ cover: File.optional(), clip: File.optional(), icon: File.optional() });
+const Shape = z.union([z.literal("any"), z.object({ width: z.number().int().positive(), height: z.number().int().positive() })]);
+const Described = z.object({ cover: File.optional(), clip: File.optional(), icon: File.optional(), shape: Shape.optional() });
 const Stored = Described.extend({ build: z.string() });
 
 const mediaBase = (slug: string, branch: string): string =>
@@ -33,6 +34,9 @@ export async function newMedia(
     return undefined; // artifact server unreachable: try again next time
   }
 }
+
+/** The shape the game is drawn at, as the worker saw it. */
+export const shapeOf = (game: { media: unknown }): GameShape => Stored.safeParse(game.media).data?.shape ?? null;
 
 /** The stored description as the addresses a page can show. */
 export function mediaOf(game: { slug: string; branch: string; media: unknown }): GameMedia {

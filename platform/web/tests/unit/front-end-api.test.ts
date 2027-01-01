@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { authOptions } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { toCard } from "@/lib/game-view";
-import { mediaOf, newMedia } from "@/lib/media";
+import { mediaOf, newMedia, shapeOf } from "@/lib/media";
 
 const GAME = { slug: "racer", branch: "main", media: null as unknown };
 const answer = (status: number, body?: unknown) => vi.stubGlobal("fetch", vi.fn(async () => new Response(JSON.stringify(body ?? ""), { status })));
@@ -13,9 +13,10 @@ describe("pictures and clips", () => {
   const cover = { file: "cover.webp", width: 960, height: 720 };
 
   it("records what the worker captured, once per build, with an address that changes with it", async () => {
-    answer(200, { cover });
+    answer(200, { cover, shape: "any" });
     const media = await newMedia(GAME, { id: "b1" });
     expect(await newMedia({ ...GAME, media }, { id: "b1" })).toBeUndefined();
+    expect(shapeOf({ media })).toBe("any");
     expect(mediaOf({ ...GAME, media })).toEqual({
       cover: { url: `${env.artifactBaseUrl}/artifacts/racer/main/_media/cover.webp?b=b1`, width: 960, height: 720 },
       clip: null,

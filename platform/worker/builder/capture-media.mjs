@@ -23,8 +23,8 @@ const WARM_UP_MS = 2500; // past the title screen and into play
 const FILM_MS = 11_000; // filmed, so there is something to choose from
 const CLIP_MS = 6000; // kept: the liveliest stretch of it
 const FPS = 20;
-const BUDGET_MS = 90_000; // a heavy 3D game gets a shorter clip, not a longer build
-const SLOW_FRAME_MS = 400;
+const BUDGET_MS = 150_000; // a heavy 3D game gets a shorter clip, not a longer build
+const SLOW_FRAME_MS = 600;
 const MAX_WIDTH = 720;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ffmpeg = (...args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", ...args], { stdio: ["ignore", "ignore", "inherit"] });
@@ -122,8 +122,29 @@ function player(page, view) {
   };
 }
 
-/** Play the game and film it, one picture per clip frame. Returns them as { file, bytes }. */
-async function film(dir) {
+/**
+ * The shape a game is drawn at: fixed, or "any" when it fills whatever window it gets. Told apart by
+ * looking at it in a wide window and then in a square one. Null when it draws without a canvas.
+ */
+async function shapeOf(page, view) {
+  const drawn = () =>
+    page.evaluate(() => {
+      const boxes = [...document.querySelectorAll("canvas")].map((c) => c.getBoundingClientRect());
+      const big = boxes.sort((a, b) => b.width * b.height - a.width * a.height)[0];
+      return big && big.height > 200 ? { width: Math.round(big.width), height: Math.round(big.height) } : null;
+    });
+  const wide = await drawn();
+  await page.setViewport({ width: view.height, height: view.height });
+  await sleep(200);
+  const square = await drawn();
+  await page.setViewport(view);
+  await sleep(200);
+  const fills = (box, w, h) => box && Math.abs(box.width - w) <= 2 && Math.abs(box.height - h) <= 2;
+  return fills(wide, view.width, view.height) && fills(square, view.height, view.height) ? "any" : wide;
+}
+
+/** Open the game to learn its shape and, when asked, play it and film it: one { file, bytes } per clip frame. */
+async function visit(dir, filming) {
   const server = await serve(dist);
   const browser = await puppeteer.launch({
     executablePath: process.env.CHROMIUM_BIN || "/usr/bin/chromium",
@@ -142,14 +163,11 @@ async function film(dir) {
       await step(1);
       await sleep(80);
     }
+    const shape = await shapeOf(page, view);
+    if (!filming) return { shape, frames: [] };
     // Film at the game's own shape, so a 4:3 or portrait game has no bars down its sides.
-    const shape = await page.evaluate(() => {
-      const boxes = [...document.querySelectorAll("canvas")].map((c) => c.getBoundingClientRect());
-      const big = boxes.sort((a, b) => b.width * b.height - a.width * a.height)[0];
-      return big && big.height > 200 ? big.width / big.height : null;
-    });
-    if (shape && Math.abs(shape - view.width / view.height) > 0.02) {
-      view = { width: 2 * Math.round(Math.min(1280, 720 * shape) / 2), height: 720 };
+    if (shape && shape !== "any") {
+      view = { width: 2 * Math.round(Math.min(1280, (720 * shape.width) / shape.height) / 2), height: 720 };
       await page.setViewport(view);
     }
     // Without a graphics card a heavy 3D game can take a second a frame. A quarter of the pixels is
@@ -181,7 +199,7 @@ async function film(dir) {
       fs.writeFileSync(file, shot);
       frames.push({ file, bytes: shot.length });
     }
-    return frames;
+    return { shape, frames };
   } finally {
     await browser.close().catch(() => {});
     server.close();
@@ -225,8 +243,9 @@ try {
     fs.copyFileSync(file, path.join(out, name));
     media[kind] = { file: name, ...size(file) };
   }
-  if (!media.cover || !media.clip) {
-    const frames = await film(work);
+  const { shape, frames } = await visit(work, !media.cover || !media.clip);
+  if (shape) media.shape = shape;
+  if (frames.length > 0) {
     const { start, length, still } = highlights(frames);
     const fit = `scale='min(${MAX_WIDTH},iw)':-2`;
     if (!media.cover && still) {
@@ -240,7 +259,8 @@ try {
     console.log(`[media] filmed ${frames.length} frames`);
   }
   fs.writeFileSync(path.join(out, "media.json"), JSON.stringify(media));
-  for (const [kind, m] of Object.entries(media)) console.log(`[media] ${kind}: ${m.file} ${m.width}x${m.height}, ${Math.round(fs.statSync(path.join(out, m.file)).size / 1024)} KB`);
+  console.log(`[media] shape: ${shape === "any" ? shape : shape ? `${shape.width}x${shape.height}` : "unknown"}`);
+  for (const [kind, m] of Object.entries(media).filter(([, m]) => m.file)) console.log(`[media] ${kind}: ${m.file} ${m.width}x${m.height}, ${Math.round(fs.statSync(path.join(out, m.file)).size / 1024)} KB`);
 } catch (e) {
   console.log(`[media] no picture or clip this time: ${e?.message ?? e}`);
   // Say so in the file too, or an older build's pictures would go on being shown.

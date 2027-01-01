@@ -41,6 +41,10 @@ It starts when it enters the page and stops when it leaves, so add it only when 
 fills the box you give it, at any size or shape. It handles safety, saves, keyboard focus and play counts;
 there is nothing to wire up. Methods and events are in `player.d.ts`.
 
+- **Size and shape:** the box is entirely yours, up to the whole window, and games stay sharp at any size. Use
+  `shape` to choose it: give a fixed-shape game the largest box of that shape that fits, and an `"any"` game as
+  much as you like, widescreen included. Resize or restyle the box while a game runs and it carries on. Moving the element to
+  another place in the page restarts it: that is how browsers treat frames. Make a larger view by restyling.
 - **Full screen:** call `toggleFullscreen()` from a click. It works on iPhones too. When full screen, only the
   game is visible, so put your own controls outside it.
 - **Keys:** the game has the keyboard while it is focused, including Space and the arrows. Page shortcuts do

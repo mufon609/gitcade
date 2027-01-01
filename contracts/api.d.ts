@@ -35,6 +35,12 @@ export interface GameMedia {
   icon: Picture | null;
 }
 
+/**
+ * The shape a game is drawn at. A fixed one keeps it and shows bars in a box of another shape. "any" means it
+ * fills whatever box it is given. Null when not known yet.
+ */
+export type GameShape = { width: number; height: number } | "any" | null;
+
 export interface GameCard {
   slug: string;
   name: string;
@@ -44,6 +50,7 @@ export interface GameCard {
   engine: string;
   authors: Author[];
   media: GameMedia;
+  shape: GameShape;
   /** The game this one was forked from. */
   remixOf: GameRef | null;
   remixCount: number;

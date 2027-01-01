@@ -3,7 +3,7 @@ import type { Prisma } from "@prisma/client";
 import type { BuildState, GameCard, GameDetail, GameKind, GameList, GameSort, GameUpdate, OwnGame } from "../../../../contracts/api";
 import { prisma } from "./prisma";
 import { creditsOf } from "./credits";
-import { mediaOf } from "./media";
+import { mediaOf, shapeOf } from "./media";
 import { listGameBranches } from "./branches";
 import { refreshGameStatus } from "./publish";
 
@@ -38,6 +38,7 @@ export function toCard(row: CardRow): GameCard {
     engine: manifestOf(row).engine ?? "gitcade-sdk",
     authors: creditsOf(row.manifest, row.repoUrl),
     media: mediaOf(row),
+    shape: shapeOf(row),
     remixOf: row.parent && { slug: row.parent.slug, name: row.parent.name, authors: creditsOf(row.parent.manifest, row.parent.repoUrl) },
     remixCount: row._count.forks,
     plays: row._count.playSessions,

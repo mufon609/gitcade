@@ -21,27 +21,38 @@ The user starts every session in their own terminal. The director only places th
 
 ## Starting a session
 
-From `~/Desktop/gitcade`. Effort is the machine default unless the brief says otherwise.
+Every worker and auditor gets a folder of its own, a sibling of this one, so the director's folder never
+changes branch under it. The director makes the folder; the user starts the session in it. Sessions start in
+auto permission mode. Effort is the machine default unless the brief says otherwise.
 
-Worker, Fable 5.2:
-
-```
-claude --model claude-fable-5-2 "Read setup/SESSIONS.md, then do exactly the task in handoff/task.md."
-```
-
-Worker, Opus 5.6: the same with `--model claude-opus-5-6`.
-
-Auditor, Fable 5.2:
+The director, after writing `handoff/task.md`:
 
 ```
-claude --model claude-fable-5-2 --effort max "Read setup/SESSIONS.md, then do the audit in handoff/audit.md. Change nothing; write your findings to handoff/audit-report.md."
+npm run -s task -- open <name> fable      # or: opus
 ```
 
-Auditor, Codex on Astra, read-only sandbox, report captured from its output:
+This makes `../gitcade-task-<name>` on the branch `task/<name>` from `main`, puts the brief in its
+`handoff/`, links the one `.env`, installs packages, and prints the command to start the session, which is:
+
+```
+cd ../gitcade-task-<name> && claude --model claude-fable-5-2 --permission-mode auto "Read setup/SESSIONS.md, then do exactly the task in handoff/task.md."
+```
+
+An auditor, after `handoff/audit.md` is written, gets a detached copy of `main` the same way:
+
+```
+npm run -s task -- open <name> fable --audit
+cd ../gitcade-task-<name> && claude --model claude-fable-5-2 --effort max --permission-mode auto "Read setup/SESSIONS.md, then do the audit in handoff/audit.md. Change nothing; write your findings to handoff/audit-report.md."
+```
+
+Codex on Astra audits from a read-only sandbox, and its report is captured from its output:
 
 ```
 /usr/lib/chatgpt/resources/codex exec -C ~/Desktop/gitcade -s read-only -m gpt-6.3-astra -c model_reasoning_effort="max" -c model_context_window=872000 "$(cat handoff/audit.md)" > handoff/audit-report.md
 ```
+
+After the merge, `npm run -s task -- close <name>` removes the folder and the merged branch. It refuses a
+folder with uncommitted work.
 
 Front end: `npm run -s frontend -- codex max`, as before.
 
@@ -51,8 +62,9 @@ Front end: `npm run -s frontend -- codex max`, as before.
    however useful. A fix you notice outside the scope goes in the report, not in the code.
 2. If the brief is unclear, or the code disagrees with it, stop and put the question in the report.
    Do not guess.
-3. Work on the branch the brief names. Commit there. Never push, publish, or touch the game repos,
-   `.env` or `setup/secrets/`. The director merges after the audit and deletes the branch.
+3. Work only in the folder you were started in, on the branch the brief names. Commit there. Never push,
+   publish, or touch the game repos, `.env` or `setup/secrets/`. The director merges after the audit and
+   removes the folder and the branch.
 4. Never change CLAUDE.md, AGENTS.md, `contracts/` or a frozen contract unless the brief names that
    exact change.
 5. Run every check the brief names and paste the real output in the report. Do not claim green you
@@ -86,7 +98,7 @@ Why. What the code does today, with file:line. Decisions the user has already ma
 Each item verifiable: a command and its expected result, or a behavior to show.
 
 ## Branch
-task/<short-name>
+task/<short-name>, in the folder ../gitcade-task-<short-name>
 
 ## Report
 handoff/task-report.md, as setup/SESSIONS.md says.

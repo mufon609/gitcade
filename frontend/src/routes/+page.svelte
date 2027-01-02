@@ -1,19 +1,15 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
   import { goto } from '$app/navigation';
   import { resolve } from '$app/paths';
   import ArrowDownWideNarrow from '@lucide/svelte/icons/arrow-down-wide-narrow';
   import ChevronDown from '@lucide/svelte/icons/chevron-down';
   import ChevronLeft from '@lucide/svelte/icons/chevron-left';
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
-  import Pause from '@lucide/svelte/icons/pause';
-  import Play from '@lucide/svelte/icons/play';
   import Tag from '@lucide/svelte/icons/tag';
   import X from '@lucide/svelte/icons/x';
   import type { GameKind, GameSort } from '$contracts/api';
   import { catalogPath, kinds, pageSize, sorts } from '#lib/catalog.ts';
   import { count, gamePath } from '#lib/site.ts';
-  import { watchPreferences } from '#lib/home/preview.ts';
   import Hero from '#lib/home/Hero.svelte';
   import Metadata from '#lib/Metadata.svelte';
   import Card from '#lib/home/Card.svelte';
@@ -22,12 +18,7 @@
   let { data }: PageProps = $props();
   let choices = $derived(data.choices);
   let pages = $derived(Math.ceil(data.total / pageSize));
-  let autoplay = $state(false);
-  let allowed = $derived(autoplay && !data.saveData);
-  let paused = $state(false);
-  let previewLabel = $derived(paused ? 'Play previews' : 'Pause previews');
   const categories = Object.keys(kinds) as GameKind[];
-  onMount(() => watchPreferences(value => autoplay = value));
 
   function play(slug: string) {
     return goto(resolve(gamePath(slug)), { state: { play: slug } });
@@ -87,11 +78,6 @@
           {/each}
         </select>
       </label>
-      {#if allowed && data.games.some(game => game.media.clip)}
-        <button class="icon" aria-label={previewLabel} title={previewLabel} onclick={() => paused = !paused}>
-          {#if paused}<Play size={16} />{:else}<Pause size={16} fill="currentColor" />{/if}
-        </button>
-      {/if}
     </div>
   </div>
 
@@ -102,7 +88,7 @@
   {#if data.games.length}
     <div class="games">
       {#each data.games as game, index (game.slug)}
-        <Card {game} initial={index < 2} animate={allowed && !paused} {play} />
+        <Card {game} initial={index < 2} {play} />
       {/each}
     </div>
   {:else}
@@ -154,9 +140,8 @@
     background: var(--green);
   }
   .tools { gap: 10px; }
-  .tools .icon, label.button { min-height: 38px; border-radius: 10px; color: #dfdee9; }
-  .tools .icon { min-width: 38px; }
   label.button {
+    min-height: 38px; border-radius: 10px; color: #dfdee9;
     position: relative; gap: 9px; font-size: 13px; font-weight: 500; cursor: pointer;
     padding-inline: 13px 11px;
   }
@@ -190,7 +175,6 @@
     .bar nav { justify-content: space-between; width: 100%; gap: 6px; border-bottom: 1px solid var(--edge); }
     .bar a { font-size: 14px; }
     .tools { width: 100%; }
-    .tools .icon { margin-left: auto; }
     label.button { font-size: 12px; }
   }
   @media (max-height: 470px) {

@@ -6,7 +6,7 @@
   import type { GameList, GameDetail } from '$contracts/api';
   import { authorNames } from '#lib/site.ts';
   import { request, message } from '#lib/api.ts';
-  import Cover from '#lib/Cover.svelte';
+  import GameImage from '#lib/GameImage.svelte';
   import type { Choice } from './choices';
 
   let { other, branches, choose }: {
@@ -62,7 +62,7 @@
     {#each result.games as game (game.slug)}
       <li>
         <button class="result" onclick={() => choose({ slug: game.slug })}>
-          <span class="thumb"><Cover {game} /></span>
+          <span class="thumbnail"><GameImage {game} kind="thumbnail" /></span>
           <span>{game.name}<small>{authorNames(game.authors)} · {game.slug}</small></span>
           <ChevronRight size={16} />
         </button>
@@ -87,7 +87,7 @@
   .result { padding: 11px 3px; }
   .result:hover { color: var(--green); }
   .result :global(svg:last-child) { margin-left: auto; }
-  .thumb { overflow: hidden; border-radius: 7px; height: 42px; flex: 0 0 61px; object-fit: cover; }
+  .thumbnail { border-radius: 7px; flex: 0 0 61px; }
   small { display: block; font-size: 12px; color: var(--muted); font-weight: 430; }
   .more { display: flex; justify-content: space-between; margin-top: 12px; }
 </style>

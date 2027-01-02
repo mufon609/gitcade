@@ -1,6 +1,7 @@
 import FileJson from '@lucide/svelte/icons/file-json';
 import Package from '@lucide/svelte/icons/package';
 import WifiOff from '@lucide/svelte/icons/wifi-off';
+import GalleryThumbnails from '@lucide/svelte/icons/gallery-thumbnails';
 import Image from '@lucide/svelte/icons/image';
 import { product } from '#lib/site.ts';
 
@@ -32,6 +33,11 @@ export const requirements = [
     icon: WifiOff,
     title: 'Use relative paths',
     text: 'Use ./game.js, never /game.js. Keep all scripts, fonts, images and data inside the game. Nothing can load from other sites. The first screen must load without errors.'
+  },
+  {
+    icon: GalleryThumbnails,
+    title: 'Add a game thumbnail',
+    text: 'Please include media/thumbnail.png (or .webp or .jpg) for game listings. It’s not required yet. Use a 16:9 image, at least 1280×720 and under 2 MB. If it doesn’t meet these limits, the build fails and tells you what to change.'
   },
   {
     icon: Image,

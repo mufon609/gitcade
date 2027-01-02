@@ -5,6 +5,7 @@
   import type { Branch, GameDetail } from '$contracts/api';
   import { request, message } from '#lib/api.ts';
   import { gameApi } from '#lib/site.ts';
+  import GameImage from '#lib/GameImage.svelte';
   import type { Choice } from './choices';
 
   let { game, choose }: { game: GameDetail; choose: (choice: Choice) => void } = $props();
@@ -34,7 +35,7 @@
   }
 </script>
 
-<h3>{game.name}</h3>
+<h3><span class="thumbnail"><GameImage {game} kind="thumbnail" /></span>{game.name}</h3>
 <label class="field">
   <Search size={19} />
   <input bind:this={input} bind:value={query} type="search" aria-label="Find a branch" placeholder="Search branches" />
@@ -62,7 +63,8 @@
 {/if}
 
 <style>
-  h3 { margin-bottom: 14px; }
+  h3 { display: flex; align-items: center; gap: 11px; margin-bottom: 14px; }
+  .thumbnail { flex: 0 0 61px; border-radius: 7px; }
   ul { list-style: none; padding: 5px; margin: 12px -5px; max-height: 38dvh; overflow: auto; }
   li button { width: 100%; padding: 12px 0; display: flex; gap: 9px; align-items: center; text-align: left; font-size: 14px; }
   li button:hover { color: var(--green); }

@@ -9,7 +9,7 @@ export async function publishing(page: Page, original: GameDetail) {
   const game: GameDetail = {
     ...original, name: 'Test build', slug: 'test-build',
     repoUrl: 'https://example.org/test-build', state: 'BUILDING', update: null,
-    remixOf: null, media: { cover: null, clip: null, icon: null }
+    remixOf: null, media: { thumbnail: null, cover: null, clip: null, icon: null }
   };
   const url = '/api/games/' + game.slug;
   const submissions: unknown[] = [];

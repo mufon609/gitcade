@@ -2,12 +2,13 @@
   import type { GameCard } from '$contracts/api';
   import { webLink } from './site';
 
-  let { game, eager = false }: {
+  let { game, kind }: {
     game: GameCard;
-    eager?: boolean;
+    kind: 'thumbnail' | 'cover';
   } = $props();
-  let image = $derived(webLink(game.media.cover?.url));
-  let broken = $state('');
+  let image = $derived(webLink(game.media[kind]?.url));
+  let broken = $state<string>();
+  let cover = $derived(kind === 'cover');
 
   function artwork(slug: string) {
     let sum = 0;
@@ -17,11 +18,11 @@
 </script>
 
 {#if image && image !== broken}
-  <img src={image} alt="" loading={eager ? 'eager' : 'lazy'} fetchpriority={eager ? 'high' : 'auto'}
-    onerror={() => broken = image ?? ''} />
+  <img src={image} alt="" loading={cover ? 'eager' : 'lazy'} fetchpriority={cover ? 'high' : 'auto'}
+    onerror={() => broken = image} />
 {:else}
-  <img class="artwork" src={artwork(game.slug)} alt="No gameplay preview available"
-    loading={eager ? 'eager' : 'lazy'} />
+  <img class="artwork" src={artwork(game.slug)} alt={cover ? 'No gameplay preview available' : ''}
+    loading={cover ? 'eager' : 'lazy'} />
 {/if}
 
 <style>

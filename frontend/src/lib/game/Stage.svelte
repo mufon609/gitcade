@@ -12,7 +12,7 @@
   import Minimize2 from '@lucide/svelte/icons/minimize-2';
   import type { GameDetail } from '$contracts/api';
   import type { GamePlayerElement } from '$contracts/player';
-  import Cover from '#lib/Cover.svelte';
+  import GameImage from '#lib/GameImage.svelte';
   import { isolateView, loadPlayer } from './player';
   import Controls from './Controls.svelte';
 
@@ -85,7 +85,7 @@
   <div class="frame">
     {#if status === 'cover' || (status === 'loading' && game.media.cover)}
       <div class="poster">
-        <Cover {game} eager />
+        <GameImage {game} kind="cover" />
       </div>
     {/if}
     {#if loaded && active}

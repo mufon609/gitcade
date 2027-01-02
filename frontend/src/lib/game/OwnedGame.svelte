@@ -6,7 +6,7 @@
   import ChevronRight from '@lucide/svelte/icons/chevron-right';
   import type { OwnGame } from '$contracts/api';
   import { gamePath, count } from '#lib/site.ts';
-  import Cover from '#lib/Cover.svelte';
+  import GameImage from '#lib/GameImage.svelte';
   import Update from './Update.svelte';
   import { describeStage } from './build';
   import { watchBuild } from './watchBuild.svelte';
@@ -21,7 +21,7 @@
 
 <article class={{ failed }} aria-label={game.name}>
   <a href={resolve(gamePath(game.slug))}>
-    <div class="thumb"><Cover {game} /></div>
+    <div class="thumbnail"><GameImage {game} kind="thumbnail" /></div>
     <div>
       <h2>{game.name}<ChevronRight size={17} /></h2>
       <p class="muted">{game.remixOf ? 'Remix' : 'Original'} · {count(game.plays, 'play')}</p>
@@ -33,7 +33,7 @@
         <strong><CircleAlert size={18} />{live ? 'Update failed' : 'First build failed'}</strong>
         <p>{live ? 'Last working version is playable.' : 'Open the game to see build output.'}</p>
       {:else if building}
-        <strong><LoaderCircle size={18} class="spin" />{live ? 'Building update' : 'Building first version'}</strong>
+        <strong class="building"><LoaderCircle size={18} />{live ? 'Building update' : 'Building first version'}</strong>
         {#if live}<p>Last working version is playable.</p>{/if}
         {#if stage}<p>{stage}</p>{/if}
       {:else}
@@ -58,15 +58,16 @@
   }
   .failed { border-color: #6a4147; background: linear-gradient(105deg, #281d26, var(--plate) 68%); }
   a { display: flex; gap: 20px; align-items: center; }
-  .thumb { flex: 0 0 clamp(104px, 10vw, 146px); aspect-ratio: 1.6; overflow: hidden; border-radius: 10px; object-fit: cover; }
+  .thumbnail { flex: 0 0 clamp(104px, 10vw, 146px); border-radius: 10px; }
   h2 { font-size: clamp(16px, 1.45vw, 20px); line-height: 1.35; }
   h2 :global(svg) { margin-left: 3px; color: var(--muted); }
   a:hover h2 { color: var(--green); }
   p { color: var(--muted); font-size: 13px; margin-top: 5px; }
   strong { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 620; color: var(--green); }
-  strong:has(:global(.spin)) { color: #ceb7ff; }
+  .building { color: #ceb7ff; }
   .failed strong, .error { color: var(--error); }
   .action :global(button) { background: #24242f; border-color: #434352; }
+  .action :global(button:active:enabled) { transform: none; }
   @media (max-width: 980px) {
     article { padding: 15px; gap: 16px; grid-template-columns: minmax(0,1fr) 216px; }
     a { gap: 14px; }
@@ -75,7 +76,7 @@
   }
   @media (max-width: 660px) {
     article { grid-template-columns: minmax(0,1fr); gap: 14px; }
-    .thumb { flex-basis: 88px; }
+    .thumbnail { flex-basis: 88px; }
     .action { grid-column: 1; grid-row: auto; }
     .status p { font-size: 12px; }
   }

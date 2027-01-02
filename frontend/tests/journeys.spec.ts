@@ -74,6 +74,19 @@ async function cancelSignIn(page: Page, button: string) {
   await expect(page).toHaveURL(current.href);
 }
 
+test('Copy for AI includes the thumbnail checklist', async ({ page, context }) => {
+  await page.goto('/publish');
+  await ready(page);
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'], { origin: new URL(page.url()).origin });
+  const description = page.getByRole('listitem').filter({ hasText: 'media/thumbnail.png' }).locator('p');
+  await expect(description).toContainText('16:9');
+  await expect(description).toContainText('1280×720');
+  await expect(description).toContainText('under 2 MB');
+  await page.getByRole('button', { name: 'Copy for AI' }).click();
+  await expect(page.getByRole('button', { name: 'Copied' })).toBeVisible();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(await description.innerText());
+});
+
 test('cancelled GitHub sign-in preserves the publishing draft and never forks', async ({ page, request }) => {
   const client = await page.context().newCDPSession(page);
   await client.send('Network.enable');

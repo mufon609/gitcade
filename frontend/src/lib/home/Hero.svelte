@@ -33,7 +33,7 @@
 </script>
 
 <svelte:head>
-  <link rel="preload" href="/valley.webp" as="image" fetchpriority="high" />
+  <link rel="preload" href="/valley.png" as="image" fetchpriority="high" />
 </svelte:head>
 
 <section aria-labelledby="intro">
@@ -82,7 +82,7 @@
     inset: 0 0 0 auto;
     width: 79%;
     z-index: -1;
-    background: url('/valley.webp') center right / 100% 100% no-repeat;
+    background: url('/valley.png') center right / 100% 100% no-repeat;
     image-rendering: pixelated;
     mask-image: linear-gradient(90deg, transparent 0%, #0005 18%, #000 42%);
   }

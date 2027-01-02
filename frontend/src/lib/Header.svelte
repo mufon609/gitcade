@@ -79,7 +79,7 @@
 <header>
   <div class={['wrap', { searching }]}>
     <a class="brand" aria-label={product + ' home'} href={resolve('/')}>
-      <img width="39" height="35" src="/sprite.svg" alt="" />{product}
+      <img width="36" height="33" src="/sprite.svg" alt="" />{product}
     </a>
     <form role="search" action={resolve('/')} method="GET">
       <button aria-label="Search games"><Search size={19} /></button>
@@ -109,15 +109,18 @@
         <Plus size={19} />Publish
       </a>
     </nav>
-    <button class="button account" onclick={() => account()} disabled={busy} title={login ? 'Sign out of ' + login : undefined}>
-      {#if accountError}
-        Retry account
-      {:else if login}
-        <LogOut size={17} />Sign out
-      {:else}
-        <Github /> Sign in<span class="sr"> with GitHub</span>
-      {/if}
-    </button>
+    <div class="account">
+      {#if login}<bdi class="muted" title={login}>{login}</bdi>{/if}
+      <button class="button" onclick={() => account()} disabled={busy} title={login ? 'Sign out of ' + login : undefined}>
+        {#if accountError}
+          Retry account
+        {:else if login}
+          <LogOut size={17} />Sign out
+        {:else}
+          <Github /> Sign in<span class="sr"> with GitHub</span>
+        {/if}
+      </button>
+    </div>
   </div>
   {#if cancelled}
     <div class="notice" role="alert">
@@ -134,7 +137,8 @@
 <style>
   header { border-bottom: 1px solid #ffffff14; }
   .wrap { min-height: calc(var(--header) - 1px); display: flex; align-items: center; gap: clamp(14px, 2.25vw, 34px); }
-  .brand { display: inline-flex; gap: 9px; align-items: center; font-weight: 800; font-size: 26px; letter-spacing: -.06em; }
+  .brand { display: inline-flex; gap: 11px; align-items: center; font-weight: 800; font-size: 26px; letter-spacing: -.06em; }
+  .brand img { position: relative; top: 2px; }
   form {
     display: flex; flex: 1; min-width: 0; max-width: 420px;
     align-items: center; border: 1px solid #ffffff17; border-radius: 12px;
@@ -148,25 +152,30 @@
   nav { gap: clamp(14px, 2vw, 32px); }
   nav a { gap: 7px; color: #dfdeea; min-height: 42px; font-size: 14px; font-weight: 550; }
   nav a:hover, nav a[aria-current] { color: var(--green); }
-  .account { border-color: #ffffff30; background: transparent; }
+  .account { display: flex; align-items: center; gap: 14px; }
+  .account bdi {
+    font-size: 13px; max-width: clamp(4em, 70vw - 550px, 12em);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  .account button { border-color: #ffffff30; background: transparent; }
   .mobile { display: none; }
   .error { text-align: center; padding: 8px; }
   .notice { justify-content: center; flex-wrap: wrap; gap: 4px 12px; padding: 6px 14px; background: #292440; font-size: 14px; text-align: center; }
   @media (max-width: 860px) {
     .wrap { gap: 4px; flex-wrap: wrap; }
-    .brand { font-size: 22px; gap: 6px; margin-right: auto; }
-    .brand img { width: 33px; height: auto; }
+    .brand { font-size: 22px; gap: 8px; margin-right: auto; }
+    .brand img { width: 30px; height: auto; }
     .mobile { display: inline-flex; min-width: 38px; }
     button.menu { order: 2; }
-    nav, form, .searching .brand, .searching .account, .searching .menu { display: none; }
+    nav, form, .account bdi, .searching .brand, .searching .account, .searching .menu { display: none; }
     nav.menu { display: flex; order: 3; width: 100%; justify-content: space-evenly; border-top: 1px solid var(--edge); }
     .wrap:has(nav.menu) { padding-top: 8px; }
-    .account { min-height: 38px; font-size: 13px; padding: 0 10px; }
+    .account button { min-height: 38px; font-size: 13px; padding: 0 10px; }
     .searching form { display: flex; }
     input[type=search] { font-size: 16px; }
   }
   @media (max-width: 360px) {
-    .account { padding: 0 7px; }
+    .account button { padding: 0 7px; }
     .account :global(svg) { display: none; }
     .brand { font-size: 19px; }
   }

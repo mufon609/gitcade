@@ -85,7 +85,7 @@
   <div class="frame">
     {#if status === 'cover' || (status === 'loading' && game.media.cover)}
       <div class="poster">
-        <Cover {game} eager poster />
+        <Cover {game} eager />
       </div>
     {/if}
     {#if loaded && active}

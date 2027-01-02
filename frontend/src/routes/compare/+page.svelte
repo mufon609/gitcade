@@ -1,5 +1,6 @@
 <script lang="ts">
   import { MediaQuery } from 'svelte/reactivity';
+  import { page } from '$app/state';
   import { resolve } from '$app/paths';
   import { goto, refreshAll } from '$app/navigation';
   import Search from '@lucide/svelte/icons/search';
@@ -7,6 +8,7 @@
   import GitBranch from '@lucide/svelte/icons/git-branch';
   import type { GameDetail } from '$contracts/api';
   import { gameRatio, product } from '#lib/site.ts';
+  import Metadata from '#lib/Metadata.svelte';
   import Modal from '#lib/Modal.svelte';
   import Stage from '#lib/game/Stage.svelte';
   import Share from '#lib/game/Share.svelte';
@@ -26,9 +28,17 @@
   let editing = $state<Side>();
   let repo = $state<GameDetail>();
   let shown = $state<Side>('after');
-  let pair = $derived(data.before && data.after);
+  let pair = $derived(data.before && data.after && {
+    before: versionName(data.before),
+    after: versionName(data.after),
+    preview: data.after.game.media.cover ? data.after.game : data.before.game
+  });
   let before = $derived(choice(data.before));
   let after = $derived(choice(data.after));
+
+  function versionName(version: Version) {
+    return `${version.game.name} (${version.branch})`;
+  }
 
   function choice(version?: Version) {
     if (version) return { slug: version.game.slug, branch: version.branch };
@@ -51,7 +61,12 @@
   }
 </script>
 
-<svelte:head><title>Compare versions · {product}</title></svelte:head>
+<svelte:head>{#if !pair}<title>Compare versions · {product}</title>{/if}</svelte:head>
+{#if pair}
+  <Metadata title={`${pair.before} vs ${pair.after}`}
+    description={`Compare ${pair.before} with ${pair.after} and see what changed.`}
+    cover={pair.preview.media.cover} coverTitle={pair.preview.name} path={page.url.pathname + page.url.search} />
+{/if}
 
 <div class="wrap comparison">
   <div class="top">
@@ -157,7 +172,7 @@
   }
   .empty { text-align: center; padding: 65px 18px; }
   .empty p { margin-bottom: 20px; }
-  .empty button { margin: 4px; }
+  .empty button { margin: 4px; vertical-align: middle; }
   .choose {
     flex-wrap: wrap; justify-content: center; align-content: center; grid-row: span 2;
     padding: 12px; background: radial-gradient(ellipse at top, #282239, #15141f);

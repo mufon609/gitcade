@@ -111,6 +111,11 @@ test('compare a remix, switch keyboard focus and share a new pair', async ({ pag
   await ready(page);
   await page.getByRole('link', { name: 'Compare with original' }).click();
   await expect(page.getByRole('heading', { name: 'Balance changes' })).toBeVisible();
+  const description = await page.locator('meta[property="og:description"]').getAttribute('content');
+  expect(description).toContain(remix.remixOf.name);
+  expect(description).toContain(remix.name);
+  await expect(page.locator('meta[property="og:url"]')).toHaveAttribute('content', page.url());
+  await expect(page.locator('meta[property="og:image"]')).toHaveAttribute('content', /^https?:\/\//);
   await accessible(page);
   const players = page.locator('game-player');
   await expect(players).toHaveCount(0);

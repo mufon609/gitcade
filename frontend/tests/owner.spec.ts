@@ -3,6 +3,15 @@ import type { GameDetail } from '$contracts/api';
 import { publishing, problems } from '../mocks/publishing';
 import { accessible, ready } from './checks';
 
+test('a failed update identifies where it stopped and keeps the last build playable', async ({ page }) => {
+  await page.goto('/games/climb-phaser');
+  await ready(page);
+  await expect(page.getByRole('region', { name: 'Game build' })).toContainText(
+    'Stopped while building the game and checking that it loads.'
+  );
+  await expect(page.getByRole('button', { name: 'Play now' })).toBeVisible();
+});
+
 test('owner sees build failures, fixes a refused publish and follows the accepted build', async ({ page, request }) => {
   await page.goto('/your-games');
   await ready(page);

@@ -76,7 +76,7 @@
 <Modal bind:this={modal} title="Make your own version">
   <p>You’ll get a copy of <strong>{game.name}</strong> in your own GitHub account.</p>
   <p class="muted">We’ll commit a new name and add your credit on the published branch of your copy.
-    Edit your copy with your own AI and push your changes to GitHub. The original stays separate.</p>
+    We’ll build it here for anyone to play, with credit and a link back to the original.</p>
   <p class="muted">If you’ve already remixed this game, we’ll open your existing copy.</p>
   {#if failure}<p class="error" role="alert">{failure}</p>{/if}
   {#if busy}

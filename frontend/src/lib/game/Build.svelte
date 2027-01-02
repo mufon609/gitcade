@@ -25,7 +25,7 @@
     {:else if failed}
       <h2 class="error"><CircleAlert size={21} />{live ? 'Update failed' : 'First build failed'}</h2>
       {#if !live}<p>There’s no playable version yet.</p>{/if}
-      {#if details?.stage}<p class="stage">{describeStage(details.stage)}</p>{/if}
+      {#if details?.stage}<p class="stage">{describeStage(details.stage, failed)}</p>{/if}
     {:else if build.status.success}
       <p class="stage">Your new build is live. Start a new session to play it.</p>
     {/if}
@@ -63,20 +63,10 @@
     grid-template-columns: minmax(0,1fr);
   }
   .first.building {
-    --scene: clamp(175px, 23vw, 320px);
-    position: relative; overflow: hidden; isolation: isolate;
-    align-content: end; background: #19162e;
-    padding-top: calc(var(--scene) * .69);
-  }
-  .first.building::before {
-    content: ''; position: absolute; inset: 0 0 auto; z-index: -1; height: var(--scene);
-    background: url('/valley.webp') 78% 30% / cover;
-    mask-image: linear-gradient(black 35%, transparent);
+    background:
+      linear-gradient(100deg, #17152cf7 10%, #17152cd1 50%, #25154499),
+      url('/valley.png') right center / cover;
     image-rendering: pixelated;
-  }
-  @media (max-width: 760px), (max-height: 470px) {
-    .first.building { min-height: 0; }
-    .first.building h2 { font-size: 20px; }
   }
   .first.building :global(svg) { color: var(--green); }
   section:not(.first) { padding: 20px 0; border-block: 1px solid var(--edge); }

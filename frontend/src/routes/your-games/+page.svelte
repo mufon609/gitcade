@@ -56,7 +56,7 @@
     </div>
   {:else}
     <div class="empty">
-      <img src="/sprite.svg" width="78" height="69" alt="" />
+      <img src="/sprite.svg" width="78" height="71" alt="" />
       {#if data.accountError}
         <h2>We couldn’t load your games</h2>
         <p role="alert">{data.accountError}</p>

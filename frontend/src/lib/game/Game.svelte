@@ -36,19 +36,16 @@
     {/if}
   </div>
   <div class="notes">
-    <Credits {game} />
-    <div class="actions">
-      {#if canRemix}<Remix {game} />{/if}
-      {#if !canRemix}
-        <a class="button" href={resolve(comparison)}><GitCompare size={18} />Compare versions</a>
-      {/if}
-      <Share name={game.name} />
+    <div class={{ beside: !canRemix }}>
+      <div><Credits {game} /></div>
+      <div class="actions">
+        {#if canRemix}<Remix {game} />{/if}
+        <Share name={game.name} />
+      </div>
     </div>
-    {#if canRemix}
-      <a class="compare" href={resolve(comparison)}>
-        <GitCompare size={17} />{game.remixOf ? 'Compare with original' : 'Compare versions'}
-      </a>
-    {/if}
+    <a class="compare" href={resolve(comparison)}>
+      <GitCompare size={17} />{canRemix && game.remixOf ? 'Compare with original' : 'Compare versions'}
+    </a>
     {#if live && game.viewer.isOwner}<Build {game} />{/if}
     <About {game} />
   </div>
@@ -74,8 +71,9 @@
   .notes { grid-row: 1 / 3; grid-column: 2; }
   .compare { display: inline-flex; gap: 8px; align-items: center; margin: 0 0 18px; font-size: 14px; font-weight: 580; }
   .compare :global(svg), .compare:hover { color: var(--green); }
-  .actions a { flex: 1; }
   .actions { display: flex; gap: 11px; margin: 22px 0; min-height: 48px; }
+  .beside { display: flex; align-items: start; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
+  .beside .actions { margin: 0; flex: none; }
   @media (min-width: 1600px) {
     .notes { padding-top: 8px; }
   }
@@ -93,5 +91,6 @@
     }
     .notes { margin-top: 23px; }
     .actions { margin-block: 17px; }
+    .beside { margin-bottom: 17px; }
   }
 </style>

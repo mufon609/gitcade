@@ -46,10 +46,11 @@ cd ../gitcade-task-<name> && claude --model claude-fable-5-2 --effort max --perm
 ```
 
 Codex on Astra audits from a read-only sandbox, and its report is captured from its output. The
-`< /dev/null` matters: without it Codex waits for more input and never starts.
+`< /dev/null` matters: without it Codex waits for more input and never starts. `project_doc_max_bytes=0`
+stops Codex loading AGENTS.md, which is the front-end rulebook and tells it to stop outside that folder.
 
 ```
-/usr/lib/chatgpt/resources/codex exec -C ~/Desktop/gitcade -s read-only -m gpt-6.3-astra --effort max -c model_context_window=872000 "$(cat handoff/audit.md)" < /dev/null > handoff/audit-report.md
+/usr/lib/chatgpt/resources/codex exec -C ~/Desktop/gitcade -s read-only -m gpt-6.3-astra --effort max -c model_context_window=872000 -c project_doc_max_bytes=0 "$(cat handoff/audit.md)" < /dev/null > handoff/audit-report.md
 ```
 
 After the merge, `npm run -s task -- close <name>` removes the folder and the merged branch. It refuses a

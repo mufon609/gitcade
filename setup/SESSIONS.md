@@ -45,10 +45,11 @@ npm run -s task -- open <name> fable --audit
 cd ../gitcade-task-<name> && claude --model claude-fable-5-2 --effort max --permission-mode auto "Read setup/SESSIONS.md, then do the audit in handoff/audit.md. Change nothing; write your findings to handoff/audit-report.md."
 ```
 
-Codex on Astra audits from a read-only sandbox, and its report is captured from its output:
+Codex on Astra audits from a read-only sandbox, and its report is captured from its output. The
+`< /dev/null` matters: without it Codex waits for more input and never starts.
 
 ```
-/usr/lib/chatgpt/resources/codex exec -C ~/Desktop/gitcade -s read-only -m gpt-6.3-astra -c model_reasoning_effort="max" -c model_context_window=872000 "$(cat handoff/audit.md)" > handoff/audit-report.md
+/usr/lib/chatgpt/resources/codex exec -C ~/Desktop/gitcade -s read-only -m gpt-6.3-astra --effort max -c model_context_window=872000 "$(cat handoff/audit.md)" < /dev/null > handoff/audit-report.md
 ```
 
 After the merge, `npm run -s task -- close <name>` removes the folder and the merged branch. It refuses a

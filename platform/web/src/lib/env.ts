@@ -37,10 +37,8 @@ const optional = (key: string, fallback: string): string => {
 };
 
 export const env = {
-  repoRoot,
   databaseUrl: required("DATABASE_URL"),
 
-  githubOrg: optional("GITHUB_ORG", "gitcade-games"),
   githubOAuthId: required("GITHUB_OAUTH_ID"),
   githubOAuthSecret: required("GITHUB_OAUTH_SECRET"),
 
@@ -60,19 +58,6 @@ export const env = {
   /// The artifact origin the iframe loads games from (opaque-origin sandbox). The
   /// artifact server owns it (port 3001 locally / separate domain in prod).
   artifactBaseUrl: optional("ARTIFACT_BASE_URL", "http://localhost:3001"),
-
-  /// The builder image (Node 22 + Chromium + build deps). Part uploads
-  /// run schema validation + the part's unit test inside an ephemeral SIBLING
-  /// container built from this image — the SAME isolated builder path the worker
-  /// uses, never the web process. (We do NOT modify the frozen worker; we reuse its
-  /// image + the docker-sibling pattern.)
-  builderImage: optional("BUILDER_IMAGE", "gitcade-builder:local"),
-  /// Network for the part-sandbox install stage (empty = default bridge w/ internet,
-  /// like the worker's stage 1); the test stage always runs with --network none.
-  sandboxNetwork: optional("BUILD_NETWORK", ""),
-  sandboxCpuLimit: optional("BUILD_CPU_LIMIT", "2"),
-  sandboxMemoryLimit: optional("BUILD_MEMORY_LIMIT", "2g"),
-  sandboxTimeoutMs: Number(optional("PART_SANDBOX_TIMEOUT_MS", "300000")),
 
   /// The designated seed/admin user the seed script publishes the seven games as.
   seedUserLogin: optional("SEED_USER_LOGIN", "gitcade-admin"),

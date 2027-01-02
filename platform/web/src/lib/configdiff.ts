@@ -1,13 +1,8 @@
-// THE CONFIG DIFF — a load-bearing piece of the remix engine. A config.json is a
-// recursive record of tunable leaves (number | string | boolean); the SDK resolves
-// `$cfg.<dotted.path>` references against it. A rebalance is therefore a set of
-// leaf-value changes ("towerCost.arrow: 50 → 30"). This module flattens two config
-// blobs to dotted leaf paths and diffs them.
-//
-// It is built as a PURE, framework-free function (no React, no DOM, no I/O) on
-// purpose: the <ConfigDiff> React component (components/ConfigDiff.tsx) and the
-// fork-tree nodes both render the output of `diffConfigs`; keeping the logic here
-// means the renderers can never drift. A remix is, at bottom, exactly this diff.
+// The difference between two config.json files. A config.json is a recursive record of tunable
+// leaves (number | string | boolean) that a game reads as `$cfg.<dotted.path>`, so a rebalance is a
+// set of leaf-value changes ("towerCost.arrow: 50 → 30"). This module flattens two config blobs to
+// dotted leaf paths and diffs them. Pure, with no I/O: the compare and family routes both serve
+// its output.
 
 /** A config leaf — the only value types config.json may hold (SDK schema, frozen). */
 export type ConfigLeaf = number | string | boolean;

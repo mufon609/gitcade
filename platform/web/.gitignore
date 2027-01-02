@@ -4,9 +4,7 @@
 next-env.d.ts
 *.tsbuildinfo
 
-# Library sprites synced from @gitcade/library for marketplace previews
-# (canonical home is packages/library/assets; recreated by sync-library-assets).
-/public/library-assets/
+# The player element, bundled by scripts/build-player.mjs.
 /public/player.js
 
 # Prisma CLI reads DATABASE_URL from this local-only file (mirrors worker/.env).

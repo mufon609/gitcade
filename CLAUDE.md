@@ -40,8 +40,8 @@ They talk through two files in that folder, both git-ignored and overwritten eve
 3. `npm run frontend -- wait` in the background: it ends when the report is complete.
 4. Audit, report to the user, and merge what they accept. Anything else goes into the next prompt.
 
-- **Do not write front-end code.** `frontend/` is ChatGPT's. The pages and components in `platform/web` are
-  the old front end: fix nothing there but a security hole, because it is being replaced.
+- **Do not write front-end code.** `frontend/` is ChatGPT's. `platform/web` holds only the HTTP API and the
+  player element the front end loads.
 - **The front end sees only `contracts/`.** Anything it needs must be an HTTP route described there, with the
   exact fields. Changing a described route is a breaking change: say so in the next prompt.
 - **Prompts say what visitors must be able to do,** never how it should look.
@@ -188,9 +188,8 @@ When in doubt about whether something is a contract: treat it as one.
   win themselves, NaNs, runs that don't replay). Every failure prints the command that
   replays it. A game's own bots live in its `playtest.ts` (see `examples/paddlok`).
 - **Run the platform:** see README.md → Quick start. Web on :3000, artifact
-  server on :3001, worker consuming the Postgres queue. `platform/web` has demo
-  scripts (`npm run fork-demo`, `remix-demo`, `part-upload-demo`) that exercise
-  the major flows end-to-end without the UI.
+  server on :3001, worker consuming the Postgres queue. `platform/web` has a
+  demo script (`npm run fork-demo`) that exercises the major flows end-to-end without the UI.
 - **See a change in the real browser:** use the `chromium` shim (headless, or
   headed to watch — an X11 session is present). For UI/play verification this
   beats asserting from code.

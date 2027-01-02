@@ -25,8 +25,10 @@ export interface Picture {
   height: number;
 }
 
-/** Anything can be null: a game may be too new, or could not be filmed. */
+/** Anything can be null: a game may be too new, could not be filmed, or came without a thumbnail. */
 export interface GameMedia {
+  /** The publisher's own picture for wherever the game is listed. Always 16:9 and at least 1280 wide. */
+  thumbnail: Picture | null;
   /** A still of real gameplay, in the game's own shape (landscape, square or portrait). */
   cover: Picture | null;
   /** About six silent seconds of gameplay, made to loop. */

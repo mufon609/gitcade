@@ -19,8 +19,8 @@ It runs locally. It is not online yet.
 - [ ] **A new front end, built from nothing,** in `frontend/`. ChatGPT builds it; Claude builds what it
       needs behind it ([AGENTS.md](./AGENTS.md)).
 - [x] **Games fill the screen,** with a full-screen mode.
-- [x] **Every game shows itself:** a picture and a short gameplay clip on its card, captured
-      automatically when it is built, or supplied by its author.
+- [x] **Every game shows itself:** a 16:9 thumbnail from its publisher, and a picture and a short
+      gameplay clip captured automatically when it is built, or supplied by its author.
 - [x] **An HTTP route for every page,** described in [contracts/](./contracts/README.md).
 
 ## 1. Before anyone outside is invited

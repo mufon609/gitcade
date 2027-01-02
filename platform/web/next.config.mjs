@@ -13,11 +13,9 @@ loadDotenv({ path: path.resolve(here, "..", "..", ".env") });
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
-  // @gitcade/sdk is an ESM workspace package consumed server-side (manifest
-  // schema) and client-side (storage protocol). @gitcade/library is dynamic-imported
-  // client-side for the marketplace live previews (Web Audio SFX synth + behavior
-  // micro-scene). Transpile both so Next bundles them.
-  transpilePackages: ["@gitcade/sdk", "@gitcade/library"],
+  // @gitcade/sdk is an ESM workspace package, and the API routes read game.json through its
+  // manifest schema. Transpile it so Next bundles it into them.
+  transpilePackages: ["@gitcade/sdk"],
   // This repo's static-analysis gate is `tsc --noEmit` (the `typecheck` script),
   // not ESLint — keep `next build` from attempting an eslint pass it has no config for.
   eslint: { ignoreDuringBuilds: true },

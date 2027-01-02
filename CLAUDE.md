@@ -53,6 +53,18 @@ They talk through two files in that folder, both git-ignored and overwritten eve
 
 ---
 
+## Who runs which session
+
+Fable 5.1 directs: it writes every brief, audits every result line by line before anything merges, and sends
+work back when the scope has widened or the problem was not understood. Large implementations run in their
+own session, never as a subagent of the director: a fresh Fable 5.2 or Opus 5.6 session started on a brief in
+`handoff/task.md`, committing on the branch the brief names and reporting in `handoff/task-report.md`.
+Independent audits run on the max setting, by Fable 5.2 or by Codex on Astra, and change nothing. Subagents a
+worker spawns are Opus 5.6 on high; the director's own subagents use its judgment. The commands, the brief
+template and the report format are in [setup/SESSIONS.md](./setup/SESSIONS.md).
+
+---
+
 ## The machine (read before running anything)
 
 This is a single-user Kali Linux dev box, **no GPU**. The full machine contract

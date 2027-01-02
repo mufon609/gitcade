@@ -23,7 +23,7 @@ The user starts every session in their own terminal. The director only places th
 
 Every worker and auditor gets a folder of its own, a sibling of this one, so the director's folder never
 changes branch under it. The director makes the folder; the user starts the session in it. Sessions start in
-auto permission mode. Effort is the machine default unless the brief says otherwise.
+auto permission mode. Workers run on high, auditors on max; the brief may say otherwise.
 
 The director, after writing `handoff/task.md`:
 
@@ -35,7 +35,7 @@ This makes `../gitcade-task-<name>` on the branch `task/<name>` from `main`, put
 `handoff/`, links the one `.env`, installs packages, and prints the command to start the session, which is:
 
 ```
-cd ../gitcade-task-<name> && claude --model claude-fable-5-2 --permission-mode auto "Read setup/SESSIONS.md, then do exactly the task in handoff/task.md."
+cd ../gitcade-task-<name> && claude --model claude-fable-5-2 --effort high --permission-mode auto "Read setup/SESSIONS.md, then do exactly the task in handoff/task.md."
 ```
 
 An auditor, after `handoff/audit.md` is written, gets a detached copy of `main` the same way:

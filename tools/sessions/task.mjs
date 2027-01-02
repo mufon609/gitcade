@@ -52,7 +52,7 @@ function open() {
   }
   const start = audit
     ? `claude --model ${model} --effort max --permission-mode auto "Read setup/SESSIONS.md, then do the audit in handoff/audit.md. Change nothing; write your findings to handoff/audit-report.md."`
-    : `claude --model ${model} --permission-mode auto "Read setup/SESSIONS.md, then do exactly the task in handoff/task.md."`;
+    : `claude --model ${model} --effort high --permission-mode auto "Read setup/SESSIONS.md, then do exactly the task in handoff/task.md."`;
   console.log(`\nReady: ${folder}${audit ? " (audit, detached at main)" : ` on ${branch}`}\n\nStart the session in a fresh terminal:\n\n  cd ${folder} && ${start}\n`);
 }
 

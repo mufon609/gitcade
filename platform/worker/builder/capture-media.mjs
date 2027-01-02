@@ -1,19 +1,22 @@
-// A picture and a short gameplay clip of a built game, for its card on the site.
+// A built game's pictures: the thumbnail its publisher supplied for wherever it is listed, and a still and a
+// short gameplay clip of the game itself.
 //
 // Runs in the builder container after a successful build (no network). Files the author put in
 // `media/` win. Otherwise a simple player presses keys and clicks for a few seconds while the
 // page is filmed, and one frame becomes the picture. Filming the page, not the canvas,
 // shows what a player sees: overlays included, whatever the game is drawn with.
 //
-// A game without a picture is still a good build, so this never fails one.
+// A game without a picture is still a good build, so filming never fails one. A thumbnail of the wrong
+// shape does (thumbnail.mjs): the publisher meant it to be seen, and the message says what to change.
 //
-// Usage: node capture-media.mjs <distDir> <repoDir>   → <distDir>/_media/{cover,clip,icon}.*, media.json
+// Usage: node capture-media.mjs <distDir> <repoDir>   → <distDir>/_media/{thumbnail,cover,clip,icon}.*, media.json
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { serve } from "./serve-dist.mjs";
+import { thumbnailProblem } from "./thumbnail.mjs";
 
 const puppeteer = createRequire("/usr/local/lib/node_modules/_resolver.cjs")("puppeteer-core");
 const [dist, repo] = process.argv.slice(2).map((p) => path.resolve(p));
@@ -31,6 +34,7 @@ const ffmpeg = (...args) => execFileSync("ffmpeg", ["-hide_banner", "-loglevel",
 
 /** What an author may supply, and the largest size that still makes sense on a card. */
 const SUPPLIED = {
+  thumbnail: { types: ["webp", "png", "jpg", "jpeg"], max: Infinity }, // its own limits are checked below
   cover: { types: ["webp", "png", "jpg", "jpeg"], max: 2_000_000 },
   clip: { types: ["mp4", "webm"], max: 8_000_000 },
   icon: { types: ["webp", "png", "jpg", "jpeg"], max: 500_000 },
@@ -234,11 +238,20 @@ const size = (file) => {
   return { width, height };
 };
 
+const thumbnail = supplied("thumbnail");
+if (thumbnail) {
+  const problem = thumbnailProblem({ ...size(thumbnail), bytes: fs.statSync(thumbnail).size });
+  if (problem) {
+    console.error(`ERROR: media/${path.basename(thumbnail)} ${problem}`);
+    process.exit(1);
+  }
+}
+
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "media-"));
 try {
   fs.rmSync(out, { recursive: true, force: true });
   fs.mkdirSync(out, { recursive: true });
-  const own = { cover: supplied("cover"), clip: supplied("clip"), icon: supplied("icon") };
+  const own = { thumbnail, cover: supplied("cover"), clip: supplied("clip"), icon: supplied("icon") };
   const media = {};
   for (const [kind, file] of Object.entries(own)) {
     if (!file) continue;

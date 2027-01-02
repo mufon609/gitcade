@@ -1,4 +1,4 @@
-// A game's picture, clip and icon. The build worker captures them and stores them next to the game at
+// A game's thumbnail, picture, clip and icon. The build worker collects them and stores them next to the game at
 // `{slug}/{branch}/_media/`, described by `media.json` (platform/worker/builder/capture-media.mjs).
 // We keep that description on the Game row, so listing games never has to ask the artifact server.
 import { Prisma } from "@prisma/client";
@@ -13,7 +13,14 @@ const File = z.object({
   height: z.number().int().positive(),
 });
 const Shape = z.union([z.literal("any"), z.object({ width: z.number().int().positive(), height: z.number().int().positive() })]);
-const Described = z.object({ cover: File.optional(), clip: File.optional(), icon: File.optional(), shape: Shape.optional(), rigid: z.boolean().optional() });
+const Described = z.object({
+  thumbnail: File.optional(),
+  cover: File.optional(),
+  clip: File.optional(),
+  icon: File.optional(),
+  shape: Shape.optional(),
+  rigid: z.boolean().optional(),
+});
 const Stored = Described.extend({ build: z.string() });
 
 const mediaBase = (slug: string, branch: string): string =>
@@ -50,5 +57,5 @@ export function mediaOf(game: { slug: string; branch: string; media: unknown }):
   const picture = (f?: z.infer<typeof File>): Picture | null =>
     // The build id changes the address with every build, so browsers never show a stale picture.
     f && stored ? { url: `${mediaBase(game.slug, game.branch)}/${f.file}?b=${stored.build}`, width: f.width, height: f.height } : null;
-  return { cover: picture(stored?.cover), clip: picture(stored?.clip), icon: picture(stored?.icon) };
+  return { thumbnail: picture(stored?.thumbnail), cover: picture(stored?.cover), clip: picture(stored?.clip), icon: picture(stored?.icon) };
 }

@@ -11,13 +11,15 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe("pictures and clips", () => {
   const cover = { file: "cover.webp", width: 960, height: 720 };
+  const thumbnail = { file: "thumbnail.png", width: 1280, height: 720 };
 
-  it("records what the worker captured, once per build, with an address that changes with it", async () => {
-    answer(200, { cover, shape: "any" });
+  it("records what the worker collected, once per build, with an address that changes with it", async () => {
+    answer(200, { thumbnail, cover, shape: "any" });
     const media = await newMedia(GAME, { id: "b1" });
     expect(await newMedia({ ...GAME, media }, { id: "b1" })).toBeUndefined();
     expect(shapeOf({ media })).toBe("any");
     expect(mediaOf({ ...GAME, media })).toEqual({
+      thumbnail: { url: `${env.artifactBaseUrl}/artifacts/racer/main/_media/thumbnail.png?b=b1`, width: 1280, height: 720 },
       cover: { url: `${env.artifactBaseUrl}/artifacts/racer/main/_media/cover.webp?b=b1`, width: 960, height: 720 },
       clip: null,
       icon: null,

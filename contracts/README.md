@@ -25,9 +25,11 @@ written for the visitor: show it. A 429 also carries `retryAfterSec`.
 | `GET /api/me` | `Me` | `user` is `null` when signed out |
 | `GET /api/games/:slug/build-status` | `BuildStatus` | The latest build of the published branch. Poll every 3 seconds while `BUILDING`, one request at a time, and stop when the visitor leaves. Usually one to three minutes. It finishes without anyone watching, so a page opened later can pick it up. `logs` is for the owner only |
 
-`media.cover` and `media.clip` come from real play, in each game's own shape: landscape, square or portrait.
-The address changes with every build, so cache freely. Clips are silent MP4s made to loop. A new game has
-none yet, and a very heavy one may have a picture but no clip.
+`media.thumbnail` is the picture the publisher supplied to stand for the game wherever it is listed: always
+16:9 and at least 1280 wide, so a list of them lines up. `media.cover` and `media.clip` come from real play, in
+each game's own shape: landscape, square or portrait. The address changes with every build, so cache freely.
+Clips are silent MP4s made to loop. A new game has none yet, and a very heavy one may have a picture but no
+clip. Not every game has a thumbnail yet.
 
 ## Playing
 
@@ -109,6 +111,9 @@ The repo needs, and a publisher should know this before they start:
 - **Everything the game uses inside it.** A game here cannot load scripts, fonts, pictures or data from other
   sites, and its first screen must load without errors. Its files are `./game.js`, never `/game.js`. When a build
   fails on either, its output says which file and what to write instead.
+- **`media/thumbnail.png`** (or `webp`, `jpg`): the picture that stands for the game wherever it is listed.
+  16:9, at least 1280×720, under 2 MB. Not required yet, but ask for it: every game is expected to have one. A
+  thumbnail of another shape or size fails the build, and the output says what to change.
 - Optional: its own `media/cover.png` (or `webp`, `jpg`) and `media/clip.mp4`, used instead of what we film.
 
 **Build stages:** `stage` is the worker's own word, so show what it means: `queued` waiting its turn;

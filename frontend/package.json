@@ -1,0 +1,35 @@
+{
+  "name": "arcade-frontend",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite dev",
+    "build": "vite build",
+    "start": "ORIGIN=${ORIGIN:-http://localhost:3100} HOST=127.0.0.1 PORT=3100 node build",
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings && eslint . --max-warnings 0 && npm run build && playwright test && BACKEND_URL=http://localhost:3043 playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/sora": "^5.2.0",
+    "@lucide/svelte": "^1.0.0"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.10.0",
+    "@eslint/js": "^10.0.0",
+    "@playwright/test": "1.60.0",
+    "@sveltejs/adapter-node": "^6.0.9",
+    "@sveltejs/kit": "^3.7.1",
+    "@sveltejs/vite-plugin-svelte": "^7.0.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^10.0.0",
+    "eslint-plugin-svelte": "^3.0.0",
+    "globals": "^17.15.1",
+    "svelte": "^5.0.0",
+    "svelte-check": "^4.0.0",
+    "typescript": "~6.0.0",
+    "typescript-eslint": "^8.0.0",
+    "vite": "^8.0.0"
+  },
+  "imports": {
+    "#lib/*": "./src/lib/*"
+  }
+}

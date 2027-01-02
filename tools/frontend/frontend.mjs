@@ -24,7 +24,7 @@ const folder = path.join(path.dirname(main), "gitcade-frontend");
 /** What each stage can see. Everything else is left out of the folder, so it cannot be read or edited. */
 const SHARED = ["/AGENTS.md", "/ROADMAP.md", "/contracts/", "/frontend/"];
 const STAGES = {
-  audit: [...SHARED, "/platform/web/src/", "/platform/web/tailwind.config.ts", "/platform/web/package.json"],
+  audit: [...SHARED, "/platform/web/src/", "/platform/web/package.json"],
   build: SHARED,
 };
 

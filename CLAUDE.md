@@ -40,8 +40,8 @@ They talk through two files in that folder, both git-ignored and overwritten eve
 3. `npm run frontend -- wait` in the background: it ends when the report is complete.
 4. Audit, report to the user, and merge what they accept. Anything else goes into the next prompt.
 
-- **Do not write front-end code.** `frontend/` is ChatGPT's. The pages and components in `platform/web` are
-  the old front end: fix nothing there but a security hole, because it is being replaced.
+- **Do not write front-end code.** `frontend/` is ChatGPT's. `platform/web` holds only the HTTP API and the
+  player element the front end loads.
 - **The front end sees only `contracts/`.** Anything it needs must be an HTTP route described there, with the
   exact fields. Changing a described route is a breaking change: say so in the next prompt.
 - **Prompts say what visitors must be able to do,** never how it should look.

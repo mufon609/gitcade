@@ -28,7 +28,7 @@ export interface RateLimitRule {
   windowMs: number;
 }
 
-/** Central registry of every rate limit, so SECURITY.md and the code cannot drift.
+/** Central registry of every rate limit.
  *  Limits are deliberately generous for real use yet trivially exceeded by a tight
  *  abuse loop (so a 429 is demonstrable). Window is one minute unless noted. */
 const MIN = 60_000;
@@ -36,9 +36,6 @@ export const RATE_LIMITS = {
   // State-changing endpoints (every mutation route is covered):
   publish: { bucket: "publish", limit: 10, windowMs: MIN },
   fork: { bucket: "fork", limit: 15, windowMs: MIN },
-  remixCommit: { bucket: "remix-commit", limit: 20, windowMs: MIN },
-  remixStart: { bucket: "remix-start", limit: 20, windowMs: MIN },
-  partUpload: { bucket: "part-upload", limit: 5, windowMs: MIN },
   branchBuild: { bucket: "branch-build", limit: 20, windowMs: MIN },
   // High-frequency by design (a heartbeat every ~10s per open pane); generous.
   heartbeat: { bucket: "heartbeat", limit: 120, windowMs: MIN },

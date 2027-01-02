@@ -240,7 +240,13 @@ const size = (file) => {
 
 const thumbnail = supplied("thumbnail");
 if (thumbnail) {
-  const problem = thumbnailProblem({ ...size(thumbnail), bytes: fs.statSync(thumbnail).size });
+  let picture = null;
+  try {
+    picture = size(thumbnail); // throws, or gives NaN, for a file that is not a picture
+  } catch {}
+  const problem = picture?.width > 0
+    ? thumbnailProblem({ ...picture, bytes: fs.statSync(thumbnail).size })
+    : "could not be read as a picture. Save it again as PNG, WebP or JPEG.";
   if (problem) {
     console.error(`ERROR: media/${path.basename(thumbnail)} ${problem}`);
     process.exit(1);

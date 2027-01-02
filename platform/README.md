@@ -6,12 +6,10 @@ The GitCade platform services.
 |---|---|---|
 | Build worker | `platform/worker/` | Long-running Node service; consumes the Postgres job queue, builds `(repo, branch, commit)` into validated artifacts in sibling containers, uploads to S3/MinIO. |
 | Artifact server | `platform/artifact-server/` | Streams `/artifacts/{game}/{branch}/{path}` from the bucket with correct content-types, the strict game CSP, and immutable cache headers. Port 3001. **Never** presigned URLs or raw bucket exposure. |
-| Web app | `platform/web/` | Next.js (App Router) + TypeScript + Tailwind + Prisma/Postgres + GitHub OAuth. Publish, play, fork, remix, marketplace. Enqueues build jobs and reads Build rows — it **never** builds anything itself. |
+| Web app | `platform/web/` | Next.js (App Router) + TypeScript + Tailwind + Prisma/Postgres + GitHub OAuth. Publish, play, fork. Enqueues build jobs and reads Build rows — it **never** builds anything itself. |
 
 Deployment topology (app vs. worker vs. storage) is documented in
 [`../infra/README.md`](../infra/README.md).
-
-> `worker/`, `artifact-server/`, and `web/` each have their own README.
 
 ## Publishing a game made with something else
 

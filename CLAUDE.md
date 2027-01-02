@@ -188,9 +188,8 @@ When in doubt about whether something is a contract: treat it as one.
   win themselves, NaNs, runs that don't replay). Every failure prints the command that
   replays it. A game's own bots live in its `playtest.ts` (see `examples/paddlok`).
 - **Run the platform:** see README.md → Quick start. Web on :3000, artifact
-  server on :3001, worker consuming the Postgres queue. `platform/web` has demo
-  scripts (`npm run fork-demo`, `remix-demo`, `part-upload-demo`) that exercise
-  the major flows end-to-end without the UI.
+  server on :3001, worker consuming the Postgres queue. `platform/web` has a
+  demo script (`npm run fork-demo`) that exercises the major flows end-to-end without the UI.
 - **See a change in the real browser:** use the `chromium` shim (headless, or
   headed to watch — an X11 session is present). For UI/play verification this
   beats asserting from code.
